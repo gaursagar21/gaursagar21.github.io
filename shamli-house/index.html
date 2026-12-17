@@ -8241,6 +8241,10 @@ hook('view', () => { for (const k of Object.keys(CU.acc)) cuAccVis(k); });
       - Transparency: opacity (stochastic), alphaTest, and transmission (real
         glass; shadow rays pass through it, tinted).
 
+   5b. Speed (Dec 2026): 6 bounces outside, 7 in Walk (4 / 5 on phones and tablets), 2x2 tiles (3x3 on phones),
+      and while the view is still as many tiles a frame as keep frames under ~30-45 ms. A denoiser (below) makes
+      the picture clean at about 40 samples outside and 96 in rooms (it was 160 / 400).
+
    6. Limitations, and how this file handles them
       - Needs WebGL 2 with float render targets (EXT_color_buffer_float). This is
         checked first, with a friendly message if it's missing.
@@ -8296,6 +8300,7 @@ const PH = {
   jit: true, jn: 0, good: 160, cap: 2048,
   blit: null, meter: null, lblVis: undefined, prevView: null, prevShaderErr: undefined, shaderErr: null,
   lastErr: '', shotUrl: null, white: null, v2: null, auto: {},
+  dn: { on: true, ok: true, rt: null, mats: new Map(), dirty: true, s: -1, t: 0, res: null, quads: null, w: 0, h: 0 },
 };
 
 /* ---------------- small helpers ---------------- */
@@ -8342,6 +8347,8 @@ function phCss() {
 #ph-hud .ph-row,#ph-shot .ph-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #ph-hud label{display:flex;align-items:center;gap:8px;flex:1 1 170px;color:var(--muted)}
 #ph-hud input[type=range]{flex:1;min-width:80px;min-height:40px}
+#ph-hud label.ph-dnl{flex:0 0 auto;gap:6px;color:var(--ink);font-weight:600}
+#ph-hud label.ph-dnl input{width:18px;height:18px;margin:0}
 #ph-hud .btn:disabled{opacity:.45;cursor:default}
 #ph-hud.err{background:#fff4f0;color:#5b1a0c;border-color:#e7b9a8}
 #ph-hud.err #ph-msg{color:#7a2a17}
@@ -8373,7 +8380,7 @@ function phBuildUI() {
     ui.go.onclick = phToggle;
     ui.tip = phEl('p', { cls: 'ph-tip', id: 'ph-tip' });
     sec.appendChild(phEl('div', { cls: 'sub', text: 'Photo mode' }));
-    sec.appendChild(phEl('p', { cls: 'ph-p', text: 'True sunlight, photo-real. Starts grainy, clear in about a minute.' + (LITE ? ' Heavy on tablets.' : '') }));
+    sec.appendChild(phEl('p', { cls: 'ph-p', text: 'True sunlight, photo-real. Starts grainy and clears as it traces, with the grain smoothed out along the way (rooms take longer than the outside).' + (LITE ? ' Heavy on tablets.' : '') }));
     sec.appendChild(phEl('div', { cls: 'row' }, [ui.go]));
     sec.appendChild(ui.tip);
   }
@@ -8391,13 +8398,15 @@ function phBuildUI() {
   ui.exit.onclick = () => phStop();
   ui.ok = phEl('button', { cls: 'btn', type: 'button', text: 'OK' });
   ui.ok.onclick = () => phHudHide();
-  ui.ctl = phEl('div', { cls: 'ph-row' }, [phEl('label', null, ['Brightness', ui.ev]), ui.upd, ui.save, ui.exit]);
+  ui.dn = phEl('input', { type: 'checkbox', id: 'ph-dn', checked: '' });
+  ui.dn.onchange = () => { PH.dn.on = !!ui.dn.checked; PH.dn.s = -1; phGood(); };
+  ui.ctl = phEl('div', { cls: 'ph-row' }, [phEl('label', null, ['Brightness', ui.ev]), phEl('label', { cls: 'ph-dnl', title: 'Smooths the grain while the light is still being traced, so the picture is clean in a fraction of the time' }, [ui.dn, 'Denoise']), ui.upd, ui.save, ui.exit]);
   ui.okRow = phEl('div', { cls: 'ph-row', hidden: '' }, [ui.ok]);
   ui.hud = phEl('div', { id: 'ph-hud', hidden: '', role: 'region', 'aria-label': 'Photo mode' }, [phEl('div', { cls: 'ph-top' }, [ui.title, ui.msg]), ui.barBox, ui.ctl, ui.okRow]);
   ui.img = phEl('img', { id: 'ph-img', alt: 'Picture of the house' });
   ui.dl = phEl('button', { cls: 'btn', id: 'ph-dl', type: 'button', text: 'Save PNG' });
   ui.dl.onclick = () => phSaveFile();
-  ui.real = phEl('button', { cls: 'btn', id: 'ph-real', type: 'button', hidden: '', title: 'Trace true sunlight from this same view (about a minute)', text: 'Make it photo-real' });
+  ui.real = phEl('button', { cls: 'btn', id: 'ph-real', type: 'button', hidden: '', title: 'Trace true sunlight from this same view', text: 'Make it photo-real' });
   ui.real.onclick = () => { phShotClose(); phStart().catch(phFail); };
   ui.realWarn = phEl('p', { cls: 'ph-warn', hidden: '', text: 'Photo-real is heavy on phones and tablets: it can be slow or close the page.' });
   ui.close = phEl('button', { cls: 'btn', type: 'button', text: 'Close' });
@@ -8447,8 +8456,8 @@ function phHudProgress(s, compiling) {
   if (n < 1 && compiling) t = 'Preparing the light shader. The first time can take up to a minute…';
   else if (PH.moving) t = 'Hold still: the picture clears up once the view stops moving.';
   else if (PH.done) t = `Finished · ${n} samples. Save it, or move the view to start again.`;
-  else if (n < PH.good) { const eta = PH.rate > 0 ? (PH.good - s) / PH.rate : 0; t = `Tracing light · ${n} samples` + (eta > 0 ? ` · clean in about ${phFmtT(eta)}` : ''); }
-  else t = `Clean · ${n} samples · still refining (stops at ${PH.cap})`;
+  else if (n < PH.good) { const eta = PH.rate > 0 ? (PH.good - s) / PH.rate : 0; t = `Tracing light · ${n} samples${phDnActive() ? ', denoised' : ''}` + (eta > 0 ? ` · clean in about ${phFmtT(eta)}` : ''); }
+  else t = `Clean · ${n} samples${phDnActive() ? ', denoised' : ''} · still refining (stops at ${PH.cap})`;
   phHudMsg(t);
   phHudBusy(n < 1 && !PH.moving);
   phHudBar(PH.done ? 1 : s / PH.good);
@@ -8513,7 +8522,8 @@ function phSetup(lib) {
   PH.pt = pt;
   phShaderHook(true);
   const set = (k, v) => { try { if (k in pt) pt[k] = v; } catch (e) { /* read-only in this version */ } };
-  set('bounces', MOBILE ? 5 : 8);
+  const walking = state.view === 'walk';
+  set('bounces', MOBILE ? (walking ? 5 : 4) : (walking ? 7 : 6));     // past this, bounces add little light and cost a lot
   set('filterGlossyFactor', 0.5);
   set('renderDelay', 60);
   set('minSamples', 2);
@@ -8524,7 +8534,7 @@ function phSetup(lib) {
   set('renderToCanvas', true);
   set('synchronizeRenderSize', true);
   set('renderScale', phScale());
-  if (pt.tiles && typeof pt.tiles.set === 'function') pt.tiles.set(MOBILE ? 4 : 3, MOBILE ? 4 : 3);
+  if (pt.tiles && typeof pt.tiles.set === 'function') pt.tiles.set(MOBILE ? 3 : 2, MOBILE ? 3 : 2);
   // While the shader compiles the tracer shows the normal raster render: keep the viewer's own exposure for it.
   pt.rasterizeSceneCallback = (s, c) => { const e = renderer.toneMappingExposure; renderer.toneMappingExposure = PH.rasterEx; try { renderer.render(s, c); } finally { renderer.toneMappingExposure = e; } };
   PH.rasterEx = renderer.toneMappingExposure;
@@ -8540,8 +8550,8 @@ function phSetup(lib) {
   }, { scene: true, env: true, lights: true });
   PH.sigL = phLightSig(); PH.sigM = phMatSig(PH.src); PH.sigS = phStructSig();
   phCamStore();
-  const walking = state.view === 'walk';
-  PH.good = MOBILE ? (walking ? 200 : 96) : (walking ? 400 : 160);
+  PH.dn.ok = true; PH.dn.dirty = true; PH.dn.s = -1; PH.dn.res = null;
+  phGood();
   PH.cap = MOBILE ? 512 : 2048;
   PH.exposure = PH.exTarget = walking ? 4 : (PH.night > 0.5 ? 2.5 : 1);
   PH.spf = 1; PH.rate = 0; PH.activeT = 0; PH.jit = true; PH.jn = 0; PH.auto = {}; PH.nextCheck = performance.now() + 1500;
@@ -8604,6 +8614,12 @@ function phShaderHook(on) {
   } catch (e) { /* ignore */ }
 }
 function phOnShaderError(gl, program, vs, fs) {
+  let mine = false;
+  try { mine = (gl.getShaderSource(fs) || '').includes(PH_DN_MARK) || (gl.getShaderSource(vs) || '').includes(PH_DN_MARK); } catch (e) { mine = false; }
+  if (mine) {                                                        // the denoiser's own shaders: carry on without it
+    try { console.warn('Photo mode: denoiser off (shader error)', gl.getProgramInfoLog(program), gl.getShaderInfoLog(fs), gl.getShaderInfoLog(vs)); } catch (e) { /* ignore */ }
+    PH.dn.ok = false; phGood(); return;
+  }
   try { console.error('Photo mode: shader error', gl.getProgramInfoLog(program), gl.getShaderInfoLog(fs), gl.getShaderInfoLog(vs)); } catch (e) { /* ignore */ }
   if (PH.st !== 'idle') PH.shaderErr = phErr('shader');
   try { if (typeof PH.prevShaderErr === 'function') PH.prevShaderErr(gl, program, vs, fs); } catch (e) { /* ignore */ }
@@ -8620,6 +8636,7 @@ function phDispose() {
   PH.texs = []; PH.nrm.clear();
   if (PH.blit) { try { PH.blit.mat.dispose(); PH.blit.mesh.geometry.dispose(); } catch (e) { /* ignore */ } PH.blit = null; }
   if (PH.meter) { try { PH.meter.rt.dispose(); } catch (e) { /* ignore */ } PH.meter = null; }
+  phDnDispose();
   PH.used = PH.src = PH.keep = null; PH.suns = []; PH.sigL = PH.sigM = PH.sigS = null; PH.changed = false; PH.cam = null;
 }
 // WebGLPathTracer.dispose() throws in 0.0.23, so free its parts here. Scene textures (PH.keep) are never touched.
@@ -8666,12 +8683,14 @@ function phRender(dt) {
     PH.rasterEx = renderer.toneMappingExposure;
     renderer.toneMappingExposure = PH.exposure * Math.pow(2, PH.ev);
     try {
-      if (PH.done) phBlit(null);
+      if (PH.done) phShow();
       else {
         phJitter();
-        const n = PH.moving ? 1 : PH.spf;
-        if (n > 1) { pt.renderToCanvas = false; for (let i = 1; i < n; i++) pt.renderSample(); pt.renderToCanvas = true; }
-        pt.renderSample();
+        const n = PH.moving ? 1 : PH.spf, dn = phDnActive();
+        pt.renderToCanvas = false;
+        for (let i = 0; i < n; i++) { if (i === n - 1 && !dn) pt.renderToCanvas = true; pt.renderSample(); }
+        pt.renderToCanvas = true;
+        if (dn) phShow();
       }
     } finally { renderer.toneMappingExposure = PH.rasterEx; }
     phAfter(dt, now);
@@ -8705,9 +8724,9 @@ function phAfter(dt, now) {
     }
     // more tiles per frame while the frame rate stays smooth
     PH.dtAcc += dt;
-    if (++PH.dtN >= 12) {
+    if (++PH.dtN >= 10) {
       const a = PH.dtAcc / PH.dtN;
-      if (a < 0.021 && PH.spf < (MOBILE ? 2 : 12)) PH.spf++; else if (a > 0.034 && PH.spf > 1) PH.spf--;
+      if (a < 0.03 && PH.spf < (MOBILE ? 6 : 32)) PH.spf++; else if (a > 0.046 && PH.spf > 1) PH.spf = Math.max(1, Math.floor(PH.spf * 0.75));
       PH.dtAcc = 0; PH.dtN = 0;
     }
   }
@@ -8723,7 +8742,12 @@ function phAfter(dt, now) {
   if (now > PH.hudAt) { PH.hudAt = now + 250; phHudProgress(s, compiling); }
 }
 
-function phOnReset() { PH.done = false; PH.meterN = 0; PH.rs0 = 0; PH.rt0 = PH.activeT; PH.zeroT = 0; PH.rateAt = 0; }
+function phOnReset() { PH.done = false; PH.meterN = 0; PH.rs0 = 0; PH.rt0 = PH.activeT; PH.zeroT = 0; PH.rateAt = 0; PH.dn.dirty = true; PH.dn.s = -1; }
+// samples for a clean picture: far fewer with the denoiser (rooms take longer than the outside)
+function phGood() {
+  const walking = state.view === 'walk', dn = PH.dn.on && PH.dn.ok;
+  PH.good = dn ? (MOBILE ? (walking ? 64 : 32) : (walking ? 96 : 40)) : (MOBILE ? (walking ? 200 : 96) : (walking ? 400 : 160));
+}
 
 // Periodic checks: render scale, light / material changes (cheap updates) and structural changes ("Update photo").
 function phChecks() {
@@ -8839,10 +8863,10 @@ function phBlitInit() {
   const sc = new THREE.Scene(); sc.add(mesh);
   return (PH.blit = { mat, mesh, scene: sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) });
 }
-function phBlit(rt) {
+function phBlit(rt, tex) {
   const pt = PH.pt; if (!pt || !pt.target) return false;
   const b = phBlitInit();
-  b.mat.uniforms.map.value = pt.target.texture;
+  b.mat.uniforms.map.value = tex || pt.target.texture;
   const prev = renderer.getRenderTarget(), ac = renderer.autoClear;
   renderer.setRenderTarget(rt || null); renderer.autoClear = true;
   try { renderer.render(b.scene, b.cam); } finally { renderer.setRenderTarget(prev); renderer.autoClear = ac; }
@@ -8875,6 +8899,199 @@ function phMeterRead(M) {
   if (Number.isFinite(ex)) PH.exTarget = Math.min(48, Math.max(0.06, ex));
 }
 
+/* ---------------- denoiser ----------------
+   Clean in a fraction of the samples: an edge-avoiding a-trous wavelet filter (Dammertz et al. 2010) guided by a
+   raster G-buffer of the same view (normals + depth, and an anti-aliased albedo). The light is divided by the albedo
+   first, so textures stay sharp while only the light between them is smoothed, then multiplied back; an isolated
+   firefly is first brought down to its brightest neighbour. Its strength follows 1/sqrt(samples) with fewer passes as
+   the picture clears, and it hands over to the plain average past a few hundred samples. The weights were tuned on
+   the real model with a CPU copy of the same filter. Any trouble with its shaders only turns it off. */
+const PH_DN_MARK = '// ph-denoise';
+const phDnActive = () => {
+  const pt = PH.pt;
+  return !!(pt && PH.dn.on && PH.dn.ok && !PH.moving && pt.isCompiling !== true && Number(pt.samples) >= 2 && pt.target);
+};
+// what the canvas shows: the denoised picture when it is on and ready, else the plain average
+function phShow(force) {
+  if (phDnActive()) { const r = phDnRun(force); if (r && PH.dn.ok) return phBlit(null, r.texture); }
+  return phBlit(null);
+}
+const PH_DN_VS = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const PH_DN_HEAD = [PH_DN_MARK, 'uniform sampler2D uIn;', 'uniform sampler2D uGB;', 'uniform sampler2D uAlb;', 'uniform sampler2D uRaw;',
+  'uniform float uStep;', 'uniform float uSigL;', 'uniform float uFF;', 'uniform float uSP;', 'uniform float uSN;', 'uniform float uMix;', 'uniform vec2 uTan;',
+  'float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }',
+  'vec3 rad(ivec2 q) { vec3 c = texelFetch(uIn, q, 0).rgb; return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : max(c, vec3(0.0)); }',
+  'vec3 alb(ivec2 q) { return max(texelFetch(uAlb, q, 0).rgb, vec3(0.02)); }'].join('\n');
+// 1: light = colour / albedo, fireflies clamped (sky as it is)
+const PH_DN_PREP = PH_DN_HEAD + `
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), mx = textureSize(uIn, 0) - 1;
+  vec3 c = rad(p);
+  if (texelFetch(uGB, p, 0).a <= 0.0) { gl_FragColor = vec4(c, 1.0); return; }
+  vec3 il = c / alb(p);
+  if (uFF > 0.0) {
+    float m = 0.0;
+    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+      if (dx == 0 && dy == 0) continue;
+      ivec2 q = clamp(p + ivec2(dx, dy), ivec2(0), mx);
+      if (texelFetch(uGB, q, 0).a <= 0.0) continue;
+      m = max(m, lum(rad(q) / alb(q)));
+    }
+    float l = lum(il), lim = m * uFF + 1e-3;
+    if (l > lim) il *= lim / l;
+  }
+  gl_FragColor = vec4(il, 1.0);
+}`;
+// 2: one a-trous pass, 5x5 B3 kernel with holes of uStep pixels; normal, plane and brightness weights
+const PH_DN_ATROUS = PH_DN_HEAD + `
+float ker(int d) { d = abs(d); return d == 0 ? 0.375 : (d == 1 ? 0.25 : 0.0625); }
+vec3 vpos(ivec2 q, float z, ivec2 sz) { vec2 ndc = (vec2(q) + 0.5) / vec2(sz) * 2.0 - 1.0; return vec3(ndc * uTan * z, -z); }
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uIn, 0);
+  vec4 c0 = texelFetch(uIn, p, 0), g0 = texelFetch(uGB, p, 0);
+  if (g0.a <= 0.0) { gl_FragColor = c0; return; }
+  vec3 n0 = g0.xyz, p0 = vpos(p, g0.a, sz);
+  float l0 = lum(c0.rgb), ws = 0.0;
+  vec3 sum = vec3(0.0);
+  int st = int(uStep + 0.5);
+  for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) {
+    ivec2 q = p + ivec2(dx, dy) * st;
+    if (q.x < 0 || q.y < 0 || q.x >= sz.x || q.y >= sz.y) continue;
+    vec4 g = texelFetch(uGB, q, 0);
+    if (g.a <= 0.0) continue;
+    vec3 c = texelFetch(uIn, q, 0).rgb;
+    float lq = lum(c);
+    float w = ker(dx) * ker(dy)
+      * pow(max(dot(n0, g.xyz), 0.0), uSN)
+      * exp(-abs(dot(n0, vpos(q, g.a, sz) - p0)) / (uSP * g0.a + 1e-4))
+      * exp(-abs(lq - l0) / (uSigL * 0.5 * (lq + l0) + 1e-4));
+    sum += c * w; ws += w;
+  }
+  gl_FragColor = vec4(sum / max(ws, 1e-8), 1.0);
+}`;
+// 3: back to colour (light x albedo), handing over to the plain average as uMix goes to 1
+const PH_DN_REMOD = (PH_DN_HEAD + `
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec3 c = texelFetch(uIn, p, 0).rgb;
+  if (texelFetch(uGB, p, 0).a > 0.0) c *= alb(p);
+  gl_FragColor = vec4(mix(c, rad(p), uMix), 1.0);
+}`).replace('vec3 rad(ivec2 q) { vec3 c = texelFetch(uIn', 'vec3 rad(ivec2 q) { vec3 c = texelFetch(uRaw');
+// the G-buffer: per source material, its colour and cut-outs; uMode 0 writes view normal + depth, 1 writes albedo
+const PH_DN_GVS = [PH_DN_MARK, '#include <common>', 'uniform mat3 uUvT;', 'uniform mat3 uAUvT;', 'varying vec2 vUv;', 'varying vec2 vAUv;', 'varying vec3 vN;', 'varying float vZ;',
+  'void main() {', '  vUv = (uUvT * vec3(uv, 1.0)).xy; vAUv = (uAUvT * vec3(uv, 1.0)).xy;',
+  '#include <beginnormal_vertex>', '#include <defaultnormal_vertex>', '#include <begin_vertex>', '#include <project_vertex>',
+  '  vN = transformedNormal; vZ = -mvPosition.z;', '}'].join('\n');
+const PH_DN_GFS = [PH_DN_MARK, 'uniform float uMode;', 'uniform vec3 uColor;', 'uniform float uWhite;', 'uniform sampler2D uMap;', 'uniform float uHasMap;',
+  'uniform sampler2D uAMap;', 'uniform float uHasA;', 'uniform float uCut;', 'varying vec2 vUv;', 'varying vec2 vAUv;', 'varying vec3 vN;', 'varying float vZ;',
+  'void main() {',
+  '  vec4 t = uHasMap > 0.5 ? texture2D(uMap, vUv) : vec4(1.0);',
+  '  float a = t.a; if (uHasA > 0.5) a *= texture2D(uAMap, vAUv).g;',
+  '  if (uCut > 0.0 && a < uCut) discard;',
+  '  if (uMode < 0.5) { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n, vZ); }',
+  '  else gl_FragColor = vec4(uWhite > 0.5 ? vec3(1.0) : uColor * t.rgb, 1.0);', '}'].join('\n');
+const PH_DN_MODE = { value: 0 }, PH_DN_NONE = new THREE.MeshBasicMaterial({ visible: false });   // a left-out slot of a multi-material mesh
+function phDnGMat(m) {
+  let g = PH.dn.mats.get(m);
+  if (!g) {
+    g = new THREE.ShaderMaterial({ vertexShader: PH_DN_GVS, fragmentShader: PH_DN_GFS, side: THREE.DoubleSide,
+      uniforms: { uMode: PH_DN_MODE, uColor: { value: new THREE.Color(1, 1, 1) }, uWhite: { value: 0 }, uMap: { value: null }, uHasMap: { value: 0 }, uAMap: { value: null }, uHasA: { value: 0 }, uCut: { value: 0 }, uUvT: { value: new THREE.Matrix3() }, uAUvT: { value: new THREE.Matrix3() } } });
+    PH.dn.mats.set(m, g);
+  }
+  const u = g.uniforms, map = m.map && m.map.isTexture ? m.map : null, am = m.alphaMap && m.alphaMap.isTexture ? m.alphaMap : null;
+  const emiss = m.emissive && m.emissive.isColor ? (m.emissive.r + m.emissive.g + m.emissive.b) * (m.emissiveIntensity ?? 1) : 0;
+  if (m.color && m.color.isColor) u.uColor.value.copy(m.color); else u.uColor.value.setRGB(0.7, 0.7, 0.7);
+  u.uWhite.value = m.isMeshBasicMaterial || emiss > 0.05 ? 1 : 0;          // light sources are passed through as they are
+  u.uMap.value = map; u.uHasMap.value = map ? 1 : 0; u.uAMap.value = am; u.uHasA.value = am ? 1 : 0;
+  u.uCut.value = m.alphaTest > 0 ? m.alphaTest : 0;
+  if (map) { if (map.matrixAutoUpdate) map.updateMatrix(); u.uUvT.value.copy(map.matrix); }
+  if (am) { if (am.matrixAutoUpdate) am.updateMatrix(); u.uAUvT.value.copy(am.matrix); }
+  return g;
+}
+// glass and other see-through things are left out (the tracer looks through them), as are lines, points and the sky
+const phDnSkip = m => !m || m.visible === false || m.colorWrite === false || m.isShaderMaterial || (m.transparent && m.opacity < 0.6) || m.transmission > 0;
+function phDnTargets(w, h) {
+  const D = PH.dn;
+  if (D.rt && D.w === w && D.h === h) return D.rt;
+  phDnDisposeTargets();
+  const opt = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+  D.rt = { gb: new THREE.WebGLRenderTarget(w, h, { ...opt, depthBuffer: true }), alb: new THREE.WebGLRenderTarget(w, h, { ...opt, depthBuffer: true, samples: 4 }),
+    a: new THREE.WebGLRenderTarget(w, h, opt), b: new THREE.WebGLRenderTarget(w, h, opt), o: new THREE.WebGLRenderTarget(w, h, opt) };
+  D.w = w; D.h = h; D.dirty = true; D.s = -1;
+  return D.rt;
+}
+function phDnGBuffer(rt) {
+  const swapped = [], hid = [], bg = scene.background, sm = renderer.shadowMap.needsUpdate, prev = renderer.getRenderTarget();
+  const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+  try {
+    scene.traverseVisible(o => {
+      if (o.isLine || o.isPoints || o.isSprite) { o.visible = false; hid.push(o); return; }
+      if (!o.isMesh) return;
+      const m = o.material, list = Array.isArray(m) ? m : [m];
+      if (list.every(phDnSkip)) { o.visible = false; hid.push(o); return; }
+      swapped.push([o, m]);
+      o.material = Array.isArray(m) ? m.map(x => (phDnSkip(x) ? PH_DN_NONE : phDnGMat(x))) : phDnGMat(m);
+    });
+    scene.background = null; renderer.shadowMap.needsUpdate = false;
+    PH_DN_MODE.value = 0; renderer.setRenderTarget(rt.gb); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, true); renderer.render(scene, camera);
+    PH_DN_MODE.value = 1; renderer.setRenderTarget(rt.alb); renderer.setClearColor(0xffffff, 1); renderer.clear(true, true, true); renderer.render(scene, camera);
+  } finally {
+    for (const [o, m] of swapped) o.material = m;
+    for (const o of hid) o.visible = true;
+    scene.background = bg; renderer.shadowMap.needsUpdate = sm; renderer.setRenderTarget(prev); renderer.setClearColor(cc, ca);
+  }
+}
+function phDnQuads() {
+  const D = PH.dn; if (D.quads) return D.quads;
+  const mk = fs => {
+    const mat = new THREE.ShaderMaterial({ vertexShader: PH_DN_VS, fragmentShader: fs, depthTest: false, depthWrite: false,
+      uniforms: { uIn: { value: null }, uGB: { value: null }, uAlb: { value: null }, uRaw: { value: null }, uStep: { value: 1 }, uSigL: { value: 1 }, uFF: { value: 1.5 }, uSP: { value: 0.004 }, uSN: { value: 64 }, uMix: { value: 0 }, uTan: { value: new THREE.Vector2(1, 1) } } });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); mesh.frustumCulled = false;
+    const sc = new THREE.Scene(); sc.add(mesh); return { mat, mesh, scene: sc };
+  };
+  return (D.quads = { prep: mk(PH_DN_PREP), atrous: mk(PH_DN_ATROUS), remod: mk(PH_DN_REMOD), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) });
+}
+// Runs the filter when the picture has gained enough samples (or after 0.4 s); otherwise returns the last result.
+function phDnRun(force) {
+  const pt = PH.pt, D = PH.dn, tgt = pt && pt.target; if (!tgt) return null;
+  const w = tgt.width | 0, h = tgt.height | 0; if (w < 8 || h < 8) return null;
+  const rt = phDnTargets(w, h), s = Number(pt.samples) || 0, now = performance.now();
+  if (!force && !D.dirty && D.res && (s < D.s * 1.08 + 0.5 && now - D.t < 400 || s === D.s)) return D.res;
+  const prev = renderer.getRenderTarget(), ac = renderer.autoClear;
+  try {
+    if (D.dirty) { phDnGBuffer(rt); D.dirty = false; }
+    const Q = phDnQuads(), P = camera.projectionMatrix.elements, tan = new THREE.Vector2(1 / (P[0] || 1), 1 / (P[5] || 1));
+    renderer.autoClear = false;
+    const pass = (q, input, out, set) => {
+      const u = q.mat.uniforms; u.uIn.value = input; u.uGB.value = rt.gb.texture; u.uAlb.value = rt.alb.texture; u.uRaw.value = tgt.texture; u.uTan.value.copy(tan);
+      if (set) set(u);
+      renderer.setRenderTarget(out); renderer.render(q.scene, Q.cam);
+    };
+    pass(Q.prep, tgt.texture, rt.a, u => { u.uFF.value = s < 512 ? 1.5 : 0; });
+    const iters = s < 16 ? 5 : s < 48 ? 4 : s < 160 ? 3 : 2, sig = 3.5 / Math.sqrt(Math.max(1, s));
+    let src = rt.a, dst = rt.b;
+    for (let i = 0; i < iters; i++) { pass(Q.atrous, src.texture, dst, u => { u.uStep.value = 1 << i; u.uSigL.value = sig * Math.pow(2, -i / 2); }); const t = src; src = dst; dst = t; }
+    const g = PH.good || 40;
+    pass(Q.remod, src.texture, rt.o, u => { u.uMix.value = Math.min(1, Math.max(0, (s - 4 * g) / (12 * g))); });
+    D.res = rt.o; D.s = s; D.t = now;
+  } catch (e) { console.warn('photo: denoiser off', e); D.ok = false; phGood(); return null; }
+  finally { renderer.setRenderTarget(prev); renderer.autoClear = ac; }
+  return D.ok ? D.res : null;
+}
+function phDnDisposeTargets() {
+  const D = PH.dn; if (!D.rt) return;
+  for (const k of Object.keys(D.rt)) { try { D.rt[k].dispose(); } catch (e) { /* ignore */ } }
+  D.rt = null; D.res = null; D.w = D.h = 0;
+}
+function phDnDispose() {
+  const D = PH.dn;
+  phDnDisposeTargets();
+  for (const g of D.mats.values()) { try { g.dispose(); } catch (e) { /* ignore */ } }
+  D.mats.clear();
+  if (D.quads) { for (const k of ['prep', 'atrous', 'remod']) { try { D.quads[k].mat.dispose(); D.quads[k].mesh.geometry.dispose(); } catch (e) { /* ignore */ } } D.quads = null; }
+  D.dirty = true; D.s = -1;
+}
+
 async function phSave() {
   const pt = PH.pt;
   if (!pt || PH.st !== 'running' || !(Number(pt.samples) >= 1)) return;
@@ -8883,7 +9100,7 @@ async function phSave() {
     const ex = renderer.toneMappingExposure;
     let cv;
     renderer.toneMappingExposure = PH.exposure * Math.pow(2, PH.ev);
-    try { phBlit(null); cv = phCropCopy(renderer.domElement); } finally { renderer.toneMappingExposure = ex; }   // same task: the drawing buffer is still intact
+    try { phShow(true); cv = phCropCopy(renderer.domElement); } finally { renderer.toneMappingExposure = ex; }   // same task: the drawing buffer is still intact
     blob = await new Promise((res, rej) => { try { cv.toBlob(b => (b ? res(b) : rej(new Error('empty image'))), 'image/png'); } catch (e) { rej(e); } });
   } catch (e) { console.warn('photo: save', e); phHudMsg('Sorry, this browser would not save the image.'); return; }
   phShotOpen(blob);

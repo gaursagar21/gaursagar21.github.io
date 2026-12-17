@@ -276,6 +276,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
    <ul class="desc" id="gfdesc" hidden></ul>
    <div class="chips">
     <button class="chip" type="button" id="t_car" aria-pressed="true"><i class="ck"></i>Baleno + scooty</button>
+    <button class="chip" type="button" id="t_louvre" aria-pressed="true"><i class="ck"></i>Louvre screen</button>
     <button class="chip" type="button" id="t_screen" aria-pressed="false"><i class="ck"></i>Screen open</button>
    </div>
    <div class="cu-place" data-place="gf"></div>
@@ -2312,11 +2313,11 @@ function label(view, text, sub, x, y, z, cls = 'lbl', opt = null) {
 }
 
 /* ---------------- kitchenette walls (Design › Walls): style x entry ----------------
-   Style towards the hall: half wall with a stone ledge, full wall with a door, or a 7'-0" terracotta jaali screen.
-   Entry: at the fridge end, in the middle or at the shop-door end of the hall side, or through the side wall facing
-   the stair. Every combination is built once at load (a few boxes each) and switched by visibility; the walk-mode
+   Style towards the hall: half wall with a stone ledge, full wall with a door, or a 7'-0" terracotta jaali screen
+   (the default). Entry: at the fridge end, in the middle or at the shop-door end of the hall side, or through the side
+   wall facing the stair (the default). Every combination is built once at load (a few boxes each) and switched by visibility; the walk-mode
    collision for the kitchenette is swapped with it. */
-const CU_KIT = { st: 'half', en: 'middle', v: {}, collOn: [] };
+const CU_KIT = { st: 'jaali', en: 'side', v: {}, collOn: [] };
 const CU_KIT_ST = { half: 'half wall', full: 'full wall + door', jaali: 'jaali screen' };
 const CU_KIT_EN = { left: 'entry by the fridge', middle: 'entry in the middle', right: 'entry by the shop doors', side: 'entry from the stair side' };
 const CU_KIT_W = 3.5;                                   // entry width (the side entry stops at the fridge: 3'-0")
@@ -2329,11 +2330,11 @@ function cuKitShow() {
   try { doorsColl(); } catch (e) { /* doors not built yet */ }
   try { const s = CU_KIT.label && CU_KIT.label.element.querySelector('small'); if (s) s.textContent = CU_KIT_ST[st] + ' · ' + CU_KIT_EN[en]; } catch (e) { /* cosmetic */ }
 }
-custOption({ id: 'wall.kitchenette', group: 'Walls', sub: 'Kitchenette (ground floor)', label: 'Towards the hall', type: 'choice', def: 'half', order: 0,
+custOption({ id: 'wall.kitchenette', group: 'Walls', sub: 'Kitchenette (ground floor)', label: 'Towards the hall', type: 'choice', def: 'jaali', order: 0,
   choices: [{ v: 'half', label: 'Half wall', note: '3′-6″ with a stone ledge', cost: 1 }, { v: 'full', label: 'Full wall', note: 'its own room, with a door', cost: 1 },
     { v: 'jaali', label: 'Jaali screen', note: '7′-0″ terracotta jaali, open above', cost: 2 }],
   apply: v => { CU_KIT.st = v; cuKitShow(); } });
-custOption({ id: 'wall.kitchenetteEntry', group: 'Walls', sub: 'Kitchenette (ground floor)', label: 'Entry', type: 'choice', def: 'middle', order: 0.5,
+custOption({ id: 'wall.kitchenetteEntry', group: 'Walls', sub: 'Kitchenette (ground floor)', label: 'Entry', type: 'choice', def: 'side', order: 0.5,
   choices: [{ v: 'left', label: 'By the fridge', note: 'west end of the hall side' }, { v: 'middle', label: 'Middle', note: 'centre of the hall side' },
     { v: 'right', label: 'By the shop doors', note: 'east end of the hall side' }, { v: 'side', label: 'From the stair side', note: 'through the side wall' }],
   apply: v => { CU_KIT.en = v; cuKitShow(); } });
@@ -2805,7 +2806,7 @@ function buildGF() {
   label('gf', 'Shop 1', '10′-1½″ × 12′-0″', -6.4, ly, -5.8); label('gf', 'Shop 2', '12′-9″ × 12′-0″', -6.4, ly, -18.6);
   label('gf', 'Guest bedroom', '10′-3″ × 13′-6″', -30.3, ly, 3.8); label('gf', 'Open stair', 'starts by the guest room', -28.6, ly + 2, -3.4);
   label('gf', 'Toilet', '8′-5″ × 6′-3″ · on the entry-side wall', -35.4, ly, -22.6);
-  CU_KIT.label = label('gf', 'Kitchenette', 'half wall · entry in the middle', -17.0, ly + 1.4, -3.4); cuKitShow();
+  CU_KIT.label = label('gf', 'Kitchenette', CU_KIT_ST[CU_KIT.st] + ' · ' + CU_KIT_EN[CU_KIT.en], -17.0, ly + 1.4, -3.4); cuKitShow();
   label('gf', 'Doors into both shops', '', -11.4, ly + 3.4, -10.9);
 }
 
@@ -3621,6 +3622,19 @@ function dcRbGeo(w, h, d, r, seg = 1) {
 // Mirrors: each mirror face also leaves an anchor (its front face centre, facing local +z) in the group its batch
 // flushes into, so it hides with its layout; in Walk the nearest one in view gets a live reflection (p15).
 const MIR = { list: [] };
+// Tall furniture (wardrobes, showcases, bookshelves, fridges, kitchen wall cabinets) as plan boxes that the walk's
+// 3rd-person camera keeps out of (p17) and the electrical tags' sight test respects (p7b). The walk collision itself
+// ignores furniture. A local box (x0..x1, y0..y1, z0..z1) under the current transform; the anchor joins the group
+// being built, so a box counts only while its layout (and decor level) shows.
+const CAM_BLOCK = [];
+const _dcBv = new THREE.Vector3();
+function dcBlock(x0, x1, y0, y1, z0, z1) {
+  const M = top(), poly = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => { _dcBv.set(x, 0, z).applyMatrix4(M); return [_dcBv.x, _dcBv.z]; });
+  _dcBv.set(0, y0, 0).applyMatrix4(M); const ya = _dcBv.y; _dcBv.set(0, y1, 0).applyMatrix4(M); const yb = _dcBv.y;
+  const o = new THREE.Object3D(); o.name = 'camera block';
+  if (CUR && CUR.obj) CUR.obj(o);
+  CAM_BLOCK.push({ poly, y0: Math.min(ya, yb), y1: Math.max(ya, yb), o });
+}
 function dcMirror(w, h, cx, y0, zf) {
   const o = new THREE.Object3D(); o.matrixAutoUpdate = false; o.name = 'mirror';
   o.matrix.copy(top()).multiply(new THREE.Matrix4().makeTranslation(cx, y0 + h / 2, zf + 0.004));
@@ -3763,6 +3777,7 @@ function dcShelfFill(x0, x1, y, hc, d, r, o = {}) {
 }
 function bookshelf(w, h, d, o = {}) {
   const m = o.m || FIN.woodMain, base = o.base || 0, th = 0.08, r = rng(o.seed || 7);
+  dcBlock(-w / 2, w / 2, 0, h, 0, d);
   const cols = o.cols || Math.max(1, Math.round(w / 2.6)), rows = o.rows || Math.max(3, Math.round((h - base) / 1.3));
   bx(th, h, d, -w / 2 + th / 2, 0, d / 2, m); bx(th, h, d, w / 2 - th / 2, 0, d / 2, m); bx(w, th, d, 0, h - th, d / 2, m);
   bx(w - 2 * th, h - base - th, 0.03, 0, base, 0.015, o.back || DCM.shelfBack);
@@ -3813,6 +3828,7 @@ function dcDisplay(x0, x1, y, d, hc, seed) { for (const k of ['brass', 'ceramics
 
 function showcase(w, h, d, o = {}) {
   const m = o.m || FIN.woodAccent, base = o.base ?? 2.6, rows = o.rows || 4, seed = o.seed || 3, th = 0.1;
+  dcBlock(-w / 2, w / 2, 0, h, 0, d);
   bx(w, base - 0.25, d, 0, 0.25, d / 2, m); bx(w - 0.2, 0.25, d - 0.15, 0, 0, (d - 0.15) / 2, DCM.plinth);
   const nb = Math.max(2, Math.round(w / 1.6)), bw = w / nb;
   for (let i = 0; i < nb; i++) { const cx = -w / 2 + (i + 0.5) * bw; bx(bw - 0.025, base - 0.32, 0.05, cx, 0.27, d + 0.025, o.shutter || m); bx(0.035, 0.7, 0.04, cx + (i % 2 ? -1 : 1) * (bw / 2 - 0.12), base - 1.0, d + 0.07, FIN.metal); }
@@ -4010,6 +4026,7 @@ function bed(w, l, o = {}) {
 function wardrobe(w, h, d, o = {}) {
   const m = o.m || FIN.lacquer, car = o.carcass || m, hm = o.handle || FIN.metal, kick = 0.3, g = 0.022, sh = 0.06, loft = o.loft || 0;
   const n = o.n || Math.max(2, Math.round(w / 1.6)), H2 = h + (loft ? loft + 0.04 : 0);
+  dcBlock(-w / 2, w / 2, 0, H2, 0, d);
   bx(0.06, H2, d - sh, -w / 2 + 0.03, 0, (d - sh) / 2, car); bx(0.06, H2, d - sh, w / 2 - 0.03, 0, (d - sh) / 2, car);
   bx(w, 0.06, d - sh, 0, H2 - 0.06, (d - sh) / 2, car);
   bx(w - 0.12, H2 - 0.06 - kick, 0.04, 0, kick, d - sh - 0.03, DCM.inner);
@@ -4240,6 +4257,7 @@ function kitchenRun(len, o = {}) {
       if (b - a < 0.6) continue;
       const k = Math.max(1, Math.round((b - a) / 1.5)), sw2 = (b - a) / k;
       bx(b - a, 2.3, 1.08, (a + b) / 2, 4.9, 0.54, DCM.inner); bx(b - a, 0.04, 1.14, (a + b) / 2, 7.2, 0.57, wcab);
+      dcBlock(a, b, 4.9, 7.24, 0, 1.14);
       for (let i = 0; i < k; i++) { const cx = a + (i + 0.5) * sw2; bx(sw2 - 0.025, 2.27, 0.06, cx, 4.915, 1.11, wcab); bx(sw2 * 0.45, 0.03, 0.05, cx, 4.98, 1.165, hm); }
       bx(b - a - 0.1, 0.03, 0.05, (a + b) / 2, 4.86, 0.9, F.led);
     }
@@ -4278,6 +4296,7 @@ function dcKitchenProps(len, o, drainR, hobR) {
 }
 function fridge(m) {
   m = m || mat(0xc9ccd0, 0.3, 0.6);
+  dcBlock(-1.15, 1.15, 0, 6.0, 0, 2.15);
   dcRb(2.3, 5.95, 2.15, 0.05, 0, 0.05, 1.08, m);
   bx(2.28, 0.02, 0.02, 0, 4.15, 2.16, F.black);
   bx(0.06, 1.3, 0.1, -0.95, 4.4, 2.2, F.chrome); bx(0.06, 1.9, 0.1, -0.95, 1.95, 2.2, F.chrome);
@@ -4598,13 +4617,17 @@ function buildGFOptions() {
     place(-34.4, tS2, 0, () => dcArt(3.0, 2, 4.3));
     place(xWi, -8.07, FACE.e, () => wardrobe(3.2, 6.0, 2.0, { n: 2, m: FIN.woodMain }));   // under-stair cupboard against the side wall, facing the hall
     guestBedroom('A');
-    // louvre screen frame: oak header with brass pivots, black floor channel
+  });
+  // the louvre screen (frame + fins) is its own group, so the "Louvre screen" chip can take it away (state.louvres, p8)
+  const louv = new THREE.Group(); louv.name = 'louvre screen'; G.gfo.A.add(louv); G.gfo.A.userData.louv = louv;
+  withBatch(louv, () => {
+    // frame: oak header with brass pivots, black floor channel
     bxr(xs - 0.25, xs + 0.25, H.gf + 8.25, H.gf + 8.6, zs1 - 0.15, zs0 + 0.15, FIN.woodMain); bxr(xs - 0.12, xs + 0.12, H.gf, H.gf + 0.05, zs1 - 0.1, zs0 + 0.1, F.mblack);
     { const n = Math.round((zs0 - zs1) / 0.55); for (let i = 0; i <= n; i++) { const z = zs0 + (zs1 - zs0) * i / n; cyl(0.05, 0.05, 0.08, xs, H.gf + 8.17, z, F.brass, 8); cyl(0.06, 0.06, 0.05, xs, H.gf + 0.03, z, F.brass, 8); } }
   });
   withBatch(G.gfo.A.userData.veh, () => { FY = H.gf; place(-20.0, -16.15, 0, () => car(F.carBlue)); place(-27.6, -21.0, PI, () => scooter(F.scoot)); });
-  { const g = new THREE.Group(); G.gfo.A.add(g); LOUVRES = louvreScreen(g, [xs, zs0], [xs, zs1], H.gf + 0.05, 8.2); }
-  label('gf', 'Guest lounge', 'beside the open stair', -33.4, ly, -14.0, 'lbl', 'gfA'); label('gf', 'Louvre screen', '', xs + 0.4, H.gf + 7.0, -11.2, 'lbl', 'gfA');   // south end, low: clear of the lounge / scooty labels
+  LOUVRES = louvreScreen(louv, [xs, zs0], [xs, zs1], H.gf + 0.05, 8.2);
+  label('gf', 'Guest lounge', 'beside the open stair', -33.4, ly, -14.0, 'lbl', 'gfA'); G.gfo.A.userData.louvLbl = label('gf', 'Louvre screen', '', xs + 0.4, H.gf + 7.0, -11.2, 'lbl', 'gfA');   // south end, low: clear of the lounge / scooty labels
   label('gf', 'Baleno parking', 'nose-in · 13′-1″ car', -20.0, ly + 2, -16.0, 'lbl', 'gfA'); label('gf', 'Scooty', '', -28.3, ly, -21.0, 'lbl', 'gfA');
 
   /* B */
@@ -5485,7 +5508,7 @@ function elData() {
   /* ground floor */
   let r = 'Car porch + hall';
   elP(gf, r, 'db', xShB1, 5.0, -22.4, 'w', 1, 'MCBs for both floors, with the changeover for the inverter (in the mumty); meter at the gate');
-  elP(gf, r, 'sb', xShB1, 4.0, -20.4, 'w', 6, 'porch + gate lights, bell, 6A');
+  elP(gf, r, 'sb', xShB1, 4.0, -21.3, 'w', 6, 'porch + gate lights, bell, 6A');   // clear of the guest hall's showcase (layout B)
   elP(gf, r, 's16', xShB1, 3.0, -10.9, 'w', 1, 'EV charger or car wash');
   elP(gf, r, 's16', -31.88, 3.0, -18.62, 'e', 1, 'scooty charging');
   elP(gf, r, 'sb', xKw, 4.0, -2.0, 'w', 6, 'hall + stair lights (2-way), 6A');
@@ -5516,7 +5539,7 @@ function elData() {
   elP(gf, r, 's16', -18.7, 1.0, zS, 'n', 1, 'fridge');
   elP(gf, r, 's6', -15.6, 3.75, zS, 'n', 2, 'counter: kettle, mixer', SPL);
   elP(gf, r, 's16', xShB1, 3.75, -2.2, 'w', 1, 'microwave / induction');
-  elP(gf, r, 's6', -16.97, 7.2, zS, 'n', 1, 'chimney');
+  elP(gf, r, 's6', -14.35, 7.2, zS, 'n', 1, 'chimney');
   elP(gf, r, 's6', xShB1, 5.3, -1.1, 'w', 1, 'RO purifier');
   for (const [r2, zw, fw, s] of [['Shop 1', -10.88, 's', 1], ['Shop 2', -11.25, 'n', 2]]) {
     elP(gf, r2, 'sb', -2.3, 4.0, s === 1 ? zS : zw, s === 1 ? 'n' : fw, 8, 'by the shutter: lights, fans, signboard, 6A');
@@ -5825,6 +5848,18 @@ function elBlocked(ax, ay, az, bx2, by, bz) {
     const P = c.poly; let px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;
     for (const q of P) { if (q[0] < px0) px0 = q[0]; if (q[0] > px1) px1 = q[0]; if (q[1] < pz0) pz0 = q[1]; if (q[1] > pz1) pz1 = q[1]; }
     if (px1 < x0 || px0 > x1 || pz1 < z0 || pz0 > z1) continue;
+    for (let i = 0; i < P.length; i++) {
+      const u = elSegX(ax, az, bx2, bz, P[i], P[(i + 1) % P.length]);
+      if (u === null || u > 0.985) continue;
+      const h = ay + (by - ay) * u;
+      if (h > c.y0 && h < c.y1) return true;
+    }
+  }
+  // tall furniture of the layout on show (wardrobes, showcases, wall cabinets: p5 dcBlock)
+  if (typeof CAM_BLOCK === 'object') for (const c of CAM_BLOCK) {
+    const P = c.poly; let px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;
+    for (const q of P) { if (q[0] < px0) px0 = q[0]; if (q[0] > px1) px1 = q[0]; if (q[1] < pz0) pz0 = q[1]; if (q[1] > pz1) pz1 = q[1]; }
+    if (px1 < x0 || px0 > x1 || pz1 < z0 || pz0 > z1 || inPoly(bx2, bz, P) || !doorVisible(c.o)) continue;   // a point behind that piece (a fridge socket) still shows
     for (let i = 0; i < P.length; i++) {
       const u = elSegX(ax, az, bx2, bz, P[i], P[(i + 1) % P.length]);
       if (u === null || u > 0.985) continue;
@@ -7552,13 +7587,23 @@ function cuRemapSet(kind, on) {
   const slot = kind === 'counter' ? FIN.counter : FIN.splash;
   for (const [o, orig] of CU.remap[kind] || []) o.material = on ? slot : orig;
 }
+// defaults that changed: [defaults version, option id, the old default]. Bump CU_DEFS_V with each new row.
+const CU_DEF_MOVES = [[2, 'wall.kitchenette', 'half'], [2, 'wall.kitchenetteEntry', 'middle']];
+const CU_DEFS_V = 2;
+// the saved finishes, checked against this build: unknown ids are kept (for other builds), bad values fall back to the
+// default, and a saved choice that equals a default we have since changed (most likely never chosen) takes the new one
+function cuRestore(saved) {
+  const src = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}, next = {};
+  for (const [k, v] of Object.entries(src)) if (['string', 'number', 'boolean'].includes(typeof v)) next[k] = v;
+  const ver = Number(src._defs) || 1;
+  for (const [v, id, old] of CU_DEF_MOVES) if (ver < v && next[id] === old) delete next[id];
+  for (const o of CUST.opts) { const v = cuCoerce(o, next[o.id]); next[o.id] = v === undefined ? o.def : v; }
+  next._defs = CU_DEFS_V;
+  return next;
+}
 hook('boot', () => {
   try { cuRemap(); } catch (e) { console.warn('finish remap', e); }
-  const saved = state.custom && typeof state.custom === 'object' && !Array.isArray(state.custom) ? state.custom : {};
-  const next = {};
-  for (const [k, v] of Object.entries(saved)) if (['string', 'number', 'boolean'].includes(typeof v)) next[k] = v;   // keeps ids of options not in this build
-  for (const o of CUST.opts) { const v = cuCoerce(o, next[o.id]); next[o.id] = v === undefined ? o.def : v; }
-  state.custom = next;
+  state.custom = cuRestore(state.custom);
   for (const o of CUST.opts) { try { o.apply(state.custom[o.id]); } catch (e) { console.warn('customization ' + o.id, e); } }
   try { cuBuildUI(); } catch (e) {
     console.error('design options', e);
@@ -9748,7 +9793,7 @@ function ptPick(x, y) {
   camera.updateMatrixWorld(); _ptRay.setFromCamera(_ptNdc, camera);
   const hits = [], v = state.view, cut = v === 'gf' || v === 'ff' ? cutPlane.constant : Infinity;
   const look = o => {
-    if (!o.visible) return;
+    if (!o.visible || (typeof PS === 'object' && o === PS.g)) return;          // not on the walking person (p17)
     if (o.isMesh && o.material && o.material.visible !== false) { try { o.raycast(_ptRay, hits); } catch (e) { /* skip it */ } }
     for (const c of o.children) look(c);
   };
@@ -9859,7 +9904,7 @@ hook('boot', () => { mrInit(); });
 const SR = { q: '', idx: [], res: [], input: null, clear: null, list: null };
 const SR_STEM = { jali: 'jaal', jaali: 'jaal', jaalis: 'jaal', jalis: 'jaal', jaal: 'jaal', mamti: 'mumty', mumti: 'mumty', mumtee: 'mumty',
   colour: 'color', colours: 'color', colors: 'color', grey: 'gray', plugs: 'socket', plug: 'socket', sockets: 'socket', outlet: 'socket', outlets: 'socket',
-  points: 'point', switchboard: 'switches', switchboards: 'switches', switch: 'switches', boards: 'board', chaukhat: 'frame', chowkhat: 'frame',
+  points: 'point', third: '3rd', first: '1st', switchboard: 'switches', switchboards: 'switches', switch: 'switches', boards: 'board', chaukhat: 'frame', chowkhat: 'frame',
   frames: 'frame', doors: 'door', windows: 'window', lights: 'light', lamps: 'lamp', tiles: 'tile', curtains: 'curtain', aircon: 'ac',
   airconditioner: 'ac', batteries: 'inverter', battery: 'inverter', ups: 'inverter', puja: 'mandir', pooja: 'mandir', almirah: 'wardrobe',
   cupboard: 'wardrobe', loo: 'toilet', bathroom: 'toilet', washroom: 'toilet', wc: 'toilet', stairs: 'stair', staircase: 'stair', railings: 'railing' };
@@ -9978,6 +10023,11 @@ function srIndex() {
     const ch = Array.isArray(o.choices) ? o.choices : [];
     node(el, el.dataset.lab || o.label, 'opt', { head: el.dataset.head || '', keys: [o.label, o.group, o.sub, o.note].join(' '),
       choices: ch.map(c => c.label).filter(Boolean), cnotes: ch.map(c => [c.label, c.note].join(' ')).join(' ') });
+  }
+  // other segmented controls (the Walk section's view and height): their label, choices and keywords
+  for (const el of panel.querySelectorAll('.cu-o:not([data-opt])')) {
+    const lab = el.querySelector('.cu-ilab');
+    node(el, srText(lab), 'opt', { keys: el.dataset.keys || '', choices: [...el.querySelectorAll('.cu-seg button')].map(srText) });
   }
   for (const b of panel.querySelectorAll('#views button')) node(b, srText(b) + ' view', 'view', { keys: b.dataset.v === 'walk' ? 'walk through walkthrough' : 'floor plan', head: '' });
   for (const b of panel.querySelectorAll('.lay .opt')) {
@@ -10112,6 +10162,199 @@ function srGo(r) {
 }
 hook('boot', () => { try { srSetup(); } catch (e) { console.warn('search', e); } });
 
+/* ---------------- Walk: third person, a person to judge the house against ----------------
+   In Walk, "3rd person" (the walk bar's button, key V, or View in the panel's Walk section) puts a person in front of
+   the camera, walking with you, so doors, counters, ceilings, the stair and the furniture read against a body. The
+   camera follows from behind and a little above on a boom that shortens when a wall or a closed door is in the way
+   and keeps under the ceiling; the mouse wheel brings it closer or further. The person is 5'-8" (or 5'-2" or 6'-0",
+   chosen in the Walk section); that height also sets your eye height when you walk as yourself. The figure is plain
+   on purpose (simple shapes, everyday clothes) and only drawn in third person; a soft spot under it grounds it. */
+const PS = { g: null, P: null, len: 7.5, dist: 7.5, amp: 0, ui: [], hud: null };
+const PS_H0 = 5.67;                                   // modelled at 5'-8", scaled for the other heights
+const PS_HEIGHTS = [[5.17, '5′-2″'], [5.67, '5′-8″'], [6.0, '6′-0″']];
+const psEyeH = () => Math.max(4.3, (Number(state.person) || PS_H0) - 0.42);   // eyes about 5" below the top of the head
+const PS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.6" r="2.1"/><path d="M12 7.4v6.8M8.2 21l3.8-6.8 3.8 6.8M7.4 10.6l4.6-1.7 4.6 1.7"/></svg>';
+function psBuild() {
+  const std = (color, roughness) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
+  const M = { skin: std(0xb27a58, 0.72), shirt: std(0x4f7a99, 0.86), pants: std(0x3a3e46, 0.85), shoe: std(0x2a231f, 0.6), hair: std(0x1b1816, 0.9) };
+  const g = new THREE.Group(); g.name = 'walk: person'; g.visible = false;
+  const body = new THREE.Group(); g.add(body);
+  const mesh = (geo, m, x, y, z, parent, sx, sy, sz) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (sx) o.scale.set(sx, sy, sz); o.receiveShadow = true; parent.add(o); return o; };
+  const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 4, 12), ball = new THREE.SphereGeometry(1, 18, 12);
+  const pivot = (parent, x, y, z) => { const p = new THREE.Group(); p.position.set(x, y, z); parent.add(p); return p; };
+  // feet at y = 0, facing -z; the body's parts in feet for a 5'-8" person
+  mesh(cap(0.36, 1.0), M.shirt, 0, 3.88, 0, body, 1.78, 1, 0.86);            // torso: shoulders about 15" across
+  mesh(ball, M.pants, 0, 3.0, 0, body, 0.56, 0.36, 0.37);                      // hips
+  mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.32, 12), M.skin, 0, 4.86, 0, body);
+  const head = pivot(body, 0, 5.3, 0);
+  mesh(ball, M.skin, 0, 0, 0, head, 0.25, 0.37, 0.31);
+  mesh(ball, M.hair, 0, 0.1, 0.035, head, 0.268, 0.29, 0.32);                  // hair over the top and back
+  mesh(ball, M.skin, 0, -0.04, -0.29, head, 0.045, 0.07, 0.05);               // nose: which way the person faces
+  const leg = sx => {
+    const hip = pivot(body, sx * 0.29, 2.92, 0);
+    mesh(cap(0.22, 0.95), M.pants, 0, -0.69, 0, hip);
+    const knee = pivot(hip, 0, -1.38, 0);
+    mesh(cap(0.165, 1.0), M.pants, 0, -0.65, 0, knee);
+    const ankle = pivot(knee, 0, -1.3, 0);
+    mesh(new THREE.BoxGeometry(0.34, 0.2, 0.86), M.shoe, 0, -0.14, -0.2, ankle);
+    return { hip, knee };
+  };
+  const arm = sx => {
+    const sh = pivot(body, sx * 0.73, 4.56, 0);
+    mesh(cap(0.135, 0.8), M.shirt, 0, -0.5, 0, sh);
+    const el = pivot(sh, 0, -1.0, 0);
+    mesh(cap(0.115, 0.74), M.skin, 0, -0.46, 0, el);
+    mesh(ball, M.skin, 0, -1.02, 0, el, 0.1, 0.16, 0.12);
+    return { sh, el };
+  };
+  const L = leg(-1), R = leg(1), AL = arm(-1), AR = arm(1);
+  // a soft spot under the person (its own shadow, without updating the shadow map every frame)
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  try { const c = cv.getContext('2d'), gr = c.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); } catch (e) { /* no canvas */ }
+  const spot = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, toneMapped: false }));
+  spot.rotation.x = -HP; spot.position.y = 0.03; spot.renderOrder = 2; g.add(spot);
+  scene.add(g);
+  PS.g = g; PS.P = { body, head, hipL: L.hip, kneeL: L.knee, hipR: R.hip, kneeR: R.knee, shL: AL.sh, elL: AL.el, shR: AR.sh, elR: AR.el };
+}
+// the walking figure: legs and arms swing with the step (walk.bobP runs one cycle per two steps), the body dips at
+// each step; standing still, it settles into a relaxed stance
+function psPose(dt, spd) {
+  const P = PS.P; if (!P) return;
+  PS.amp += (Math.min(1, spd / 4.5) - PS.amp) * Math.min(1, dt * 6);
+  const a = PS.amp, A = a * (0.42 + 0.16 * Math.min(1, Math.max(0, (spd - 5) / 5))), s = Math.sin(walk.bobP), c = Math.cos(walk.bobP);
+  P.hipL.rotation.x = A * s; P.hipR.rotation.x = -A * s;
+  P.kneeL.rotation.x = -a * (0.1 + 0.62 * Math.max(0, c)); P.kneeR.rotation.x = -a * (0.1 + 0.62 * Math.max(0, -c));
+  P.shL.rotation.x = -0.75 * A * s; P.shR.rotation.x = 0.75 * A * s;
+  P.shL.rotation.z = -0.07; P.shR.rotation.z = 0.07;
+  P.elL.rotation.x = P.elR.rotation.x = 0.14 + 0.32 * a;
+  P.body.position.y = -0.06 * a * Math.abs(s);
+  P.head.rotation.x = Math.max(-0.35, Math.min(0.3, walk.pitch * 0.5));
+}
+// how far along a-b (0..1) the first wall, closed door or cupboard in the walk collision is, at the height the line
+// has where it crosses it
+function psBoom(ax, ay, az, bx2, by, bz) {
+  let best = 1;
+  const x0 = Math.min(ax, bx2), x1 = Math.max(ax, bx2), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
+  for (const c of COLL) {
+    const P = c.poly; let px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;
+    for (const q of P) { if (q[0] < px0) px0 = q[0]; if (q[0] > px1) px1 = q[0]; if (q[1] < pz0) pz0 = q[1]; if (q[1] > pz1) pz1 = q[1]; }
+    if (px1 < x0 || px0 > x1 || pz1 < z0 || pz0 > z1) continue;
+    for (let i = 0; i < P.length; i++) {
+      const u = elSegX(ax, az, bx2, bz, P[i], P[(i + 1) % P.length]);
+      if (u === null || u >= best) continue;
+      const h = ay + (by - ay) * u;
+      if (h > c.y0 && h < c.y1) best = u;
+    }
+  }
+  // tall furniture of the layout on show (p5 dcBlock); one the person stands in is ignored, so the camera backs out of it
+  for (const c of CAM_BLOCK) {
+    const P = c.poly; let px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;
+    for (const q of P) { if (q[0] < px0) px0 = q[0]; if (q[0] > px1) px1 = q[0]; if (q[1] < pz0) pz0 = q[1]; if (q[1] > pz1) pz1 = q[1]; }
+    if (px1 < x0 || px0 > x1 || pz1 < z0 || pz0 > z1 || inPoly(ax, az, P) || !doorVisible(c.o)) continue;
+    for (let i = 0; i < P.length; i++) {
+      const u = elSegX(ax, az, bx2, bz, P[i], P[(i + 1) % P.length]);
+      if (u === null || u >= best) continue;
+      const h = ay + (by - ay) * u;
+      if (h > c.y0 && h < c.y1) best = u;
+    }
+  }
+  return best;
+}
+// the underside of whatever is above (x, z) for someone standing at feet: the slab of the floor above, the mumty roof
+// over the stair well and the mumty room, or open sky
+function psCeil(x, z, feet) {
+  const s = H.slab, inFF = inPoly(x, z, FF_POLY), well = inHole(x, z), inMumty = MUMTY_TOP.length && inPoly(x, z, MUMTY_TOP);
+  if (feet > H.mumty - 1) return Infinity;
+  if (feet > H.rf - 1) return inMumty ? H.mumty - s : Infinity;
+  if (well) return H.mumty - s;
+  if (feet > H.ff - 1) return inFF ? H.rf - s : Infinity;
+  return inFF || inPoly(x, z, GF_POLY) ? H.ff - s : Infinity;
+}
+const _psT = new THREE.Vector3();
+function psCamera(dt) {
+  const h = Number(state.person) || PS_H0, spd = Math.hypot(walk.vx, walk.vz);
+  const fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw);
+  const px = walk.x, py = walk.feet + h * 0.93, pz = walk.z;                     // the boom turns about the person's eyes
+  const phi = Math.max(-0.2, Math.min(1.15, 0.33 - 0.85 * walk.pitch));
+  const cx = -fx * Math.cos(phi), cy = Math.sin(phi), cz = -fz * Math.cos(phi), D = PS.dist;
+  let L = Math.max(0.5, D * psBoom(px, py, pz, px + cx * D, py + cy * D, pz + cz * D) - 0.45);
+  if (cy > 0) { const ceil = psCeil(px + cx * L, pz + cz * L, walk.feet); if (Number.isFinite(ceil)) { const room = ceil - 0.45 - py; if (cy * L > room) L = Math.max(0.5, room / cy); } }
+  // in at once (never through a wall), back out gently
+  PS.len = !Number.isFinite(PS.len) || L < PS.len ? L : PS.len + (L - PS.len) * Math.min(1, dt * 2.5);
+  camera.position.set(px + cx * PS.len, Math.max(walk.feet + 0.9, py + cy * PS.len), pz + cz * PS.len);
+  _psT.set(px + fx * 3, py - 0.35 + walk.pitch * 3.2, pz + fz * 3);
+  camera.lookAt(_psT);
+  const g = PS.g;
+  if (g) {
+    g.visible = PS.len > 1.3;                                                   // the camera is not inside the person
+    g.position.set(walk.x, walk.feet, walk.z); g.rotation.y = walk.yaw; g.scale.setScalar(h / PS_H0);
+    psPose(dt, spd);
+  }
+}
+function psSetThird(on) {
+  state.third = !!on;
+  if (on) { PS.len = 1; if (state.sit) { state.sit = false; try { uiSitSync(); } catch (e) { /* cosmetic */ } } }   // the person stands; the camera slides out
+  psSync(); wake(1500); snap();
+}
+function psSetHeight(v) { state.person = v; psSync(); wake(800); snap(); }
+function psSync() {
+  const third = !!state.third, walking = !!walk.on;
+  if (PS.g && !(walking && third)) PS.g.visible = false;
+  const b = PS.hud;
+  if (b) {
+    b.setAttribute('aria-pressed', String(third));
+    const s = b.querySelector('span'); if (s) s.textContent = third ? '1st person' : '3rd person';
+    b.title = third ? 'Back to your own eyes (V)' : 'See yourself from behind, to judge sizes (V)';
+  }
+  const sit = document.getElementById('walksit'); if (sit) sit.hidden = third;  // sitting is for your own eyes
+  for (const f of PS.ui) { try { f(); } catch (e) { /* cosmetic */ } }
+}
+function psSetup() {
+  if (!document.getElementById('css-ps')) {
+    const st = document.createElement('style'); st.id = 'css-ps';
+    st.textContent = '#walkhud .wkb[hidden]{display:none}\n@media (max-width:720px){#walkhud{flex-wrap:wrap;row-gap:5px}}';
+    document.head.appendChild(st);
+  }
+  // the walk bar: a 1st / 3rd person button before Exit
+  const hud = document.getElementById('walkhud');
+  if (hud && !document.getElementById('walkview')) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn wkb'; b.id = 'walkview'; b.innerHTML = PS_ICON;
+    const s = document.createElement('span'); b.appendChild(s); b.onclick = () => psSetThird(!state.third);
+    hud.insertBefore(b, document.getElementById('walksit') || document.getElementById('walkexit')); PS.hud = b;
+  }
+  // the panel's Walk section: view and the person's height
+  const sec = document.getElementById('vs-walk');
+  if (sec && !document.getElementById('ps-view')) {
+    const seg = (id, label, items, get, set, keys) => {
+      const wrap = document.createElement('div'); wrap.className = 'cu-o cu-il'; wrap.id = id; wrap.dataset.keys = keys;
+      const lab = document.createElement('div'); lab.className = 'cu-ilab'; lab.id = id + '-l'; lab.textContent = label;
+      const grid = document.createElement('div'); grid.className = 'cu-seg'; grid.style.setProperty('--n', String(items.length)); grid.setAttribute('aria-labelledby', lab.id);
+      const its = items.map(([v, t]) => { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = t; grid.appendChild(bt); return { el: bt, v }; });
+      const sync = cuRadio(grid, its, v => set(v));
+      wrap.append(lab, grid); PS.ui.push(() => sync(get()));
+      return wrap;
+    };
+    const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = 'You';
+    const note = document.createElement('p'); note.className = 'hint1'; note.id = 'ps-note';
+    note.textContent = '3rd person shows a person walking ahead of the camera, to judge doors, counters and ceilings against. Scroll to bring the camera closer or further.';
+    const keys = document.getElementById('walkkeys');
+    (keys || sec.lastElementChild).after(sub, seg('ps-view', 'View', [[false, 'Your eyes'], [true, '3rd person']], () => !!state.third, v => psSetThird(v), 'walk person body proportions scale size avatar first third'),
+      seg('ps-height', 'Height', PS_HEIGHTS, () => PS_HEIGHTS.reduce((b, q) => (Math.abs(q[0] - state.person) < Math.abs(b[0] - state.person) ? q : b))[0], v => psSetHeight(v), 'person height eye level tall'), note);
+  }
+  // the mouse wheel moves the camera along its boom in 3rd person
+  renderer.domElement.addEventListener('wheel', e => {
+    if (!walk.on || !state.third) return;
+    e.preventDefault();
+    PS.dist = Math.max(3, Math.min(16, PS.dist * Math.exp(e.deltaY * 0.0015))); wake(800);
+  }, { passive: false });
+  psBuild();
+  psSync();
+}
+hook('boot', () => { try { psSetup(); } catch (e) { console.warn('third person', e); } });
+hook('view', () => { try { psSync(); } catch (e) { /* cosmetic */ } });
+// a tour (which drives the camera itself) never shows a person left standing where the walk stopped
+hook('frame', () => { if (PS.g && PS.g.visible && (CAMCTL.override || !walk.on || !state.third)) PS.g.visible = false; });
+
 /* ---------------- lights, sky, sun ----------------
    Levels were calibrated against a numeric port of the r170 Sky shader + AgX (see p9_render.js): sunlit white wall
    ~0.9-1.2 scene-linear, shaded north facade ~0.3, deep interior by day ~0.07, moonlit wall ~0.1. */
@@ -10165,7 +10408,7 @@ function addLight(kind, floor, x, y, z, i = 40, d = 30, col = 0xffd29a, decay = 
 /* ---------------- state ---------------- */
 const todayStr = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 const RQ_REDUCED = (() => { try { return !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-const state = { view: 'out', gf: 'A', ff: 'A', fa: 1, date: todayStr, time: 10, labels: true, context: true, shutter: false, gate: false, screen: false, car: true, cut: 4.5, custom: {}, quality: 'auto', bob: !RQ_REDUCED, dock: 'left', panelOff: false, sit: false , bright: 1 };
+const state = { view: 'out', gf: 'A', ff: 'A', fa: 1, date: todayStr, time: 10, labels: true, context: true, shutter: false, gate: false, screen: false, louvres: true, car: true, cut: 4.5, custom: {}, quality: 'auto', bob: !RQ_REDUCED, dock: 'left', panelOff: false, sit: false , bright: 1, third: false, person: 5.67 };
 let nightK = 0, dayK = 1, playing = false, baseHemi = 0.32, baseEnv = 0.5, interiorK = 0;
 
 function applySun(forceEnv) {
@@ -10275,6 +10518,7 @@ function applyView() {
   cutPlane.constant = v === 'gf' ? H.gf + state.cut : v === 'ff' ? H.ff + state.cut : 1e5;
   G.gfCaps.position.y = H.gf + state.cut - 0.05; G.ffCaps.position.y = H.ff + state.cut - 0.05;
   for (const [view, arr] of Object.entries(LBL)) for (const o of arr) { const opt = o.userData.opt; o.visible = state.labels && view === v && (!opt || opt === 'gf' + state.gf || opt === 'fa' + state.fa); }
+  { const A0 = G.gfo.A && G.gfo.A.userData; if (A0 && A0.louv) A0.louv.visible = state.louvres !== false; if (A0 && A0.louvLbl && state.louvres === false) A0.louvLbl.visible = false; }
   for (const m of SHUT) m.visible = state.shutter;
   $('cutrow').style.display = cutaway ? '' : 'none';
   $('slot-actions').hidden = v === 'walk';
@@ -10354,7 +10598,7 @@ function walkStep(dt) {
   const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
   // seated: half speed and no running (like moving a chair around); the eye eases down to 3'-9" or back up in ~0.4 s
   const sit = !!state.sit, sp = sit ? 2.5 : run ? 10 : 5, fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
-  const eyeT = sit ? EYE_SIT : EYE;
+  const eyeT = sit ? EYE_SIT : psEyeH();                // standing eye height follows the person's height (p17)
   walk.eye += (eyeT - walk.eye) * (1 - Math.exp(-dt * 7));
   if (!Number.isFinite(walk.eye) || Math.abs(eyeT - walk.eye) < 1e-3) walk.eye = eyeT;
   const wx = (fx * mz + rx * mx) * sp, wz = (fz * mz + rz * mx) * sp;
@@ -10373,8 +10617,8 @@ function walkStep(dt) {
   walk.bobA += ((state.bob ? Math.min(1, spd / 5) : 0) - walk.bobA) * (1 - Math.exp(-dt * 6));
   walk.bobP = (walk.bobP + dt * PI * spd / (2.2 + 0.15 * spd)) % (2 * PI);
   const by = -0.055 * walk.bobA * 0.5 * (1 - Math.cos(2 * walk.bobP)), bs = 0.03 * walk.bobA * Math.sin(walk.bobP);
-  camera.position.set(walk.x + rx * bs, walk.feet + walk.eye + by, walk.z + rz * bs);
-  camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
+  if (state.third) psCamera(dt);                         // 3rd person: the camera behind the person (p17)
+  else { camera.position.set(walk.x + rx * bs, walk.feet + walk.eye + by, walk.z + rz * bs); camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ'); }
   walk.lastYaw = walk.yaw; walk.lastPitch = walk.pitch;
   const inside = rqInsideK(walk.x, walk.z, walk.feet);
   interiorK += (inside - interiorK) * Math.min(1, dt * 2.5); applyAmbient();
@@ -10390,7 +10634,8 @@ function walkPlace(inside) {
 function enterWalk() {
   walk.on = true; controls.enabled = false; tween = null;
   camera.fov = 70; camera.near = 0.15; camera.updateProjectionMatrix();
-  Object.assign(walk, { x: -24.6, z: -21.6, feet: H.gf, vy: 0, yaw: PI - 0.45, pitch: -0.07, tyaw: PI - 0.45, tpitch: -0.07, turnV: 0, vx: 0, vz: 0, bobA: 0, eye: state.sit ? EYE_SIT : EYE });
+  Object.assign(walk, { x: -24.6, z: -21.6, feet: H.gf, vy: 0, yaw: PI - 0.45, pitch: -0.07, tyaw: PI - 0.45, tpitch: -0.07, turnV: 0, vx: 0, vz: 0, bobA: 0, eye: state.sit ? EYE_SIT : psEyeH() });
+  PS.len = 1;
   { let k = 1; try { k = rqInsideK(walk.x, walk.z, walk.feet); } catch (e) { k = 1; } walk.place = walkPlace(k); }
   uiSitSync(); uiSection('walk');
   $('walkhud').hidden = false; $('joy').hidden = false; $('hint').hidden = true; document.body.classList.add('walking');
@@ -10412,6 +10657,7 @@ function setupWalkInput() {
     if (typeof PH === 'object' && PH && PH.ui && PH.ui.shot && !PH.ui.shot.hidden) return;   // the picture dialog is open: keys stay with it
     if (e.code === 'Escape') { setView('out'); return; }
     if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) setSit(!state.sit); return; }   // C: sit down / stand up (S already walks back)
+    if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) psSetThird(!state.third); return; }   // V: your own eyes / 3rd person
     walk.keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', e => walk.keys.delete(e.code));
@@ -10463,7 +10709,7 @@ const UI_DOOR = uiSvg('<path d="M5 21V3.5h9.5V21M3 21h18"/><path d="M14.5 5l4.5 
 const UI_CAM = uiSvg('<path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/>', 1.8);
 const UI_SIT = uiSvg('<path d="M7.5 3.5v10h9.5M7.5 13.5v7M17 13.5v7M7.5 17.5H17"/>', 1.9);
 const UI_STAND = uiSvg('<circle cx="12" cy="4.6" r="2"/><path d="M12 7.8v6.4M12 14.2l-3 6.3M12 14.2l3 6.3M7.8 10.6h8.4"/>', 1.9);
-const UI_TOGGLES = [['t_labels', 'labels'], ['t_context', 'context'], ['t_shutter', 'shutter'], ['t_gate', 'gate'], ['t_screen', 'screen'], ['t_car', 'car']];
+const UI_TOGGLES = [['t_labels', 'labels'], ['t_context', 'context'], ['t_shutter', 'shutter'], ['t_gate', 'gate'], ['t_screen', 'screen'], ['t_louvre', 'louvres'], ['t_car', 'car']];
 const UI = { tw: null, st: null, stDate: '', busy: false, toastT: 0 };
 // the layout descriptions were written for the old tabs; point them at where things are now
 const uiFixText = s => String(s).replace(/:\s*pick in Design › Walls\)/, ': choose it below)').replace(/\(tick "Screen open"\)/, '(switch on "Screen open")');
@@ -10522,13 +10768,14 @@ function uiSection(v) {
 function uiChipVis() {
   const car = $('t_car');
   if (car && car.lastChild && car.lastChild.nodeType === 3) { const t = state.gf === 'B' ? 'Scooty' : 'Baleno + scooty'; if (car.lastChild.textContent !== t) car.lastChild.textContent = t; }
-  const sc = $('t_screen'); if (!sc) return;
+  const sc = $('t_screen'), lv = $('t_louvre'); if (!sc) return;
   let has = true;
   try {
     const g = G.gfo && G.gfo[state.gf];
     has = Array.isArray(LOUVRES) && LOUVRES.some(f => { for (let p = f && f.parent, n = 0; p && n < 16; p = p.parent, n++) if (p === g) return true; return false; });
   } catch (e) { has = true; }
-  sc.hidden = !has;
+  sc.hidden = !has || state.louvres === false;                // nothing to open once the louvres are taken away
+  if (lv) lv.hidden = !has;
 }
 function syncInputs() {
   $('date').value = state.date; $('time').value = state.time; $('cut').value = state.cut; $('cutv').textContent = `${Math.floor(state.cut)}′-${Math.round((state.cut % 1) * 12)}″`;
@@ -10665,7 +10912,7 @@ function setupUI() {
   $('play').onclick = () => { playing = !playing; UI.tw = null; uiPlaySync(); };
   $('now').onclick = () => { const n = new Date(Date.now() + 5.5 * 3600000); state.date = n.toISOString().slice(0, 10); state.time = Math.min(20, Math.max(5, n.getUTCHours() + n.getUTCMinutes() / 60)); UI.tw = null; syncInputs(); applySun(true); snap(); };
   const tg = (id, k, fn) => { const e = $(id); if (!e) return; e.onclick = () => { state[k] = !state[k]; e.setAttribute('aria-pressed', String(state[k])); (fn || applyView)(); snap(); }; };
-  tg('t_labels', 'labels'); tg('t_context', 'context'); tg('t_shutter', 'shutter'); tg('t_gate', 'gate', () => wake(2500)); tg('t_screen', 'screen', () => wake(2500)); tg('t_car', 'car');
+  tg('t_labels', 'labels'); tg('t_context', 'context'); tg('t_shutter', 'shutter'); tg('t_gate', 'gate', () => wake(2500)); tg('t_screen', 'screen', () => wake(2500)); tg('t_louvre', 'louvres', () => { applyView(); uiChipVis(); }); tg('t_car', 'car');
   $('cut').oninput = e => { state.cut = Number(e.target.value); syncInputs(); applyView(); snap(); };
   // minimised phone sheet: title + view buttons only, so it always opens at the top
   $('toggle').onclick = () => { const p = $('panel'), min = p.classList.toggle('min'); if (min) $('scroll').scrollTop = 0; $('toggle').textContent = min ? 'Show' : 'Hide'; $('toggle').setAttribute('aria-expanded', String(!min)); requestAnimationFrame(frameOffset); };
@@ -10704,7 +10951,7 @@ function setupUI() {
     const row = (k, t) => { const d = document.createElement('div'); for (const x of k) d.appendChild(uiKbd(x)); d.append(' ' + t); return d; };
     if (keys) keys.replaceChildren(...(touch
       ? [row(['Circle'], 'move'), row(['Drag'], 'look around'), row(['Tap'], 'open a door')]
-      : [row(['↑', '↓'], 'walk'), row(['←', '→'], 'turn'), row(['A', 'D'], 'step aside'), row(['Shift'], 'run'), row(['C'], 'sit or stand'), row(['Drag'], 'look around'), row(['Click'], 'open a door'), row(['Esc'], 'leave')]));
+      : [row(['↑', '↓'], 'walk'), row(['←', '→'], 'turn'), row(['A', 'D'], 'step aside'), row(['Shift'], 'run'), row(['C'], 'sit or stand'), row(['V'], '3rd person'), row(['Drag'], 'look around'), row(['Click'], 'open a door'), row(['Esc'], 'leave')]));
     if (wh) wh.replaceChildren(...(touch ? ['Circle to move · drag to look'] : [uiKbd('↑'), uiKbd('↓'), ' walk ', uiKbd('←'), uiKbd('→'), ' turn · drag to look']));
     const hint = $('hint'); if (hint && touch) hint.textContent = 'Drag to orbit · pinch to zoom · two-finger drag to pan';
   }
@@ -10790,7 +11037,8 @@ function restoreState(saved) {
     custom: v => !!v && typeof v === 'object' && !Array.isArray(v), sit: v => typeof v === 'boolean',
     dock: v => v === 'left' || v === 'right', panelOff: v => typeof v === 'boolean',
     bright: v => typeof v === 'number' && v >= 0.6 && v <= 1.8,
-    quality: v => RQ_Q.includes(v), bob: v => typeof v === 'boolean',
+    quality: v => RQ_Q.includes(v), bob: v => typeof v === 'boolean', third: v => typeof v === 'boolean',
+    person: v => typeof v === 'number' && v >= 4.5 && v <= 6.6,
   };
   for (const k of Object.keys(state)) {
     if (!(k in saved)) continue;

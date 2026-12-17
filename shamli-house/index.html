@@ -4389,6 +4389,7 @@ function buildFixedInteriors() {
     place(-25.6, zT2b, FACE.n, () => vanity(2.2, { m: FIN.woodAccent, towel: false }));
     showerGlass(-24.9, -24.82, -22.4, zNi(-24.9), H.ff); rainHead(-25.9, -24.4, H.ff);
     exhaustFan(-21.0, H.ff + 8.3, zNi(-21) + 0.05, 0);
+    dcGeyser(xStE2, H.ff + 8.1, -23.3, HP);   // over the shower; its 16A point is just outside the glass (p7b)
     dcIn('S', () => place(-24.82, -23.6, HP, () => dcTowel(0.8, 1.2, 0, 5.0, 0, DCM.towelB)));
     // balcony: tulsi, planters, tea table
     at(1.6, H.ff, -25.2, 0, () => { cyl(0.9, 0.9, 0.06, 0, 2.4, 0, F.teak, 20); cyl(0.06, 0.06, 2.4, 0, 0, 0, F.mblack, 8); });
@@ -4638,8 +4639,8 @@ function buildFFOptions() {
     place(xSEi, 4.8, FACE.e, () => wardrobe(10.0, 7.0, 2.0, { slide: 3, loft: 2.0, m: FIN.lacquer, panel: [FIN.lacquer, FIN.woodMain, FIN.lacquer], handle: F.mblack }));
     place(-29.8, zSEi, FACE.n, () => { bed(5, 6.6, { storage: true }); dcArt(4.0, 6, 4.6); });
     place(-33.3, zSEi, FACE.n, () => nightstand()); place(-26.3, zSEi, FACE.n, () => nightstand());
-    place(-32.4, zBw, FACE.s, () => desk(3.8, 1.8, { wall: true, shelf: true }));
-    place(-28.3, zBw, FACE.s, () => tvUnit(2.8, { m: FIN.lacquer, tv: 3.0, led: false }));
+    place(-33.0, zBw, FACE.s, () => desk(3.8, 1.8, { wall: true, shelf: true }));
+    place(-29.5, zBw, FACE.s, () => tvUnit(2.8, { m: FIN.lacquer, tv: 3.0, led: false }));   // clear of the door's switchboard
     place(-29.8, 5.6, 0, () => dcRug(7.0, 5.0, 'dhurrie'));
     dcIn('B|plant', () => place(-24.4, 9.1, 0, () => plant(1, 0.85, F.potW)));
     // bedroom 2 (master): bed on the west wall, mirror wardrobe facing it (clear of the door swing), dressing table, window seat
@@ -4716,7 +4717,7 @@ function buildFFOptions() {
     place(xSEi, 5.0, FACE.e, () => { bed(5, 6.6, { low: true, drawers: true, hb: 'wood' }); dcArt(4.2, 6, 4.0); });
     place(xSEi, 1.45, FACE.e, () => nightstand()); place(xSEi, 8.55, FACE.e, () => nightstand());
     place(xSEei, 6.35, FACE.w, () => wardrobe(6.7, 7.0, 2.0, { slide: 3, loft: 2.0, m: FIN.woodMain, panel: [FIN.woodMain, FIN.headboard, FIN.woodMain], handle: F.mblack }));
-    place(-28.7, zBw, FACE.s, () => desk(3.6, 1.8, { wall: true, shelf: true }));
+    place(-29.7, zBw, FACE.s, () => desk(3.6, 1.8, { wall: true, shelf: true }));   // clear of the door's switchboard
     place(-27.4, 5.2, 0, () => pouf(FIN.cushionB, 0.8));
     place(-32.0, 5.0, FACE.e, () => dcRug(6.0, 5.0, 'modern'));
     // bedroom 2 (master): low bed, wardrobe facing it on the east wall, dressing table by the door, reading chair under the window
@@ -4801,6 +4802,49 @@ function exAC(x, y, z, ry) {
     bx(2.6, 1.85, 0.95, 0, 0.45, 0, F.white); cyl(0.68, 0.68, 0.03, -0.35, 0.45 + 0.95, 0.475, F.dgrey, 20, HP); cyl(0.12, 0.12, 0.05, -0.35, 0.45 + 0.95, 0.49, F.mblack, 10, HP);
     for (let k = 0; k < 5; k++) bx(0.6, 0.03, 0.02, 0.85, 0.75 + k * 0.28, 0.48, F.grey);
   });
+}
+/* ---- the mumty room over bedroom 1: sitting on the west side, exercise on the east ----
+   Sofa, rug, coffee table, pouf and a lamp against the west party wall; a treadmill along the east wall (console to the
+   north, its 16A point just in front of it), a yoga mat, a dumbbell rack under a wall mirror and a gym ball. The north
+   side stays open to the stair-well railing, under the ceiling light. */
+const MT = {
+  frame: mat(0x2a2c30, 0.45, 0.4), belt: mat(0x161719, 0.92), step: mat(0x9aa0a6, 0.35, 0.7), grip: mat(0x8d9299, 0.3, 0.8),
+  bell: mat(0x26282c, 0.4, 0.6), yoga: mat(0x4f7a74, 0.85), ball: mat(0x5d7fa3, 0.4),
+};
+function mtTreadmill() {                          // 2'-7" x 6'-0", console at local +z
+  bx(2.35, 0.4, 5.6, 0, 0, -0.2, MT.frame); bx(1.7, 0.03, 5.0, 0, 0.4, -0.25, MT.belt);
+  for (const s of [-1, 1]) {
+    bx(0.3, 0.05, 5.0, s * 1.02, 0.4, -0.25, MT.step);
+    rod([s * 1.0, 0.35, 2.3], [s * 0.92, 4.0, 2.7], 0.08, MT.frame);
+    rod([s * 0.92, 3.75, 2.62], [s * 0.86, 3.75, 1.45], 0.05, MT.grip);
+  }
+  bx(2.1, 0.55, 0.7, 0, 3.85, 2.75, MT.frame); bx(1.1, 0.34, 0.02, 0, 3.95, 2.39, F.blackGlass);
+  cyl(0.2, 0.2, 2.3, 0, 0.0, -2.95, MT.frame, 10, 0, HP);
+}
+function mtDumbbells() {                          // two-tier rack, back on the wall (local z = 0), three pairs a tier
+  for (const s of [-1, 1]) bx(0.08, 2.0, 0.9, s * 0.96, 0, 0.5, MT.frame);
+  for (const [yy, zz] of [[0.55, 0.62], [1.35, 0.42]]) {
+    bx(2.0, 0.05, 0.5, 0, yy, zz, MT.frame);
+    for (let i = 0; i < 3; i++) {
+      const x = -0.6 + i * 0.6, r = 0.11 + i * 0.025, y = yy + 0.05 + r;
+      for (const dz of [-0.17, 0.17]) cyl(r, r, 0.1, x, y - 0.05, zz + dz, MT.bell, 10, HP);
+      cyl(0.035, 0.035, 0.34, x, y - 0.17, zz, MT.grip, 6, HP);
+    }
+  }
+}
+function mumtyLounge() {
+  FY = H.rf;
+  place(xSEi, 5.3, FACE.e, () => sofa(6.4, { fab: FIN.sofaAlt, pillows: [FIN.cushionA, DCM.linen, FIN.cushionB] }));
+  place(-32.9, 5.3, FACE.e, () => dcRug(5.6, 7.0, 'kilim', { neutral: 'jute' }));
+  place(-32.2, 5.3, FACE.e, () => coffeeTable(3.2, 1.7, { m: FIN.woodMain, seed: 121 }));
+  place(-30.3, 7.9, 0, () => pouf(FIN.cushionB, 0.8));
+  dcSideTable(-36.55, 9.25, { lamp: true, seed: 122 });
+  dcIn('B|plant', () => place(-35.9, 0.45, 0, () => plant(2, 0.85, DCM.terracotta)));
+  place(-25.1, 6.7, PI, mtTreadmill);
+  place(-28.3, 5.6, 0, () => dcRb(2.0, 0.02, 6.0, 0.01, 0, 0, 0, MT.yoga));
+  place(-28.4, zSEi, FACE.n, mtDumbbells);
+  place(-28.3, zSEi, FACE.n, () => { bx(2.7, 5.3, 0.05, 0, 2.15, 0.025, MT.frame); bx(2.6, 5.2, 0.02, 0, 2.2, 0.06, F.mirror); });
+  sph(1.05, -27.4, H.rf + 1.05, 1.5, MT.ball, 1, 1, 1, 20);
 }
 function buildTerrace() {
   const y = H.rf, yP = H.rf + H.par, yM = H.mumty - H.slab, E = A.ext, o = EXO;
@@ -4902,25 +4946,24 @@ function buildTerrace() {
     });
     // vent pipe terminals with cowls (the internal ventilation pipes)
     for (const [vx, vz] of VENTS) { cyl(0.17, 0.17, 4.0, vx, y, vz, F.pvcG, 12); add(new THREE.ConeGeometry(0.42, 0.45, 14), F.pvcG, vx, y + 4.45, vz); cyl(0.2, 0.2, 0.25, vx, y + 3.95, vz, F.pvcG, 12); }
-    // AC outdoor units against the west parapet, rain-water outlets (khurra) at the parapet foot
-    exAC(-37.6, y, -21.5, HP); exAC(-37.6, y, -16.5, HP);
+    // AC outdoor units for the five split ACs (electrical layout, p7b), rain-water outlets (khurra) at the parapet foot
+    elOutdoorUnits(y);
     for (const [kx, kz] of [[xWi + 0.05, -29.0], [2.55, -0.85], [2.55, -25.8]]) bx(0.35, 0.3, 0.35, kx, y, kz, F.mblack);
-    // table and two chairs in the mumty room, planters, drying stand
-    at(-30.3, y, 4.6, 0, () => { cyl(1.1, 1.1, 0.08, 0, 2.3, 0, F.teak, 22); cyl(0.07, 0.07, 2.3, 0, 0, 0, F.mblack, 8); });
-    at(-32.4, y, 4.6, HP, () => outdoorChair(F.teak, fab(0xe2d8c6))); at(-28.2, y, 4.6, -HP, () => outdoorChair(F.teak, fab(0xe2d8c6)));
+    // planters, drying stand (the mumty room's sitting + exercise furniture: mumtyLounge, below)
     // pots (the raised beds of Exterior › Terrace garden fit between the ones along the street parapets)
-    for (const [px, pz, k] of [[-21.6, -1.6, 0], [-1.0, -1.5, 2], [1.75, -14.0, 0], [1.85, -20.0, 1], [-24.0, zPi(-24) + 1.0, 0], [-12.0, zPi(-12) + 1.0, 2]]) at(px, y, pz, 0, () => plant(k, 0.9, k === 1 ? F.potW : F.pot));
+    for (const [px, pz, k] of [[-15.3, -1.6, 0], [-1.0, -1.5, 2], [1.75, -14.0, 0], [1.85, -20.0, 1], [-24.0, zPi(-24) + 1.0, 0], [-12.0, zPi(-12) + 1.0, 2]]) at(px, y, pz, 0, () => plant(k, 0.9, k === 1 ? F.potW : F.pot));
     for (const lx of [-21.0, -15.0]) { bar([lx, y, -14.0], [lx, y + 5.5, -14.0], 0.1, F.chrome); bar([lx, y, -18.0], [lx, y + 5.5, -18.0], 0.1, F.chrome); }
     for (let k = 0; k < 5; k++) { const zz = -14.0 - k; rod([-21.0, y + 5.4, zz], [-15.0, y + 5.4, zz], 0.015, F.mblack); }
     bar([-21.0, y + 5.5, -14.0], [-21.0, y + 5.5, -18.0], 0.1, F.chrome); bar([-15.0, y + 5.5, -14.0], [-15.0, y + 5.5, -18.0], 0.1, F.chrome);
     for (const [cx, c] of [[-19.5, 0xc2643a], [-17.6, 0xe9e4da], [-16.3, 0x2f4f6f]]) bx(1.2, 1.6, 0.03, cx, y + 3.8, -16.0, mat(c, 0.9));
   });
+  dcBatch(G.rf, mumtyLounge);
   exTerraceExtras();
   // vent pipes through the floors (cut with the walls in floor views)
   withBatch(G.gf, () => { cyl(0.17, 0.17, H.ff - H.gf - 7.5, -14.1, H.gf + 7.5, -1.3, A.pvc, 12); });
   withBatch(G.ff, () => { for (const [vx, vz, y0] of [[-38.15, -10.45, H.ff], [-14.1, -1.3, H.ff], [-19.15, zNi(-19.15) + 0.35, H.ff + 7.0], [-38.15, -30.3, H.ff]]) cyl(0.17, 0.17, H.rf - y0, vx, y0, vz, A.pvc, 12); });
   label('rf', 'Mumty', 'stair + room, one door', -25.4, H.rf + 4.6, -12.2); label('rf', '2 × 1000 L tanks', 'on the mumty roof', -35.4, H.mumty + 6.2, -5.0);
-  label('rf', 'Mumty room', 'over bedroom 1', -30.3, H.rf + 4.6, 5.0); label('rf', 'Steel stair', 'up to the tanks', -25.25, H.rf + 3.4, -13.6);
+  label('rf', 'Sitting + exercise', 'mumty room over bedroom 1', -30.6, H.rf + 5.6, 5.0); label('rf', 'Steel stair', 'up to the tanks', -25.25, H.rf + 3.4, -13.6);
   label('rf', 'Skylight', 'daylight down the stair well', -30.5, H.mumty + 3.2, -5.1);
   exLabel('rf', c => c.solar, () => [`Solar ${SOLAR.mumtyN} × ${SOLAR.watt} W ≈ ${(SOLAR.mumtyN * SOLAR.watt / 1000).toFixed(1)} kW`, `on the mumty roof, facing true south, ${SOLAR.tilt}° tilt`], [-30.34, H.mumty + 7.0, 7.14]);
   exLabel('rf', c => c.solarMore, () => [`Solar ${SOLAR.terraceN} × ${SOLAR.watt} W ≈ ${(SOLAR.terraceN * SOLAR.watt / 1000).toFixed(1)} kW`, 'raised 7′-6″ over the terrace'], [-5.06, H.rf + 13.6, -5.25]);
@@ -4951,10 +4994,10 @@ function exBed(L, D, kinds, r) {
 function exFoot(cx, cz, ry, x0, x1, z0, z1) { const c = Math.cos(ry), s = Math.sin(ry); return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([a, b]) => [cx + c * a + s * b, cz - s * a + c * b]); }
 function exTerraceExtras() {
   const y = H.rf, garden = c => c.terraceGarden, perg = c => c.shade === 'pergola', sail = c => c.shade === 'sail';
-  // terrace garden: raised beds between the parapet pots (two on the lane side, one on the road side), a tulsi by the mumty
+  // terrace garden: raised beds between the parapet pots and AC units (two on the lane side, one on the road side), a tulsi by the mumty
   exPart('terraceGarden', 'rf', garden, () => exSeeded(7100, () => {
     const r = rng(7111), D = 1.45;
-    for (const [x0, x1, kinds] of [[-22.6, -13.4, [0, -1, 2, 0, 1]], [-10.6, -1.6, [2, -1, 0, 1, -1]]]) {
+    for (const [x0, x1, kinds] of [[-22.6, -17.7, [0, 2, 1]], [-10.6, -1.6, [2, -1, 0, 1, -1]]]) {   // the gap by -16 is the living room's AC unit (p7b)
       const cx = (x0 + x1) / 2, L = (x1 - x0) * nrm;
       at(cx, y, zPi(cx), ANG, () => exBed(L, D, kinds, r));
       exColl(exFoot(cx, zPi(cx), ANG, -L / 2, L / 2, 0.05, 0.05 + D), y, y + 1.65, garden);
@@ -5276,6 +5319,382 @@ hook('view', v => {
     }
   } catch (err) { console.warn('context view', err); }
 });
+
+/* ---------------- electrical layout (Ground / First / Terrace › Electrical) ----------------
+   Switchboards, sockets, AC and heater points as they would be fixed in the walls: small modular plates you can see in
+   Walk, plus split-AC indoor units in the rooms and their outdoor units on the terrace. "Electrical points" (a chip
+   under Electrical in each floor's section) puts a coloured marker on every point (floor views show them through the
+   furniture, like a plan) and lists them room by room in the panel.
+   Points tied to the furniture (bedside boards, TV, desk and sofa points) follow the ground- and first-floor layouts;
+   the rest (door boards, AC, heaters, kitchen, toilets, shops) are fixed. Heights are above that floor: boards 4'-0",
+   bedside 2'-5", sockets and heater points 1'-0", counters 3'-9", AC points beside or under the indoor unit.
+   AC pipes: the master, living and bedroom 3 go up through sleeves in the roof slab to outdoor units just above; the
+   guest bedroom and bedroom 1 (stacked, no outside wall) send theirs up a chase in the east wall to two units beside
+   the mumty. The mumty room gets a point only: it is open to the stair well. */
+const EL_KIND = {
+  sb: { name: 'Switchboards', one: 'Board', col: 0x7c3aed },
+  s6: { name: '6A sockets', one: '6A', col: 0x2f6fde },
+  s16: { name: '16A power', one: '16A', col: 0xf08c00 },
+  ac: { name: 'AC points', one: 'AC', col: 0x0fa396 },
+  ht: { name: 'Heater points', one: 'Heater', col: 0xe11d48 },
+  db: { name: 'Main DB', one: 'Main DB', col: 0x3b4250 },
+};
+const EL = { pts: [], mk: [], ui: [], acc: [], on: false, key: '' };
+const EL_RY = { s: 0, n: PI, e: HP, w: -HP };
+const EL_BASE = { gf: H.gf, ff: H.ff, rf: H.rf };
+const elRy = f => (typeof f === 'number' ? f : EL_RY[f] ?? 0);
+// floor, room, kind, x, height above the floor, z (on the wall face), facing (s n e w, an angle for the slanted north
+// wall, or 'up' for a floor box), sockets (boards: modules), note, then the layout ('gfA' ... 'ffC') or
+// { lay, off: mounted this far proud of the wall (a backsplash), acc: on this feature wall (it moves with its finish) }
+function elP(f, room, kind, x, y, z, face, n, note, o) {
+  const q = typeof o === 'string' ? { lay: o } : o || {};
+  EL.pts.push({ f, room, kind, x, y, z, face, n: n || 1, note: note || '', lay: q.lay || null, off: q.off || 0, acc: q.acc || null });
+}
+const SPL = { off: 0.04 };                         // on a kitchen backsplash
+const EL_BED = 'bedside: 2-way light, fan, 6A + USB';
+function elData() {
+  const gf = 'gf', ff = 'ff', rf = 'rf', xKw = kW - T4;
+  /* ground floor */
+  let r = 'Car porch + hall';
+  elP(gf, r, 'db', xShB1, 5.0, -22.4, 'w', 1, 'MCBs for both floors + inverter changeover; meter at the gate');
+  elP(gf, r, 'sb', xShB1, 4.0, -20.4, 'w', 6, 'porch + gate lights, bell, 6A');
+  elP(gf, r, 's16', xShB1, 3.0, -10.9, 'w', 1, 'EV charger or car wash');
+  elP(gf, r, 's16', -31.88, 3.0, -20.6, 'e', 1, 'scooty charging');
+  elP(gf, r, 'sb', xKw, 4.0, -2.0, 'w', 6, 'hall + stair lights (2-way), 6A');
+  elP(gf, r, 's6', xKw, 1.0, -2.0, 'w', 1, 'cleaning, phone');
+  r = 'Guest lounge';
+  elP(gf, r, 'sb', -32.5, 4.0, tS2, 's', 6, 'lights, fan, 6A');
+  elP(gf, r, 'ht', -34.0, 1.0, tS2, 's', 1, '');
+  elP(gf, r, 's6', xWi, 1.2, -17.85, 'e', 2, 'sofa end: lamp, USB', { acc: 'lounge' });
+  elP(gf, r, 's6', xWi, 1.0, -10.35, 'e', 1, 'sofa end', { acc: 'lounge' });
+  elP(gf, r, 's6', -29.0, 0, -12.4, 'up', 2, 'TV / lamp: floor box with TV + LAN');
+  r = 'Guest bedroom';
+  elP(gf, r, 'sb', -27.55, 4.0, zBw, 's', 8, 'by the door: lights, fan + regulator, 6A');
+  elP(gf, r, 'ht', -28.3, 1.0, zBw, 's', 1, '');
+  elP(gf, r, 'ac', xSEei, 7.85, 2.6, 'w', 1, 'split AC, 1 t; pipes up the east-wall chase');
+  elP(gf, r, 'sb', -33.3, 2.4, zSEi, 'n', 6, EL_BED, { lay: 'gfA', acc: 'guest' }); elP(gf, r, 'sb', -26.3, 2.4, zSEi, 'n', 6, EL_BED, { lay: 'gfA', acc: 'guest' });
+  elP(gf, r, 's6', -30.5, 3.1, zBw, 's', 2, 'TV, plus TV + LAN outlets', 'gfA');
+  elP(gf, r, 'sb', xSEei, 2.4, 9.05, 'w', 6, EL_BED, { lay: 'gfB', acc: 'guest' }); elP(gf, r, 'sb', xSEei, 2.4, 2.82, 'w', 4, 'bedside: 2-way light, 6A + USB', { lay: 'gfB', acc: 'guest' });
+  elP(gf, r, 's6', -31.1, 3.3, zBw, 's', 2, 'desk, plus USB', 'gfB');
+  elP(gf, r, 'sb', -33.4, 2.4, zSEi, 'n', 6, EL_BED, { lay: 'gfC', acc: 'guest' }); elP(gf, r, 'sb', -27.6, 2.4, zSEi, 'n', 6, EL_BED, { lay: 'gfC', acc: 'guest' });
+  elP(gf, r, 's6', xSEei, 1.0, 5.6, 'w', 1, 'reading chair: lamp', 'gfC');
+  r = 'Toilet';
+  elP(gf, r, 'sb', -31.88, 4.0, -23.05, 'e', 4, 'outside the door: light, exhaust, geyser');
+  elP(gf, r, 's16', xWi, 8.4, -21.95, 'e', 1, 'geyser');
+  elP(gf, r, 's16', -32.55, 4.0, tS1, 'n', 1, 'washing machine');
+  elP(gf, r, 's6', xWi, 4.3, -24.15, 'e', 1, 'mirror: shaver, hair dryer');
+  r = 'Kitchenette';
+  elP(gf, r, 'sb', xShB1, 4.0, -4.6, 'w', 4, 'lights, chimney');
+  elP(gf, r, 's16', -18.7, 1.0, zS, 'n', 1, 'fridge');
+  elP(gf, r, 's6', -15.6, 3.75, zS, 'n', 2, 'counter: kettle, mixer', SPL);
+  elP(gf, r, 's16', xShB1, 3.75, -2.2, 'w', 1, 'microwave / induction');
+  elP(gf, r, 's6', -16.97, 7.2, zS, 'n', 1, 'chimney');
+  elP(gf, r, 's6', xShB1, 5.3, -1.1, 'w', 1, 'RO purifier');
+  for (const [r2, zw, fw, s] of [['Shop 1', -10.88, 's', 1], ['Shop 2', -11.25, 'n', 2]]) {
+    elP(gf, r2, 'sb', -2.3, 4.0, s === 1 ? zS : zw, s === 1 ? 'n' : fw, 8, 'by the shutter: lights, fans, signboard, 6A');
+    elP(gf, r2, 's6', -2.3, 1.0, s === 1 ? zS : zw, s === 1 ? 'n' : fw, 2, '');
+    elP(gf, r2, 's6', s === 1 ? -5.0 : -5.6, 1.0, zw, fw, 2, 'counter: billing, phone');
+    elP(gf, r2, 's6', xShB2, 1.0, s === 1 ? -4.0 : -15.2, 'e', 2, '');
+    elP(gf, r2, 's16', s === 1 ? -2.8 : -7.0, 1.0, zw, fw, 1, 'display fridge / cooler');
+    elP(gf, r2, 'ac', s === 1 ? -3.0 : -4.6, 8.8, zw, fw, 1, 'AC point for the tenant (16A + pipe sleeve)');
+    elP(gf, r2, 'ht', s === 1 ? -8.5 : -9.5, 1.0, zw, fw, 1, '');
+  }
+  /* first floor */
+  elP(ff, 'Stair', 'sb', -29.9, 4.0, zStN1, 's', 6, 'top of the stair: stair lights (2-way), shoe-rack light, 6A');
+  r = 'Living + dining';
+  elP(ff, r, 'sb', xT2e2, 4.0, -21.0, 'e', 8, 'living lights + fans (2-way with the stair), balcony light, 6A');
+  elP(ff, r, 'sb', xShB1, 4.0, -2.0, 'w', 6, 'dining pendant, mandir light, 6A');
+  elP(ff, r, 'ht', -25.4, 1.0, zT2a, 's', 1, '');
+  elP(ff, r, 'ht', xShB1, 1.0, -1.4, 'w', 1, 'dining end');
+  elP(ff, r, 'ac', -13.65, 9.2, zNi(-13.65), ANG, 1, 'split AC, 2 t; outdoor unit on the terrace above');
+  elP(ff, r, 's6', -24.5, 7.0, zT2a, 's', 1, 'Wi-Fi router + LAN, high');
+  elP(ff, r, 's6', -14.0, 1.0, zS, 'n', 1, 'mandir lamp');
+  elP(ff, r, 's6', xStE2, 3.1, -13.25, 'e', 2, 'TV, plus TV + LAN outlets and an HDMI pipe', 'ffA');
+  elP(ff, r, 's6', xShB1, 1.0, -7.6, 'w', 1, 'sofa end: lamp', 'ffA'); elP(ff, r, 's6', xShB1, 1.0, -16.4, 'w', 2, 'sofa end: lamp, USB', 'ffA');
+  elP(ff, r, 's6', xShB1, 3.1, -13.3, 'w', 2, 'TV, plus TV + LAN outlets and an HDMI pipe', 'ffB');
+  elP(ff, r, 's6', -23.3, 0, -9.7, 'up', 2, 'sofa: floor box, plus USB', 'ffB');
+  elP(ff, r, 's6', xShB1, 3.1, -13.0, 'w', 2, 'TV, plus TV + LAN outlets and an HDMI pipe', 'ffC');
+  elP(ff, r, 's6', -21.9, 0, -8.6, 'up', 2, 'sofa: floor box, plus USB', 'ffC');
+  elP(ff, r, 's6', xShB1, 1.0, -23.6, 'w', 1, 'reading lamp', 'ffC');
+  r = 'Kitchen';
+  elP(ff, r, 'sb', xShB2, 4.1, -8.3, 'e', 6, 'lights, chimney, exhaust');
+  elP(ff, r, 's16', -11.0, 1.0, zS, 'n', 1, 'fridge');
+  elP(ff, r, 's16', -7.3, 3.9, zS, 'n', 1, 'microwave / OTG', SPL);
+  elP(ff, r, 's6', -4.6, 3.75, zS, 'n', 2, 'counter', SPL); elP(ff, r, 's6', -2.3, 3.75, zS, 'n', 2, 'counter', SPL);
+  elP(ff, r, 's6', 2.05, 6.3, zS, 'n', 1, 'RO purifier');
+  elP(ff, r, 's16', 2.0, 1.0, zS, 'n', 1, 'dishwasher / spare, under the sink counter');
+  elP(ff, r, 's6', -9.6, 3.75, zK1, 's', 2, 'counter', SPL); elP(ff, r, 's6', -7.0, 3.75, zK1, 's', 1, 'hob ignition', SPL);
+  elP(ff, r, 's16', -2.6, 3.75, zK1, 's', 1, 'induction / air fryer', SPL);
+  elP(ff, r, 's6', -4.96, 7.0, zK1, 's', 1, 'chimney'); elP(ff, r, 's6', 1.2, 3.75, zK1, 's', 2, 'counter', SPL);
+  r = 'Bedroom 1';
+  elP(ff, r, 'sb', -27.55, 4.0, zBw, 's', 8, 'by the door: lights, fan + regulator, 6A');
+  elP(ff, r, 'ht', xSEei, 1.0, 2.75, 'w', 1, '');
+  elP(ff, r, 'ac', xSEei, 7.85, 2.6, 'w', 1, 'split AC, 1 t; pipes up the east-wall chase');
+  elP(ff, r, 'sb', -33.3, 2.4, zSEi, 'n', 6, EL_BED, 'ffA'); elP(ff, r, 'sb', -26.3, 2.4, zSEi, 'n', 6, EL_BED, 'ffA');
+  elP(ff, r, 's6', -29.5, 3.1, zBw, 's', 2, 'TV, plus TV + LAN outlets', 'ffA'); elP(ff, r, 's6', -33.0, 3.3, zBw, 's', 2, 'desk, plus USB', 'ffA');
+  elP(ff, r, 'sb', -28.9, 2.4, zSEi, 'n', 8, 'between the beds: two 2-way lights, fan, 6A + USB', 'ffB');
+  elP(ff, r, 's6', -33.4, 2.4, zSEi, 'n', 2, 'bedside, plus USB', 'ffB'); elP(ff, r, 's6', -24.3, 2.4, zSEi, 'n', 2, 'bedside, plus USB', 'ffB');
+  elP(ff, r, 's6', -30.9, 3.3, zBw, 's', 2, 'desk, plus USB', 'ffB');
+  elP(ff, r, 'sb', xSEi, 2.4, 1.45, 'e', 6, EL_BED, 'ffC'); elP(ff, r, 'sb', xSEi, 2.4, 8.55, 'e', 6, EL_BED, 'ffC');
+  elP(ff, r, 's6', -29.7, 3.3, zBw, 's', 2, 'desk, plus USB', 'ffC');
+  r = 'Bedroom 2 (master)';
+  elP(ff, r, 'sb', -28.0, 4.0, zT1b, 'n', 8, 'by the door: lights, fan + regulator, 6A');
+  elP(ff, r, 'ht', -29.6, 1.0, zT1b, 'n', 1, '');
+  elP(ff, r, 'ht', -28.6, 1.0, zPi(-28.6), ANG, 1, 'by the window');
+  elP(ff, r, 'ac', -34.2, 8.85, zPi(-34.2), ANG, 1, 'split AC, 1.5 t; outdoor unit on the terrace above');
+  elP(ff, r, 'sb', xWi + 0.12, 2.4, -19.55, 'e', 6, EL_BED + ', on the wood panel', 'ffA'); elP(ff, r, 'sb', xWi + 0.12, 2.4, -27.65, 'e', 6, EL_BED + ', on the wood panel', 'ffA');
+  elP(ff, r, 's6', -30.25, 3.6, zT1b, 'n', 1, 'dressing table: hair dryer', 'ffA');
+  elP(ff, r, 'sb', xStE1, 4.4, -26.0, 'w', 6, 'above the headboard: 2-way light, fan, 6A + USB', { lay: 'ffB', acc: 'master' }); elP(ff, r, 'sb', xStE1, 4.4, -21.0, 'w', 6, 'above the headboard: 2-way light, fan, 6A + USB', { lay: 'ffB', acc: 'master' });
+  elP(ff, r, 'sb', xWi, 2.4, -18.95, 'e', 6, EL_BED, { lay: 'ffC', acc: 'master' }); elP(ff, r, 'sb', xWi, 2.4, -27.05, 'e', 6, EL_BED, { lay: 'ffC', acc: 'master' });
+  elP(ff, r, 's6', -30.25, 3.6, zT1b, 'n', 1, 'dressing table: hair dryer', 'ffC');
+  elP(ff, r, 's6', -33.9, 1.0, zPi(-33.9), ANG, 1, 'reading chair: lamp', 'ffC');
+  r = 'Toilet (attached)';
+  elP(ff, r, 'sb', -32.6, 4.2, zT1a, 's', 4, 'inside by the door: light, exhaust, geyser');
+  elP(ff, r, 's16', xWi, 8.4, -13.8, 'e', 1, 'geyser');
+  elP(ff, r, 's6', xStE1, 4.3, -14.85, 'w', 1, 'mirror: shaver, hair dryer');
+  r = 'Toilet 2';
+  elP(ff, r, 'sb', -20.8, 4.0, zT2a, 's', 4, 'outside the door: light, exhaust, geyser');
+  elP(ff, r, 's16', xStE2, 8.4, -22.0, 'e', 1, 'geyser');
+  elP(ff, r, 's6', -24.3, 4.3, zT2b, 'n', 1, 'mirror: shaver, hair dryer');
+  r = 'Bedroom 3';
+  elP(ff, r, 'sb', xShB2, 4.0, -23.1, 'e', 8, 'by the door: lights, fan + regulator, 6A');
+  elP(ff, r, 'ht', xNEe, 1.0, -13.4, 'w', 1, 'clear of the curtains');
+  elP(ff, r, 'ac', xNEe, 7.95, -11.75, 'w', 1, 'split AC, 1 t; outdoor unit on the terrace above');
+  elP(ff, r, 'sb', xShB2, 2.4, -11.07, 'e', 6, EL_BED, 'ffA'); elP(ff, r, 'sb', xShB2, 2.4, -18.13, 'e', 6, EL_BED, 'ffA');
+  elP(ff, r, 's6', -3.55, 3.3, zK2, 'n', 2, 'desk, plus USB', 'ffA');
+  elP(ff, r, 'sb', -9.93, 2.4, zK2, 'n', 6, EL_BED, 'ffB'); elP(ff, r, 'sb', -2.87, 2.4, zK2, 'n', 6, EL_BED, 'ffB');
+  elP(ff, r, 's6', xNEe, 1.0, -21.8, 'w', 1, 'reading chair: lamp', 'ffB');
+  elP(ff, r, 's6', xShB2, 1.5, -10.6, 'e', 2, 'day-bed, plus USB', 'ffC');
+  elP(ff, r, 's6', -5.5, 3.3, zK2, 'n', 3, 'desk, plus USB + LAN', 'ffC');
+  r = 'Balconies';
+  elP(ff, r, 's16', 1.3, 4.0, zK2, 'n', 1, 'washing machine, in the nook');
+  elP(ff, r, 's6', -8.0, 1.5, zNo(-8.0), PI + ANG, 1, 'weatherproof 6A');
+  /* terrace and mumty */
+  r = 'Sitting + exercise';
+  elP(rf, r, 'sb', -29.9, 4.0, zStN1, 's', 8, 'top of the stair: lights, fan, stair (2-way), 6A');
+  elP(rf, r, 's16', xSEei, 1.0, 3.4, 'w', 1, 'treadmill');
+  elP(rf, r, 's6', xSEi, 1.2, 1.6, 'e', 2, 'sofa end: lamp, USB');
+  elP(rf, r, 's6', xSEi, 1.0, 8.4, 'e', 1, 'side-table lamp');
+  elP(rf, r, 'ht', -32.6, 1.0, zSEi, 'n', 1, '');
+  elP(rf, r, 's6', -26.7, 1.0, zSEi, 'n', 1, 'speaker / fan');
+  elP(rf, r, 'ac', xSEei, 7.2, 1.0, 'w', 1, 'AC point only: the room is open to the stair well');
+  r = 'Terrace';
+  elP(rf, r, 'sb', xSEei, 4.0, -5.9, 'w', 6, 'by the terrace door: terrace + mumty lights, 6A');
+  elP(rf, r, 's16', xSEeo, 1.5, -4.5, 'e', 1, 'weatherproof 16A: pump, tools, string lights');
+  elP(rf, r, 's6', xSEeo, 1.5, -5.4, 'e', 1, 'weatherproof 6A');
+}
+// split-AC indoor units: floor, room, x, z (wall face), facing, bottom height, width; outdoor units on the terrace
+const EL_IDU = () => [
+  ['gf', 'Guest bedroom', xSEei, 1.45, 'w', 8.3, 2.9], ['ff', 'Bedroom 1', xSEei, 1.45, 'w', 8.3, 2.9],
+  ['ff', 'Bedroom 2 (master)', -36.0, zPi(-36.0), ANG, 8.4, 2.9], ['ff', 'Living + dining', -15.75, zNi(-15.75), ANG, 8.7, 3.4],
+  ['ff', 'Bedroom 3', xNEe, -12.75, 'w', 8.4, 2.9],
+];
+const EL_ODU = () => [[-37.6, -27.6, HP], [-15.9, zPi(-15.9) + 0.62, ANG], [1.75, -11.9, -HP], [-21.2, -1.7, PI], [-18.1, -1.7, PI]];
+// few materials, so each floor or layout adds only a couple of draw calls: white plastic (plates, switches, AC units),
+// dark grey (socket faces, the AC outlet), the DB box, the AC display and its LED
+const EL_M = {
+  plate: arch({ color: 0xf4f3ef, roughness: 0.38 }), hole: arch({ color: 0x2f3237, roughness: 0.6 }), db: arch({ color: 0xd6d8d4, roughness: 0.45, metalness: 0.3 }),
+  led: arch({ color: 0x58b4ff, emissive: 0x2f8cff, emissiveIntensity: 0.8 }),
+};
+// a point's plate: local frame on the wall face (z = 0), facing +z, centred on y = 0
+function elPlate(p) {
+  const k = p.kind, n = p.n, zf = 0.039;
+  if (p.face === 'up') { bx(0.55, 0.03, 0.42, 0, 0, 0, EL_M.plate); bx(0.4, 0.008, 0.28, 0, 0.03, 0, EL_M.hole); return; }
+  if (k === 'db') { dcRb(1.25, 1.65, 0.32, 0.03, 0, -0.825, 0.16, EL_M.db); bx(1.05, 1.4, 0.01, 0, -0.7, 0.325, EL_M.plate); bx(0.05, 0.24, 0.03, 0.42, -0.12, 0.33, EL_M.hole); return; }
+  const big = k === 's16' || k === 'ac' || k === 'ht', w = elPlateW(p), h = big ? 0.42 : 0.36;
+  dcRb(w, h, 0.035, 0.015, 0, -h / 2, 0.0175, EL_M.plate);
+  if (k === 'sb') {
+    const x0 = -w / 2 + 0.08;
+    for (let i = 0; i < Math.max(1, n - 2); i++) bx(0.062, 0.15, 0.012, x0 + 0.085 * (i + 0.5), -0.075, zf, EL_M.plate);
+    bx(0.13, 0.13, 0.008, x0 + 0.085 * (n - 1), -0.065, zf, EL_M.hole);
+  } else if (big) {
+    bx(0.19, 0.19, 0.008, -0.07, -0.095, zf, EL_M.hole); bx(0.07, 0.13, 0.012, 0.14, -0.065, zf, EL_M.plate);
+  } else for (let i = 0; i < n; i++) bx(0.13, 0.13, 0.008, -w / 2 + 0.19 + 0.24 * i, -0.065, zf, EL_M.hole);
+}
+const elPlateW = p => (p.kind === 'sb' ? 0.16 + 0.085 * p.n : p.kind === 's6' ? 0.14 + 0.24 * p.n : p.kind === 'db' ? 1.25 : 0.46);
+function elIdu(w) {                                // split-AC indoor unit, back on the wall, bottom at y = 0
+  dcRb(w, 0.98, 0.68, 0.12, 0, 0, 0.34, EL_M.plate, 0, 0, 2);
+  bx(w - 0.3, 0.07, 0.02, 0, 0.13, 0.67, EL_M.hole); bx(w - 0.42, 0.025, 0.18, 0, 0.07, 0.6, EL_M.plate);
+  bx(0.26, 0.07, 0.01, w / 2 - 0.5, 0.62, 0.685, F.blackGlass); bx(0.05, 0.05, 0.01, w / 2 - 0.27, 0.63, 0.685, EL_M.led);
+}
+const elActive = p => !p.lay || p.lay === p.f + (p.f === 'gf' ? state.gf : state.ff);
+const elGroup = (f, lay) => (lay ? (lay[0] === 'g' ? G.gfo : G.ffo)[lay[2]] : G[f]);
+function buildElectrical() {
+  EL.pts.length = 0; elData();
+  // plates, by the group they show with (a floor, or one of its furniture layouts)
+  // (points on a feature wall go in their own small group, which steps out when that wall gets stone or fluted wood)
+  const byG = new Map(); EL.acc.length = 0;
+  for (const p of EL.pts) {
+    let g = elGroup(p.f, p.lay);
+    if (p.acc) {
+      const key = p.acc + '|' + p.f + '|' + (p.lay || ''), ry = elRy(p.face);
+      let rec = EL.acc.find(a => a.k === key);
+      if (!rec) { rec = { k: key, key: p.acc, g: new THREE.Group(), nx: Math.sin(ry), nz: Math.cos(ry) }; rec.g.name = 'electrical on the ' + p.acc + ' wall'; g.add(rec.g); EL.acc.push(rec); }
+      g = rec.g;
+    }
+    if (!byG.has(g)) byG.set(g, []); byG.get(g).push(p);
+  }
+  // AC indoor units are fixed: they join their floor's batch
+  for (const u of EL_IDU()) { const g = G[u[0]]; if (!byG.has(g)) byG.set(g, []); byG.get(g).push({ idu: u }); }
+  for (const [g, list] of byG) withBatch(g, () => {
+    for (const p of list) {
+      if (p.idu) { const [f, , x, z, face, yb, w] = p.idu; at(x, EL_BASE[f] + yb, z, elRy(face), () => elIdu(w)); continue; }
+      const y = EL_BASE[p.f] + p.y, ry = elRy(p.face);
+      if (p.face === 'up') at(p.x, y, p.z, 0, () => elPlate(p));
+      else at(p.x + Math.sin(ry) * p.off, y, p.z + Math.cos(ry) * p.off, ry, () => elPlate(p));
+    }
+  }, { cast: false });
+  elMarkers();
+}
+// outdoor units on the terrace with their pipe risers and walk-mode collision; called inside buildTerrace's batch (p7)
+function elOutdoorUnits(y) {
+  for (const [x, z, ry] of EL_ODU()) {
+    exAC(x, y, z, ry);
+    at(x, y, z, ry, () => { cyl(0.09, 0.09, 1.55, 1.48, 0, -0.1, F.white, 8); cyl(0.06, 0.06, 1.35, 1.48, 0, 0.12, F.white, 8); });
+    const c = Math.cos(ry), s = Math.sin(ry), ax = [c * 1.6, -s * 1.6], az = [s * 0.55, c * 0.55];
+    coll([[x - ax[0] - az[0], z - ax[1] - az[1]], [x + ax[0] - az[0], z + ax[1] - az[1]], [x + ax[0] + az[0], z + ax[1] + az[1]], [x - ax[0] + az[0], z - ax[1] + az[1]]], y, y + 2.4);
+  }
+}
+/* ---- markers: a true-height set for Walk and the outside view, and a plan set (no depth test) for floor views ---- */
+function elMarkers() {
+  const mats = {}, geos = new Map();
+  const matOf = (k, plan) => {
+    const key = k + (plan ? 'p' : 't');
+    if (!mats[key]) mats[key] = new THREE.MeshBasicMaterial(plan ? { color: EL_KIND[k].col, depthTest: false, depthWrite: false, transparent: true, opacity: 0.94, toneMapped: false } : { color: EL_KIND[k].col, toneMapped: false });
+    return mats[key];
+  };
+  const geo = r => { if (!geos.has(r)) geos.set(r, new THREE.SphereGeometry(r, 12, 8)); return geos.get(r); };
+  const sets = new Map();
+  for (const p of EL.pts) for (const plan of [false, true]) {
+    const key = p.f + '|' + (p.lay || '') + '|' + plan;
+    if (!sets.has(key)) sets.set(key, { f: p.f, lay: p.lay, plan, list: [] });
+    sets.get(key).list.push(p);
+  }
+  EL.mk.length = 0;
+  for (const s of sets.values()) {
+    const g = new THREE.Group(); g.name = 'electrical markers ' + (s.plan ? 'plan ' : '') + s.f + (s.lay || '');
+    withBatch(g, () => {
+      for (const p of s.list) {
+        const base = EL_BASE[p.f], big = p.kind === 'sb' || p.kind === 'db', r = s.plan ? (big ? 0.36 : 0.3) : (big ? 0.15 : 0.12);
+        let x = p.x, y, z = p.z;
+        if (p.face === 'up') y = base + (s.plan ? 0.4 : 0.22);
+        else {
+          const ry = elRy(p.face), off = p.off + (s.plan ? 0.42 : 0.12), hTop = p.kind === 'db' ? 0 : (p.kind === 'sb' || p.kind === 's6' ? 0.18 : 0.21);
+          x += Math.sin(ry) * off; z += Math.cos(ry) * off;
+          y = base + (s.plan ? Math.min(p.y, 4.2) : p.y + hTop + r * 0.6);
+        }
+        add(geo(r), matOf(p.kind, s.plan), x, y, z);
+      }
+    }, { cast: false, receive: false });
+    if (s.plan) g.traverse(o => { if (o.isMesh) o.renderOrder = 990; });
+    g.visible = false; elGroup(s.f, s.lay).add(g);
+    EL.mk.push({ g, f: s.f, plan: s.plan });
+  }
+}
+// a feature wall's finish changed (p10 cuAccVis): its points sit on the stone (3/4") or the fluted ribs (1 1/4")
+function elAccSync(key) {
+  const kind = typeof cuAccKind === 'function' ? cuAccKind(key) : 'none', d = kind === 'stone' ? 0.075 : kind === 'wood' ? 0.1 : 0;
+  for (const a of EL.acc) if (a.key === key) { a.d = d; a.g.position.set(a.nx * d, 0, a.nz * d); }
+}
+function elSync() {
+  const on = !!EL.on, v = state.view, plan = v === 'gf' || v === 'ff' || v === 'rf';
+  for (const m of EL.mk) m.g.visible = on && (plan ? m.plan && m.f === v : !m.plan);
+  elPanelSync();
+}
+hook('view', () => { try { elSync(); } catch (e) { console.warn('electrical', e); } });
+custOption({ id: 'elec.show', group: 'Electrical', label: 'Electrical points', type: 'toggle', def: false, order: 1,
+  note: 'Switchboards, sockets, AC and heater points: a coloured marker on each, listed room by room.',
+  apply: v => { EL.on = !!v; try { elSync(); } catch (e) { console.warn('electrical', e); } } });
+/* ---- the panel: legend, counts and a room-by-room list under Electrical in each floor's section ---- */
+const EL_FLOOR = { gf: 'Ground floor', ff: 'First floor', rf: 'Terrace + mumty' };
+const elHex = c => '#' + c.toString(16).padStart(6, '0');
+const elFt = y => { let f = Math.floor(y + 1e-6), i = Math.round((y - f) * 12); if (i === 12) { f++; i = 0; } return `${f}′-${i}″`; };
+function elCount(list) {
+  const c = { sb: 0, s6: 0, s16: 0, ac: 0, ht: 0, db: 0 };
+  for (const p of list) c[p.kind] += p.kind === 's6' || p.kind === 's16' ? p.n : 1;
+  return c;
+}
+function elSumText(c) {
+  const a = [];
+  if (c.sb) a.push(c.sb + (c.sb > 1 ? ' boards' : ' board'));
+  if (c.s6) a.push(c.s6 + ' × 6A'); if (c.s16) a.push(c.s16 + ' × 16A');
+  if (c.ac) a.push(c.ac > 1 ? c.ac + ' AC' : 'AC'); if (c.ht) a.push(c.ht > 1 ? c.ht + ' heaters' : 'heater');
+  if (c.db) a.push(c.db > 1 ? c.db + ' DBs' : 'DB');
+  return a.join(' · ');
+}
+function elPanelBuild() {
+  if (!document.getElementById('css-elec')) {
+    const st = document.createElement('style'); st.id = 'css-elec';
+    st.textContent = `.el-info{margin:2px 0 4px;font-size:12.5px;line-height:1.35}
+.el-info[hidden]{display:none}
+.el-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 6px}
+.el-leg span{display:inline-flex;align-items:center;gap:5px;font-weight:700}
+.el-leg i,.el-rooms li i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.el-tot{margin:0 0 6px;color:var(--muted);font-weight:600}
+.el-rooms details{border-top:1px solid var(--line);padding:6px 0}
+.el-rooms summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:1px 8px;align-items:baseline}
+.el-rooms summary::-webkit-details-marker{display:none}
+.el-rooms summary b::before{content:'▸';display:inline-block;width:12px;color:var(--muted);font-size:10px}
+.el-rooms details[open] summary b::before{content:'▾'}
+.el-rooms summary small{color:var(--muted);font-weight:600}
+.el-rooms ul{margin:5px 0 2px;padding:0 0 0 12px;list-style:none}
+.el-rooms li{display:flex;gap:7px;align-items:baseline;margin:3px 0}
+.el-rooms li i{transform:translateY(1px)}
+.el-rooms li span{flex:1}
+.el-rooms li small{color:var(--muted);white-space:nowrap}
+.el-note{color:var(--muted);font-size:11.5px;margin:6px 0 0}`;
+    document.head.appendChild(st);
+  }
+  EL.ui.length = 0; EL.key = '';
+  for (const f of ['gf', 'ff', 'rf']) {
+    const box = document.querySelector(`.cu-place[data-place="${f}"]`); if (!box) continue;
+    const head = [...box.querySelectorAll('.sub')].find(e => e.textContent === 'Electrical'); if (!head) continue;
+    let after = head.nextElementSibling; while (after && after.nextElementSibling && !after.classList.contains('cu-chips')) after = after.nextElementSibling;
+    const el = document.createElement('div'); el.className = 'el-info'; el.hidden = true;
+    (after || head).after(el);
+    EL.ui.push({ f, el });
+  }
+  elPanelSync();
+}
+function elPanelSync() {
+  const key = EL.on + '|' + state.gf + '|' + state.ff;
+  if (key === EL.key) return; EL.key = key;
+  for (const { f, el } of EL.ui) {
+    el.hidden = !EL.on; el.textContent = '';
+    if (!EL.on) continue;
+    const pts = EL.pts.filter(p => p.f === f && elActive(p)), all = EL.pts.filter(elActive), c = elCount(pts);
+    const leg = document.createElement('div'); leg.className = 'el-leg';
+    for (const [k, d] of Object.entries(EL_KIND)) {
+      if (!c[k]) continue;
+      const s = document.createElement('span'), i = document.createElement('i'), b = document.createElement('b');
+      i.style.background = elHex(d.col); b.textContent = String(c[k]);
+      s.append(i, document.createTextNode(d.name + ' '), b); leg.appendChild(s);
+    }
+    const tot = document.createElement('p'); tot.className = 'el-tot';
+    tot.textContent = `House: ${elSumText(elCount(all))}`;
+    const rooms = document.createElement('div'); rooms.className = 'el-rooms';
+    const byRoom = new Map(); for (const p of pts) { if (!byRoom.has(p.room)) byRoom.set(p.room, []); byRoom.get(p.room).push(p); }
+    for (const [room, list] of byRoom) {
+      const d = document.createElement('details'), sm = document.createElement('summary'), b = document.createElement('b'), s = document.createElement('small');
+      b.textContent = room; s.textContent = elSumText(elCount(list)); sm.append(b, s); d.appendChild(sm);
+      const ul = document.createElement('ul');
+      for (const p of list) {
+        const li = document.createElement('li'), i = document.createElement('i'), t = document.createElement('span'), h = document.createElement('small');
+        i.style.background = elHex(EL_KIND[p.kind].col);
+        const what = p.kind === 'sb' ? `Board (${p.n}M)` : p.kind === 's6' || p.kind === 's16' ? (p.n > 1 ? `${p.n} × ${EL_KIND[p.kind].one}` : EL_KIND[p.kind].one + ' socket')
+          : p.kind === 'ac' ? 'AC point' : p.kind === 'ht' ? 'Heater point' : EL_KIND[p.kind].one;
+        t.textContent = what + (p.note ? ' — ' + p.note : '');
+        h.textContent = p.face === 'up' ? 'floor' : elFt(p.y);
+        li.append(i, t, h); ul.appendChild(li);
+      }
+      d.appendChild(ul); rooms.appendChild(d);
+    }
+    const note = document.createElement('p'); note.className = 'el-note';
+    note.textContent = f === 'rf' ? 'Outdoor units: five on the terrace (master, living, bedroom 3 above their rooms; bedroom 1 and the guest bedroom beside the mumty). Floor views show every point through the furniture.'
+      : 'Heights are above this floor. Bedside, TV and desk points follow the furniture layout chosen above. Floor views show every point through the furniture.';
+    el.append(leg, tot, rooms, note);
+  }
+}
 
 /* ---------------- p9_render.js: realistic rendering, quality governor, daylight + night lighting ----------------
    Render agent. Every enhancement here is fail-safe: it is created inside try/catch, and the frame falls back to the
@@ -6137,6 +6556,7 @@ function cuAccVis(key) {
     loc.g.visible = !!sub && (!loc.when || cuSafe(loc.when));
     for (const k of ['thin', 'stone', 'flute']) if (loc.sub[k]) loc.sub[k].visible = k === sub;
   }
+  try { if (typeof elAccSync === 'function') elAccSync(key); } catch (e) { console.warn('electrical on a feature wall', e); }
 }
 function cuAccRefresh(key) {
   const ch = CU_ACC_BY[(CU.cfg.acc || {})[key]] || CU_ACC_BY.none, M = CU.accM[key];
@@ -6362,6 +6782,8 @@ const CU_WHERE = {
   'ext.balconyPlants': ['out', 'Extras', 'Balcony plants'], 'ext.nightlights': ['out', 'Extras', 'Night lights'],
   'ext.shade': ['rf', 'On the terrace', 'Shade'], 'ext.solar': ['rf', 'On the terrace', 'Solar on mumty'], 'ext.solarMore': ['rf', 'On the terrace', 'Solar on terrace'],
   'ext.terraceGarden': ['rf', 'On the terrace', 'Garden'],
+  // the electrical overlay (p7b): one chip in each floor's section, with that floor's legend and room list under it
+  'elec.show': [['gf', 'Electrical', 'Electrical points'], ['ff', 'Electrical', 'Electrical points'], ['rf', 'Electrical', 'Electrical points']],
   'wood.main': ['look', 'Wood + metal', 'Furniture wood'], 'wood.accent': ['look', 'Wood + metal', 'Accent wood'], 'wood.doors': ['look', 'Wood + metal', 'Room doors'],
   'wood.wetDoors': ['look', 'Wood + metal', 'Toilet + kitchenette doors'], 'wood.metal': ['look', 'Wood + metal', 'Handles + metal'],
   'fabric.sofa': ['look', 'Fabrics', 'Sofa'], 'fabric.sofaAlt': ['look', 'Fabrics', 'Armchairs'], 'fabric.cushions': ['look', 'Fabrics', 'Cushions'],
@@ -6378,8 +6800,8 @@ const CU_WHERE = {
   'wood.': ['look', 'Wood + metal'], 'fabric.': ['look', 'Fabrics'], 'decor.': ['look', 'Decor'], 'light.': ['look', 'Lights at night'],
 };
 const CU_WHERE_KEYS = Object.keys(CU_WHERE);
-const CU_HEADS = { out: ['Paint', 'Stone', 'Frames', 'Gate + railings', 'Extras'], gf: ['Walls', 'Floors', 'Kitchenette', 'Stair', 'Toilet'], ff: ['Walls', 'Floors', 'Kitchen', 'Stair', 'Toilets'],
-  rf: ['Paint', 'On the terrace', 'Stair'], look: ['Wood + metal', 'Fabrics', 'Curtains', 'Decor', 'Lights at night'] };
+const CU_HEADS = { out: ['Paint', 'Stone', 'Frames', 'Gate + railings', 'Extras'], gf: ['Walls', 'Floors', 'Kitchenette', 'Stair', 'Toilet', 'Electrical'], ff: ['Walls', 'Floors', 'Kitchen', 'Stair', 'Toilets', 'Electrical'],
+  rf: ['Paint', 'On the terrace', 'Stair', 'Electrical'], look: ['Wood + metal', 'Fabrics', 'Curtains', 'Decor', 'Lights at night'] };
 const CU_HEAD_DEF = { out: 'Extras', gf: 'More', ff: 'More', rf: 'On the terrace', look: 'More' };
 const CU_GROUP_HEAD = { Woodwork: 'Wood + metal', Lighting: 'Lights at night', 'Kitchen & bath': 'Kitchen + bath', Exterior: 'Outside' };
 // pictures for choices that come without a colour
@@ -6732,6 +7154,7 @@ function cuBuildUI() {
     if (rb) { rb.onclick = () => cuReset(ids); rb.title = 'These finishes back to the start'; }
   }
   cuSyncAll();
+  try { if (typeof elPanelBuild === 'function') elPanelBuild(); } catch (e) { console.warn('electrical panel', e); }
 }
 function cuSyncAll() {
   for (const fns of CU_UI.sync.values()) for (const f of fns) { try { f(); } catch (e) { console.warn('option UI', e); } }
@@ -8262,7 +8685,7 @@ function trChapters(o, gold) {
     { title: 'Guest area', t0: 17, caps: [[17.3, 'Round the corner into the lane. The gate opens onto the parking and guest hall.'], [21.6, park], [24.8, 'Toilet, 8′-5″ × 6′-3″, on the gate-side wall.'], [27.4, lounge], [32.6, 'Doors from the hall open into both shops, right beside the kitchenette.'], [37.43, 'The kitchenette, 7′-4″ × 5′-3″, sits behind the smaller shop.'], [41.6, 'Guest room, 10′-3″ × 13′-6″.']] },
     { title: 'The open stair', t0: 43.5, caps: [[43.7, 'The open U-stair: 22 risers of about 7″, with no walls on the hall side.'], [47.4, 'Look up: this skylight is the only daylight inside, apart from the street-side windows and balconies.']] },
     { title: 'First floor · 3 BHK', t0: 52.5, caps: [[52.9, 'Up the stair to the first floor, shown with the ' + ffo + ' interiors.'], [65.2, 'Bedroom 1 (10′-3″ × 13′-6″) is on the right.'], [67.5, 'Living + dining, 19′-3″ × 13′-9″, with the mandir and the kitchen (9′-0″ × 15′-5″).'], [71.6, 'Bedroom 3, 13′-9″ × 12′-0″, opens onto the balcony.'], [74.3, 'A 3′-0″ balcony wraps round the lane and road sides.'], [77.2, 'Master bedroom, 14′-0″ × 11′-3″, with its own toilet.']] },
-    { title: 'Terrace', t0: 80.7, caps: [[81.1, 'China mosaic on the terrace reflects the heat.'], [83.5, npan ? 'The mumty now covers bedroom 1 too. Solar on its roof: ' + npan + ' × ' + SOLAR.watt + ' W ≈ ' + kw + ' kW.' : 'The mumty now covers bedroom 1 too.'], [88.5, 'From above: the skylight, about 5′ × 7′, and two 1000 L tanks on the mumty.']] },
+    { title: 'Terrace', t0: 80.7, caps: [[81.1, 'China mosaic on the terrace reflects the heat.'], [83.5, npan ? 'Over bedroom 1, the mumty room: sitting and exercise. Solar on its roof: ' + npan + ' × ' + SOLAR.watt + ' W ≈ ' + kw + ' kW.' : 'Over bedroom 1, the mumty room: sitting and exercise.'], [88.5, 'From above: the skylight, about 5′ × 7′, and two 1000 L tanks on the mumty.']] },
     { title: 'Golden hour', t0: 92.3, caps: [[92.6, 'Evening light over the street corner, around ' + fmtT(Math.round(gold * 12) / 12) + '.'], [96.8, 'That is your home. Use Walk to explore it yourself.']] },
   ];
 }
@@ -8614,7 +9037,7 @@ const TRM_ROOMS = [
   ['First floor', [
     ['Living + dining', -25.0, -7.9, 'ff', -90], ['Kitchen', -6.0, -5.25, 'ff', -90], ['Bedroom 1', -25.0, 1.4, 'ff', 120],
     ['Master bedroom', o => o.ff === 'B' ? -31.0 : -30.0, o => o.ff === 'B' ? -18.6 : -21.6, 'ff', 90], ['Bedroom 3', -11.0, -20.8, 'ff', -90], ['Balcony', -10.0, -26.4, 'ff', -90]]],
-  ['Terrace', [['Terrace', -19.4, -8.2, 'rf', -90], ['Mumty room', -30.3, 2.2, 'rf', 180], ['Tank level', -25.0, 1.2, 'mumty', 90]]],
+  ['Terrace', [['Terrace', -19.4, -8.2, 'rf', -90], ['Sitting + exercise', -30.3, 2.2, 'rf', 180], ['Tank level', -25.0, 1.2, 'mumty', 90]]],
 ];
 function trmFloor() { return walk.feet > H.rf - 1 ? 'rf' : walk.feet > H.ff - 1 ? 'ff' : 'gf'; }
 function trmInit() {
@@ -9498,7 +9921,7 @@ async function boot(saved) {
     lstep('First floor'); await tick(); buildFF();
     lstep('Terrace, mumty, skylight and solar'); await tick(); buildTerrace();
     lstep('Facade styles'); await tick(); buildFacades();
-    lstep('Furniture options'); await tick(); buildFixedInteriors(); buildGFOptions(); buildFFOptions();
+    lstep('Furniture options'); await tick(); buildFixedInteriors(); buildGFOptions(); buildFFOptions(); buildElectrical();
     lstep('Street and neighbours'); await tick(); buildSite();
     lstep('Lighting'); RQ.mods = await mods;         // never rejects; null after a 9 s timeout
     setupDynamic(); setupUI();                       // the light count is fixed from here on

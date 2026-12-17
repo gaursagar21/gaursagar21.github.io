@@ -240,6 +240,11 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
    <div class="trow brow"><span class="bico" title="Brightness"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#f6c02c"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" stroke="#f6c02c" stroke-width="1.8" stroke-linecap="round"/></svg></span><input type="range" id="bright" min="0.6" max="1.8" step="0.05" value="1" aria-label="Brightness"><output id="brightv" for="bright">100%</output></div>
   </div>
 
+  <section class="vs" id="vs-walk" data-v="walk" aria-labelledby="vs-walk-h" hidden>
+   <div class="vh"><h2 id="vs-walk-h">Walk around</h2></div>
+   <div class="keys" id="walkkeys"></div>
+   <p class="hint1">The options below follow the floor you are on.</p>
+  </section>
   <section class="vs" id="vs-out" data-v="out" aria-labelledby="vs-out-h">
    <div class="vh"><h2 id="vs-out-h">Outside</h2><button class="lnk" type="button" data-reset="out" hidden>Reset</button></div>
    <div class="sub">Facade</div>
@@ -277,11 +282,6 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
    <div class="vh"><h2 id="vs-rf-h">Terrace</h2><button class="lnk" type="button" data-reset="rf" hidden>Reset</button></div>
    <div class="facts" id="rffacts"></div>
    <div class="cu-place" data-place="rf"></div>
-  </section>
-  <section class="vs" id="vs-walk" data-v="walk" aria-labelledby="vs-walk-h" hidden>
-   <div class="vh"><h2 id="vs-walk-h">Walk around</h2></div>
-   <div class="keys" id="walkkeys"></div>
-   <p class="hint1">The stair takes you up to the first floor and the terrace.</p>
   </section>
 
   <div class="gs" id="slot-custom"></div>
@@ -6257,18 +6257,26 @@ function cuActivePreset() {
 const CU_PLACES = ['out', 'gf', 'ff', 'rf', 'look'];
 const CU_WHERE = {
   'wall.gf': ['gf', 'Walls', 'Hall + shops'], 'wall.guest': ['gf', 'Walls', 'Guest room'], 'wall.accGuest': ['gf', 'Walls', 'Guest bed wall'],
-  'wall.accLounge': ['gf', 'Walls', 'Lounge wall'], 'wall.accStair': ['gf', 'Walls', 'Stair wall'],
-  'wall.kitchenette': ['gf', 'Kitchenette', 'Wall to the hall'], 'wall.kitchenetteEntry': ['gf', 'Kitchenette', 'Entry'],
-  'floor.guest': ['gf', 'Floors', 'Guest room + lounge'], 'floor.parking': ['gf', 'Floors', 'Parking + hall'], 'floor.stair': ['gf', 'Floors', 'Stair'],
+  'wall.accLounge': ['gf', 'Walls', 'Lounge wall'],
   'wall.living': ['ff', 'Walls', 'Living + dining'], 'wall.accTv': ['ff', 'Walls', 'TV wall'], 'wall.master': ['ff', 'Walls', 'Master bedroom'],
   'wall.accMaster': ['ff', 'Walls', 'Master bed wall'], 'wall.bed1': ['ff', 'Walls', 'Bedroom 1'], 'wall.bed3': ['ff', 'Walls', 'Bedroom 3'],
   'wall.ff': ['ff', 'Walls', 'Kitchen, stair + toilets'],
   // after every room's walls, so it comes last under Walls on both floors (one ceiling colour for the house)
   'wall.ceiling': [['gf', 'Walls', 'Ceilings'], ['ff', 'Walls', 'Ceilings']],
-  'floor.living': ['ff', 'Floors', 'Living + dining'], 'floor.bedrooms': ['ff', 'Floors', 'Bedrooms'], 'floor.kitchen': ['ff', 'Floors', 'Kitchen'],
-  'kitchen.shutters': ['ff', 'Kitchen', 'Shutters'], 'kitchen.shutters2': ['ff', 'Kitchen', 'Lower shutters'], 'kitchen.counter': ['ff', 'Kitchen', 'Counter top'],
-  'kitchen.splash': ['ff', 'Kitchen', 'Backsplash'],
-  // one set of toilet finishes serves every toilet, so it shows on both floors
+  'floor.guest': ['gf', 'Floors', 'Guest room + lounge'], 'floor.parking': ['gf', 'Floors', 'Parking + hall'],
+  'floor.living': ['ff', 'Floors', 'Living + dining'], 'floor.bedrooms': ['ff', 'Floors', 'Bedrooms'],
+  // Whatever is seen on a floor can be changed in that floor's section (and so in Walk, which shows the floor you are
+  // on). Finishes that several places share show in each of them: the kitchenette uses the kitchen's shutters,
+  // counter, backsplash and floor; one stair with one feature wall rises through all three levels; one set of toilet
+  // finishes serves every toilet.
+  'wall.kitchenette': ['gf', 'Kitchenette', 'Wall to the hall'], 'wall.kitchenetteEntry': ['gf', 'Kitchenette', 'Entry'],
+  'kitchen.shutters': [['gf', 'Kitchenette', 'Shutters'], ['ff', 'Kitchen', 'Shutters']],
+  'kitchen.shutters2': [['gf', 'Kitchenette', 'Lower shutters'], ['ff', 'Kitchen', 'Lower shutters']],
+  'kitchen.counter': [['gf', 'Kitchenette', 'Counter top'], ['ff', 'Kitchen', 'Counter top']],
+  'kitchen.splash': [['gf', 'Kitchenette', 'Backsplash'], ['ff', 'Kitchen', 'Backsplash']],
+  'floor.kitchen': [['gf', 'Kitchenette', 'Floor'], ['ff', 'Kitchen', 'Floor']],
+  'wall.accStair': [['gf', 'Stair', 'Feature wall'], ['ff', 'Stair', 'Feature wall'], ['rf', 'Stair', 'Feature wall']],
+  'floor.stair': [['gf', 'Stair', 'Treads'], ['ff', 'Stair', 'Treads'], ['rf', 'Stair', 'Treads']],
   'bath.walls': [['gf', 'Toilet', 'Wall tiles'], ['ff', 'Toilets', 'Common toilet tiles']], 'bath.wallsMaster': ['ff', 'Toilets', 'Attached toilet tiles'],
   'bath.tileStyle': [['gf', 'Toilet', 'Tile height'], ['ff', 'Toilets', 'Tile height']], 'floor.bath': [['gf', 'Toilet', 'Floor'], ['ff', 'Toilets', 'Floor']],
   // Outside, by part of the house: paint, stone, frames, metalwork, extras. Toggles show as chips under their heading.
@@ -6300,8 +6308,8 @@ const CU_WHERE = {
   'wood.': ['look', 'Wood + metal'], 'fabric.': ['look', 'Fabrics'], 'decor.': ['look', 'Decor'], 'light.': ['look', 'Lights at night'],
 };
 const CU_WHERE_KEYS = Object.keys(CU_WHERE);
-const CU_HEADS = { out: ['Paint', 'Stone', 'Frames', 'Gate + railings', 'Extras'], gf: ['Walls', 'Kitchenette', 'Floors', 'Toilet'], ff: ['Walls', 'Floors', 'Kitchen', 'Toilets'],
-  rf: ['Paint', 'On the terrace'], look: ['Wood + metal', 'Fabrics', 'Curtains', 'Decor', 'Lights at night'] };
+const CU_HEADS = { out: ['Paint', 'Stone', 'Frames', 'Gate + railings', 'Extras'], gf: ['Walls', 'Floors', 'Kitchenette', 'Stair', 'Toilet'], ff: ['Walls', 'Floors', 'Kitchen', 'Stair', 'Toilets'],
+  rf: ['Paint', 'On the terrace', 'Stair'], look: ['Wood + metal', 'Fabrics', 'Curtains', 'Decor', 'Lights at night'] };
 const CU_HEAD_DEF = { out: 'Extras', gf: 'More', ff: 'More', rf: 'On the terrace', look: 'More' };
 const CU_GROUP_HEAD = { Woodwork: 'Wood + metal', Lighting: 'Lights at night', 'Kitchen & bath': 'Kitchen + bath', Exterior: 'Outside' };
 // pictures for choices that come without a colour
@@ -8900,7 +8908,7 @@ function applyView() {
 
 /* ---------------- walkthrough (free walk) ---------------- */
 // yaw/pitch ease toward tyaw/tpitch (set by drag, touch and the turn keys); vx/vz is the smoothed walking velocity.
-const walk = { on: false, x: 0, z: 0, feet: H.gf, vy: 0, yaw: PI, pitch: -0.06, tyaw: PI, tpitch: -0.06, turnV: 0, vx: 0, vz: 0, bobA: 0, bobP: 0, eye: 5.25, keys: new Set(), joy: { x: 0, y: 0 }, drag: null };
+const walk = { on: false, place: 'gf', x: 0, z: 0, feet: H.gf, vy: 0, yaw: PI, pitch: -0.06, tyaw: PI, tpitch: -0.06, turnV: 0, vx: 0, vz: 0, bobA: 0, bobP: 0, eye: 5.25, keys: new Set(), joy: { x: 0, y: 0 }, drag: null };
 const EYE = 5.25, RAD = 0.75, STEP = 2.15;           // eye height 5'-3"
 const EYE_SIT = 3.75;                                // seated eye height 3'-9" (state.sit); walk.eye eases between the two
 function inPoly(x, z, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const xi = P[i][0], zi = P[i][1], xj = P[j][0], zj = P[j][1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
@@ -8977,12 +8985,19 @@ function walkStep(dt) {
   interiorK += (inside - interiorK) * Math.min(1, dt * 2.5); applyAmbient();
   const fl = walk.feet > H.rf - 1 ? 'Terrace' : walk.feet > H.ff - 1 ? 'First floor' : walk.feet > H.gf - 1 ? (inside ? 'Ground floor' : 'Plinth / street') : 'Street';
   if ($('walkfloor').textContent !== fl) $('walkfloor').textContent = fl;
+  // the panel shows the options of where you are (Ground, First, Terrace, or Outside on the plinth and street)
+  const pl = walkPlace(inside);
+  if (pl !== walk.place) { walk.place = pl; try { uiSection('walk'); } catch (e) { console.warn('panel section', e); } }
+}
+function walkPlace(inside) {
+  return walk.feet > H.rf - 1 ? 'rf' : walk.feet > H.ff - 1 ? 'ff' : walk.feet > H.gf - 1 && inside > 0.5 ? 'gf' : 'out';
 }
 function enterWalk() {
   walk.on = true; controls.enabled = false; tween = null;
   camera.fov = 70; camera.near = 0.15; camera.updateProjectionMatrix();
   Object.assign(walk, { x: -24.6, z: -21.6, feet: H.gf, vy: 0, yaw: PI - 0.45, pitch: -0.07, tyaw: PI - 0.45, tpitch: -0.07, turnV: 0, vx: 0, vz: 0, bobA: 0, eye: state.sit ? EYE_SIT : EYE });
-  uiSitSync();
+  { let k = 1; try { k = rqInsideK(walk.x, walk.z, walk.feet); } catch (e) { k = 1; } walk.place = walkPlace(k); }
+  uiSitSync(); uiSection('walk');
   $('walkhud').hidden = false; $('joy').hidden = false; $('hint').hidden = true; document.body.classList.add('walking');
 }
 function exitWalk() {
@@ -9100,8 +9115,10 @@ function setView(v) {
   snap();
 }
 // show the panel section of view v (called after every view change, whoever changed it)
+// In Walk it also shows the section of the floor you are on (walk.place), so what you look at can be changed there.
 function uiSection(v) {
-  for (const s of document.querySelectorAll('#scroll .vs')) s.hidden = s.dataset.v !== v;
+  const also = v === 'walk' ? walk.place || 'gf' : null;
+  for (const s of document.querySelectorAll('#scroll .vs')) s.hidden = !(s.dataset.v === v || s.dataset.v === also);
   uiChipVis();
 }
 // "Screen open" only means something where the ground-floor layout has the pivoting louvres; the vehicle chip names

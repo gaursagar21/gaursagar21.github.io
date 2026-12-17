@@ -32,6 +32,7 @@ button,input{font:inherit;color:inherit}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#dfe5e9;color:#2a2d31;z-index:30;font-weight:700;font-size:17px;text-align:center;padding:24px}
 #loading small{display:block;font-weight:500;color:#5d6168;margin-top:6px;font-size:14px}
 #loading.err{color:#8a1c1c;white-space:pre-wrap;font:13px/1.4 ui-monospace,monospace;text-align:left}
+button,.chip,.opt,#panel,#slot-actions,#walkhud{touch-action:manipulation}
 #errbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:40;max-width:min(560px,calc(100vw - 24px));background:#fff4f0;color:#5b1a0c;border:1px solid #e7b9a8;border-radius:12px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.2);font-size:14px;display:grid;gap:6px}
 #errbar code{font:12px/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;color:#7a2a17}
 #errbar div{display:flex;gap:8px}
@@ -164,15 +165,14 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .lite #panel,.lite #tr-map,.lite #slot-actions .btn{backdrop-filter:none;-webkit-backdrop-filter:none}
 .lite #panel,.lite #topbar{background:var(--card)}
 /* walk HUD */
-#walkhud{position:fixed;left:calc(50% + var(--vx,182px));transform:translateX(-50%);bottom:16px;z-index:12;display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);max-width:min(680px,calc(100vw - 400px));font-size:13px}
+#walkhud{position:fixed;left:calc(50% + var(--vx,182px));transform:translateX(-50%);bottom:16px;z-index:12;width:max-content;display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);max-width:min(800px,calc(100vw - 400px));font-size:13px}
 #walkhud[hidden]{display:none}
-#walkmsg{display:flex;align-items:center;gap:12px;margin-right:4px;min-width:0}
+#walkmsg{display:flex;align-items:center;gap:12px;margin-right:4px;min-width:0;overflow:hidden}
 #walkmsg b{color:var(--accent);white-space:nowrap}
 .wk-keys{display:flex;align-items:center;gap:4px;color:var(--muted);white-space:nowrap}
 .wk-keys kbd{min-width:22px;height:22px;font-size:11px;padding:0 5px}
 .wkb{display:inline-flex;align-items:center;gap:6px;padding:0 12px;flex:none}
 .wkb svg{width:18px;height:18px;flex:none}
-@media (max-width:980px){.wk-keys{display:none}}
 #uitoast{position:fixed;left:calc(50% + var(--vx,182px));transform:translateX(-50%);bottom:74px;z-index:14;background:rgba(22,24,28,.88);color:#fff;font-size:13.5px;font-weight:700;padding:9px 16px;border-radius:999px;pointer-events:none;box-shadow:0 6px 22px rgba(0,0,0,.25)}
 #uitoast[hidden]{display:none}
 #joy{display:none;position:fixed;left:22px;bottom:150px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.8);touch-action:none;z-index:13}
@@ -186,6 +186,16 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .lbl small{display:block;font-weight:500;color:#5d6168;font-size:11px}
 .lbl.road{background:rgba(30,32,36,.78);color:#fff}
 .lbl.road small{color:#d5d8dc}
+/* tablets in portrait (and narrow windows): the bottom buttons need the width, so the compass and the hint move up
+   and the walk bar shows its buttons as icons (each keeps its name as a tooltip and for screen readers) */
+@media (min-width:721px) and (max-width:1000px){
+ #compass{bottom:84px}
+ #hint{bottom:158px}
+ .wkb{padding:0;width:40px;justify-content:center}
+ .wkb span{display:none}
+}
+/* the walk bar's key reminder only where it fits, and not on touch screens (the circle and the panel explain) */
+@media (max-width:1279px),(pointer:coarse){.wk-keys{display:none}}
 @media (max-width:720px){
  #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:52vh;border-radius:16px 16px 0 0}
  #panel.min{max-height:118px}
@@ -1473,7 +1483,7 @@ function exRefresh() {
 EX.feat = {
   stoneGate: true, stoneFF: true, stonePiers: false, stoneName: false, woodFrame: true, slats: true, fins: false, railCap: true,
   gfPaint: 'grey', band: 'slim', kitchenBox: 'plain', chajjas: false, awnings: false, railing: 'glass', grills: 'bars',
-  gatePlants: 'hedge', balconyPlants: false, terraceGarden: false, shade: 'none', solar: true,
+  gatePlants: 'hedge', balconyPlants: false, terraceGarden: false, shade: 'none', solar: true, solarMore: false,
 };
 EX.featDef = { ...EX.feat };                       // option defaults = starting look 1 + extras off
 EX.LOOKS = {
@@ -1538,7 +1548,8 @@ exChoOpt('gatePlants', 'By the gate', EXS_GREEN, 60);
 exTogOpt('balconyPlants', 'Balcony planters', EXS_GREEN, 61, 'Railing boxes with bougainvillea.');
 exTogOpt('terraceGarden', 'Terrace garden', EXS_GREEN, 62, 'Raised beds along the parapet and a tulsi.');
 exChoOpt('shade', 'Shade on the terrace', EXS_TER, 70);
-exTogOpt('solar', 'Solar panels', EXS_TER, 71);
+exTogOpt('solar', 'Solar on the mumty', EXS_TER, 71, '4 panels on the mumty roof.');
+exTogOpt('solarMore', 'Solar over the terrace', EXS_TER, 72, '4 more panels on a frame raised 7′-6″ over the terrace.');
 custOption({ id: 'ext.nightlights', group: 'Exterior', sub: 'Night', label: 'Facade lights at night', type: 'toggle', order: 90, def: true, note: 'Soffit downlights, stone washes and gate lights.',
   apply: v => { EX.cfg.night = v !== false && v !== 'false' && v !== 0; exRefresh(); } });
 hook('sun', info => { EX.nightK = info && Number.isFinite(info.nightK) ? info.nightK : 0; try { exNight(); } catch (e) { console.warn('exterior night', e); } });
@@ -2299,7 +2310,7 @@ function label(view, text, sub, x, y, z, cls = 'lbl', opt = null) {
 }
 
 /* ---------------- kitchenette walls (Design › Walls): style x entry ----------------
-   Style towards the hall: half wall with a stone ledge, full wall with a door, or a 4'-6" terracotta jaali screen.
+   Style towards the hall: half wall with a stone ledge, full wall with a door, or a 7'-0" terracotta jaali screen.
    Entry: at the fridge end, in the middle or at the shop-door end of the hall side, or through the side wall facing
    the stair. Every combination is built once at load (a few boxes each) and switched by visibility; the walk-mode
    collision for the kitchenette is swapped with it. */
@@ -2318,7 +2329,7 @@ function cuKitShow() {
 }
 custOption({ id: 'wall.kitchenette', group: 'Walls', sub: 'Kitchenette (ground floor)', label: 'Towards the hall', type: 'choice', def: 'half', order: 0,
   choices: [{ v: 'half', label: 'Half wall', note: '3′-6″ with a stone ledge', cost: 1 }, { v: 'full', label: 'Full wall', note: 'its own room, with a door', cost: 1 },
-    { v: 'jaali', label: 'Jaali screen', note: '4′-6″ terracotta jaali, open entry', cost: 2 }],
+    { v: 'jaali', label: 'Jaali screen', note: '7′-0″ terracotta jaali, open above', cost: 2 }],
   apply: v => { CU_KIT.st = v; cuKitShow(); } });
 custOption({ id: 'wall.kitchenetteEntry', group: 'Walls', sub: 'Kitchenette (ground floor)', label: 'Entry', type: 'choice', def: 'middle', order: 0.5,
   choices: [{ v: 'left', label: 'By the fridge', note: 'west end of the hall side' }, { v: 'middle', label: 'Middle', note: 'centre of the hall side' },
@@ -2346,8 +2357,8 @@ function cuKitBuild(st, en, c) {
       for (const [a, b] of segs) { bxr(a, b, y0, yT, ka, kb, WI); caps.push([a, b, ka, kb]); quad(a, b, ka, kb); }
       if (op) { lintel(op[0], op[1], kNz, ka, y0 + DH, yT, WI); doorway('x', kNz - T4 / 2, op[1], op[0], T4, y0, { side: 1, m: A.doorW, open: 80 }); }
     } else {
-      // jaali screen: a plain full-height wall in front of the fridge, a 4'-6" terracotta jaali for the rest, open above
-      const fz = kW + 2.6, jt = y0 + 4.3, p = 0.3;
+      // jaali screen: a plain full-height wall in front of the fridge, a 7'-0" terracotta jaali for the rest, open above
+      const fz = kW + 2.6, jt = y0 + 6.83, p = 0.3;
       for (const [a, b] of segs) {
         quad(a, b, ka, kb);
         let pa = Math.min(b, Math.max(a, fz)); if (pa - a <= 0.2) pa = a;
@@ -2384,6 +2395,7 @@ const xT2e1 = X(382.2), xT2e2 = X(386.3), xNEe = X(577.8);
 // ground floor changes: toilet on the entry-side (north) wall, separate narrow kitchenette, doors into both shops
 const tE1 = X(235.6), tE2 = X(239.7), tS1 = -18.667, tS2 = -18.29;       // toilet: x xWi..tE1 inside, z north wall..tS1 inside
 const tDa = -23.6, tDb = -26.1;                                          // toilet door (east wall)
+const KIT_FIN = [-1.45, -1.2];                                           // first-floor kitchen partition (x), see buildFF / ffKitchen
 const kW = -20.5, kNz = -6.0;                                             // kitchenette inner faces (west, north)
 const kDa = -16.3, kDb = -18.8;                                          // kitchenette door in its north partition
 const s1a = -7.0, s1b = -10.0, s2a = -11.8, s2b = -14.8;                 // doors into shop 1 and shop 2
@@ -2511,6 +2523,12 @@ function stairWin(y0, yT, m) {
   sillW(SW0, SW1, zBw, zS, y0, y0 + SWS, m); lintel(SW0, SW1, zBw, zS, y0 + SWH, yT, m);
   windowAt((SW0 + SW1) / 2, (zBw + zS) / 2, 0, SW1 - SW0, y0 + SWS, y0 + SWH, zBw - zS, { glass: CU_FROST, kind: 'internal', panes: 3 });
 }
+// stair railing from p0 to p1 ([x, y, z] at the foot of the balusters): n + 1 balusters, a 3'-0" handrail, walk collision
+function railLine(p0, p1, n) {
+  for (let k = 0; k <= n; k++) { const f = k / n, x = p0[0] + (p1[0] - p0[0]) * f, y = p0[1] + (p1[1] - p0[1]) * f, z = p0[2] + (p1[2] - p0[2]) * f; bar([x, y, z], [x, y + 3, z], 0.06, A.frame); }
+  bar([p0[0], p0[1] + 3, p0[2]], [p1[0], p1[1] + 3, p1[2]], 0.16, A.hand);
+  collLine([p0[0], p0[2]], [p1[0], p1[2]], Math.min(p0[1], p1[1]) + 0.3, Math.max(p0[1], p1[1]) + 3);
+}
 // U-shaped stair in the 9'-0" x 11'-3" well: 22 risers (9 + 4 + 9) with two quarter landings
 function stairs(y0, openOuter) {
   const r = FTF / RISERS, tt = TREAD, t2 = (zWellS - zWellN) / 3, th = 0.42, gm = A.cuStair || A.granite;
@@ -2519,11 +2537,7 @@ function stairs(y0, openOuter) {
   for (let i = 0; i < 3; i++) { const tp = y0 + (10 + i) * r; bxr(xWi, xLand, tp - r - th, tp, zWellS - (i + 1) * t2, zWellS - i * t2, gm); }
   bxr(xWi, xLand, y0 + 13 * r - 0.5, y0 + 13 * r, zStN1, zWellN, gm);
   for (let i = 0; i < 8; i++) { const tp = y0 + (14 + i) * r; bxr(xLand + i * tt, xLand + (i + 1) * tt, tp - r - th, tp, zStN1, zWellN, gm); }
-  const rail = (p0, p1, n) => {
-    for (let k = 0; k <= n; k++) { const f = k / n, x = p0[0] + (p1[0] - p0[0]) * f, y = p0[1] + (p1[1] - p0[1]) * f, z = p0[2] + (p1[2] - p0[2]) * f; bar([x, y, z], [x, y + 3, z], 0.06, A.frame); }
-    bar([p0[0], p0[1] + 3, p0[2]], [p1[0], p1[1] + 3, p1[2]], 0.16, A.hand);
-    collLine([p0[0], p0[2]], [p1[0], p1[2]], Math.min(p0[1], p1[1]) + 0.3, Math.max(p0[1], p1[1]) + 3);
-  };
+  const rail = railLine;
   rail([xFlE - 0.1, y0 + r, zWellS + 0.08], [xLand + 0.1, y0 + 9 * r, zWellS + 0.08], 13);
   rail([xLand - 0.08, y0 + 9 * r, zWellS - 0.1], [xLand - 0.08, y0 + 13 * r, zWellN + 0.1], 5);
   rail([xLand + 0.1, y0 + 13 * r, zWellN - 0.08], [xFlE - 0.1, y0 + 22 * r, zWellN - 0.08], 13);
@@ -2639,6 +2653,9 @@ function buildGF() {
     // guest bedroom / stair wall (stair is otherwise open: no wall on its north or east side)
     stairWin(y0, yT, WI); lintel(xStE2, xSEei, zBw, zS, y0 + DH, yT, WI);   // wall on the stair, with its window
     lintel(xStE1, xStE2, zS, zStN1, bm, yT, WI); lintel(xWi, xStE2, zStN1, zStN2, bm, yT, WI);
+    // 9" x 9" RCC column under the corner where those two beams meet: it carries them and the top of the stair. No walls
+    // come with it, so the stair stays open on its north and east sides.
+    W(xStE2 - T9, xStE2, zStN2, zStN2 + T9, y0, yC, WI);
     // shop back wall with internal doors into both shops, and the shop partition
     W(xShB1, xShB2, zS, s1a, y0, yT, WI); W(xShB1, xShB2, s1b, s2a, y0, yT, WI); W(xShB1, xShB2, s2b, zNi(xShB1), y0, yT, WI);
     lintel(xShB1, xShB2, s1a, s1b, y0 + DH, yT, WI); lintel(xShB1, xShB2, s2a, s2b, y0 + DH, yT, WI);
@@ -2699,6 +2716,7 @@ function buildGF() {
   });
   CAPB.flush(G.gfCaps, { cast: false, receive: false }); CAPB = null;
   const ly = H.gf + 4.5;
+  label('gf', 'Shoe rack', '', -22.15, H.gf + 4.4, -1.6);
   label('gf', 'Shop 1', '10′-1½″ × 12′-0″', -6.4, ly, -5.8); label('gf', 'Shop 2', '12′-9″ × 12′-0″', -6.4, ly, -18.6);
   label('gf', 'Guest bedroom', '10′-3″ × 13′-6″', -30.3, ly, 3.8); label('gf', 'Open stair', 'starts by the guest room', -28.6, ly + 2, -3.4);
   label('gf', 'Toilet', '8′-5″ × 6′-3″ · on the entry-side wall', -35.4, ly, -22.6);
@@ -2722,6 +2740,8 @@ function buildFF() {
     sillW(xKe1, EAST_FF, kw0, kw1, y0, y0 + 3.5, WX); lintel(xKe1, EAST_FF, kw0, kw1, y0 + WH, yT, WX);
     windowAt((xKe1 + EAST_FF) / 2, (kw0 + kw1) / 2, HP, kw0 - kw1, y0 + 3.5, y0 + WH, T4);
     W(xShB2, 0, zK1, zK2, y0, yT, WI); W(0, EAST_FF, zK1, zK2, y0, yT, WX);      // kitchen / bedroom 3 wall; its balcony end is outside
+    // kitchen: 3" partition between the prep counter and the sink corner by the window (hides the dishes from the living room)
+    W(KIT_FIN[0], KIT_FIN[1], zS - 2.65, zS, y0, y0 + 7.25, WI);
     // bedroom 3 east wall (glazed door to balcony) + north wall
     const dw0 = Z(347.2), dw1 = Z(390.6);
     W(xNEe, 0, zK2, dw0, y0, yT, WX); W(xNEe, 0, dw1, zNi(0), y0, yT, WX); lintel(xNEe, 0, dw0, dw1, y0 + WH, yT, WX);
@@ -2843,6 +2863,7 @@ function buildFF() {
   label('ff', 'Bedroom 3', '13′-9″ × 12′-0″', -6.8, ly, -16.5); label('ff', 'Toilet (attached)', 'old shaft added', -32.5, ly - 0.5, -13.2);
   label('ff', 'Toilet 2', '5′-1½″ × 8′-0″', -22.6, ly - 0.5, -23); label('ff', 'Balcony', '3′-0″', -8, ly - 0.5, -27.2); label('ff', 'Mandir', '', -15.6, ly - 1.2, -2.0);
   label('ff', 'Open stair + skylight above', 'daylight comes down the well', -32.5, ly + 1.5, -5.2);
+  label('ff', 'Shoe rack', 'head of the stair', -27.9, H.ff + 4.4, -9.0);
 }
 
 /* ---------------- facade: mix-and-match features ----------------
@@ -3317,7 +3338,10 @@ function exFeatRefresh() {
   try { exLabelsRefresh(); } catch (e) { console.warn('facade labels', e); }
   try { exStoneTally(); } catch (e) { console.warn('stone tally', e); }
   try { SOLAR.on = !!EX.feat.solar; } catch (e) { /* p7 not run yet */ }
-  try { const f = document.getElementById('rf-solar'); if (f) f.hidden = !EX.feat.solar; } catch (e) { /* no panel */ }
+  try {
+    const f = document.getElementById('rf-solar'), kw = typeof solarKw === 'function' ? solarKw() : 0;
+    if (f) { f.hidden = !(kw > 0); const tn = f.lastChild; if (tn && tn.nodeType === 3) tn.textContent = kw.toFixed(1) + ' kW solar'; }
+  } catch (e) { /* no panel */ }
 }
 
 /* ---- starting looks ----
@@ -4346,13 +4370,14 @@ function buildFixedInteriors() {
     place(-7.5, zS, FACE.n, () => shopRack(9, 8));
     place(xShB2, -19.6, FACE.e, () => shopRack(8, 8));
     for (const [z0, z1] of [[-3.0, -8.8], [-12.6, -21.6]]) { bxr(-5.2, -3.6, H.gf, H.gf + 3.2, z0, z1, F.white); bxr(-5.25, -3.55, H.gf + 3.2, H.gf + 3.32, z0, z1, F.granite); }
-    // hall: shoe cabinet + mirror by the guest-room door, gallery frames rising with the stair, garden at the stair foot
-    place(-22.3, zS, FACE.n, () => shoeCabinet(1.8));
+    // hall: shoe rack + mirror by the guest-room door at the stair foot, gallery frames rising with the stair, garden at the stair foot
+    place(-22.15, zS, FACE.n, () => shoeCabinet(2.3));
     [[-31.2, 0, 5.76], [-33.0, 8, 6.94], [-34.8, 1, 8.7]].forEach(([x, cell, y]) => place(x, zS, FACE.n, () => dcArt(1.5, cell, y, { lvl: 'S' })));
     dcWellGarden();
   });
   dcBatch(G.ff, () => {
     FY = H.ff;
+    place(-27.9, zStN1, FACE.s, () => shoeCabinet(2.0));   // shoe rack at the head of the stair, against its north wall (the south wall there is bedroom 1's door)
     showerGlass(-35.95, -35.87, zStN2, -13.4, H.ff); rainHead(-37.2, -12.2, H.ff);
     place(-31.2, zStN2, FACE.n, () => wc());
     place(xStE1, -13.0, FACE.w, () => vanity(3.0, { m: FIN.woodAccent }));
@@ -4380,7 +4405,7 @@ function buildFixedInteriors() {
 /* ---------------- ground floor options ---------------- */
 const GFDESC = {
   A: { name: 'Car + lounge', tag: 'Baleno inside, louvre screen', list: ['Baleno parks nose-in; doors from the hall into both shops.', 'Guest lounge by the open stair: sofa, lit niches and a TV in front of oak louvres (switch on "Screen open").', 'Galley kitchenette behind the small shop: hob, chimney and sink.', 'Stair-foot garden under the skylight; cupboard under the stair; washing machine in the toilet.'] },
-  B: { name: 'Guest hall', tag: 'no car', list: ['No car: 6-seat dining in the hall and a lit glass showcase on the shop wall.', 'Lounge by the open stair: L-sofa facing a walnut wall of showcase, TV and books.', 'A CNC jaali screen in a planter keeps the hall private from the gate; it glows at night.'] },
+  B: { name: 'Guest hall', tag: 'no car', list: ['No car: 6-seat dining in the hall and a lit glass showcase on the shop wall.', 'Lounge by the open stair: L-sofa facing a walnut wall of showcase, TV and books.', 'A planter screen of oak slats inside the gate keeps the hall private.'] },
   C: { name: 'Car + day-bed', tag: 'Baleno + scooty', list: ['Baleno and scooty parked inside.', 'Day-bed with bolsters by the open stair for an extra guest, a library shelf and a reading chair.', 'Planter screen of oak slats towards the gate; open book nook under the stair.'] },
 };
 let LOUVRES = [];
@@ -4428,16 +4453,6 @@ function guestBedroom(k) {                         // the guest bedroom has no w
     dcIn('B|plant', () => place(-36.4, 9.2, 0, () => plant(3, 0.8, DCM.terracotta)));
     dcIn('L', () => dcSuitcase(-27.6, 0.9, 0.2));
   }
-}
-function dcJaaliScreen(x0, x1, zj) {               // CNC teak jaali panels in black frames, standing in a lit planter
-  const y0 = H.gf, n = Math.max(1, Math.round((x1 - x0) / 2.2)), bw = (x1 - x0) / n;
-  bxr(x0 - 0.1, x1 + 0.1, y0, y0 + 0.75, zj - 0.45, zj + 0.45, A.charcoal);
-  bxr(x0, x1, y0 + 0.75, y0 + 0.78, zj - 0.36, zj + 0.36, F.soil);
-  for (let i = 0; i <= n; i++) bxr(x0 + i * bw - 0.06, x0 + i * bw + 0.06, y0 + 0.75, y0 + 7.8, zj - 0.06, zj + 0.06, F.mblack);
-  for (let i = 0; i < n; i++) { const cx = x0 + (i + 0.5) * bw; bx(bw - 0.12, 6.9, 0.05, cx, y0 + 0.85, zj, DCM.jaali); bxr(cx - bw / 2, cx + bw / 2, y0 + 0.75, y0 + 0.85, zj - 0.05, zj + 0.05, F.mblack); }
-  bxr(x0 - 0.1, x1 + 0.1, y0 + 7.8, y0 + 8.0, zj - 0.12, zj + 0.12, F.mblack);
-  for (const s of [-1, 1]) bxr(x0 + 0.1, x1 - 0.1, y0 + 0.78, y0 + 0.8, zj + s * 0.3 - 0.02, zj + s * 0.3 + 0.02, F.led);
-  let i2 = 0; for (let x = x0 + 0.45; x < x1 - 0.3; x += 0.9, i2++) for (const s of [-1, 1]) at(x + (s > 0 ? 0.45 : 0), y0 + (i2 % 2 ? 0.25 : 0.22), zj + s * 0.27, 0, () => plant(i2 % 2 ? 0 : 1, i2 % 2 ? 0.38 : 0.5, null));
 }
 function dcPlanterScreen(xs, zs0, zs1) {           // planter box with oak slats, snake plants, bushy plants and a climbing money plant
   const y0 = H.gf;
@@ -4488,14 +4503,14 @@ function buildGFOptions() {
     place(-20.3, -11.9, 0, () => diningTable(6.0, 3.0, 6, { chair: F.mblack, seed: 113 }));
     for (const x of [-22.2, -20.3, -18.4]) pendant(x, -11.9, H.ff - H.slab, PD, 0.7);
     place(xShB1, -18.6, FACE.w, () => showcase(4.6, 7.6, 1.4, { rows: 4, seed: 12 }));
-    dcIn('B|plant', () => { place(-25.8, -19.2, 0, () => plant(2, 1.0, DCM.terracotta)); place(-15.0, -22.6, 0, () => plant(3, 1.0, F.potW)); });
+    dcIn('B|plant', () => place(-25.8, -19.2, 0, () => plant(2, 1.0, DCM.terracotta)));   // the screen's planter carries the greenery by the gate
     place(xWi, -8.07, FACE.e, () => bookshelf(3.2, 6.0, 1.2, { m: FIN.woodAccent, cols: 2, seed: 33 }));   // against the side wall under the landing
     guestBedroom('B');
-    dcJaaliScreen(-22.8, -14.0, -23.75);
+    at(-18.4, 0, -23.75, HP, () => dcPlanterScreen(0, 4.4, -4.4));   // the Car + day-bed planter screen, turned to run across the hall inside the gate
   });
   withBatch(G.gfo.B.userData.veh, () => { FY = H.gf; place(-28.3, -21.0, PI, () => scooter(F.scoot)); });
   label('gf', 'Guest lounge', 'L-sofa + TV / showcase / library', -33.4, ly, -14.0, 'lbl', 'gfB'); label('gf', 'Dining hall', '6 seats + showcase', -20.3, ly + 1, -11.9, 'lbl', 'gfB');
-  label('gf', 'Jaali screen', 'privacy from the gate', -18.4, H.gf + 8.6, -23.8, 'lbl', 'gfB');
+  label('gf', 'Planter screen', 'privacy from the gate', -18.4, H.gf + 9.4, -23.8, 'lbl', 'gfB');
 
   /* C */
   dcBatch(G.gfo.C, () => {
@@ -4572,9 +4587,9 @@ function dcWashNook() {
 
 /* ---------------- first floor options ---------------- */
 const FFDESC = {
-  A: { name: 'Smart storage', tag: 'white + oak', list: ['Storage beds with hydraulic lift in all three bedrooms.', 'Sliding wardrobes with lofts; mirror wardrobe and dressing table in the master.', 'TV wall with library shelves, shoe cabinet by the stair, lit crockery showcase.', 'Window seat in the master; study desks in bedrooms 1 and 3.'] },
+  A: { name: 'Smart storage', tag: 'white + oak', list: ['Storage beds with hydraulic lift in all three bedrooms.', 'Sliding wardrobes with lofts; mirror wardrobe and dressing table in the master.', 'TV wall with library shelves and a lit crockery showcase.', 'Window seat in the master; study desks in bedrooms 1 and 3.'] },
   B: { name: 'Entertainer', tag: 'walnut + brass', list: ['11-ft showcase wall: TV on slatted walnut between lit glass cabinets.', 'Library wall behind the sofa, two armchairs, 6-seat dining with pendants.', 'Twin beds in bedroom 1, wardrobe wall in the master, reading corner in bedroom 3.'] },
-  C: { name: 'Library & calm', tag: 'light wood, minimal', list: ['Floor-to-ceiling library in the living room and a low bookcase by the stair.', 'Lit niches by the mandir; round 4-seat dining table.', 'Low platform beds; bedroom 3 is a study with a day-bed and a 6-ft desk.'] },
+  C: { name: 'Library & calm', tag: 'light wood, minimal', list: ['Floor-to-ceiling library in the living room, with a ladder.', 'Lit niches by the mandir; round 4-seat dining table.', 'Low platform beds; bedroom 3 is a study with a day-bed and a 6-ft desk.'] },
 };
 const DC_WIN = {                                    // first-floor openings that get curtains (room face, wall rotation, width, head)
   living: [-15.75, zNi(-15.75), ANG, (xShB1 - xT2e2) * nrm],
@@ -4590,11 +4605,15 @@ function dcFFCurtains(k) {
   cur('kitchen', { kitchen: true, short: 3.6, romanLow: 5.6 });
 }
 function ffKitchen(o) {
+  // As in the original drawing: fridge at the living-room end of the south run, the sink at its window end, the hob on the
+  // north run. A short partition (p3, buildFF) stands between the prep counter and the sink, so the sink and its dishes
+  // are out of sight from the living room.
   place(-11.6, zS, FACE.n, () => fridge(o.fridge));
-  place(-4.88, zS, FACE.n, () => kitchenRun(11.0, { cab: o.cab, wallCab: o.wall, top: o.top, splashM: o.splash, props: ['kettle', 'jars', 'fruit', 'board'], keep: [[2.6, 4.4]] }));
+  place(-5.915, zS, FACE.n, () => kitchenRun(8.93, { cab: o.cab, wallCab: o.wall, top: o.top, splashM: o.splash, props: ['kettle', 'jars', 'fruit', 'board'], keep: [[1.665, 3.465]] }));
   place(-8.48, zS, FACE.n, () => { dcRb(1.7, 0.95, 1.25, 0.04, 0, 2.86, 0.75, F.mblack); bx(1.1, 0.7, 0.02, -0.15, 2.98, 1.38, DCM.screen); });   // microwave
-  place(-6.06, zK1, FACE.s, () => kitchenRun(13.4, { hob: 1.1, hood: 1.1, cab: o.cab, wallCab: o.wall, top: o.top, splashM: o.splash, props: ['utensils', 'cooker', 'masala'] }));
-  place(xKe1, -5.25, FACE.w, () => { kitchenRun(9.0, { sink: 0.07, cab: o.cab, top: o.top, wall: false, splash: false, props: ['glasses', 'rack'] }); at(-3.25, 4.4, 0, 0, () => { dcRb(1.0, 1.45, 0.45, 0.06, 0, 0, 0.23, F.white); bx(0.6, 0.3, 0.02, 0, 0.9, 0.46, DCM.screen); cyl(0.03, 0.03, 0.3, 0.3, -0.25, 0.4, F.chrome, 6); }); });   // RO purifier by the window
+  place(KIT_FIN[1] + 1.915, zS, FACE.n, () => kitchenRun(3.83, { sink: -0.45, cab: o.cab, top: o.top, splashM: o.splash, wall: false, props: ['rack', 'glasses'] }));
+  place(2.05, zS, FACE.n, () => at(0, 4.4, 0, 0, () => { dcRb(1.0, 1.45, 0.45, 0.06, 0, 0, 0.23, F.white); bx(0.6, 0.3, 0.02, 0, 0.9, 0.46, DCM.screen); cyl(0.03, 0.03, 0.3, 0.3, -0.25, 0.4, F.chrome, 6); }));   // RO purifier over the sink
+  place(-5.06, zK1, FACE.s, () => kitchenRun(15.38, { hob: 0.1, hood: 0.1, cab: o.cab, wallCab: o.wall, top: o.top, splashM: o.splash, props: ['utensils', 'cooker', 'masala'] }));
   dcIn('S|plant', () => { for (const z of [-6.2, -4.3]) at(xKe1 - 0.02, H.ff + 3.5, z, 0, () => plant(5, 0.75, DCM.terracotta)); });   // herbs on the window sill
 }
 function buildFFOptions() {
@@ -4611,7 +4630,6 @@ function buildFFOptions() {
     place(-20.8, -5.0, 0, () => diningTable(4.5, 3.0, 4, { chair: FIN.lacquer, seed: 65 }));
     pendant(-21.8, -5.0, yC, PD, 0.8); pendant(-19.8, -5.0, yC, PD, 0.8);
     place(-21.7, zS, FACE.n, () => showcase(3.2, 7.2, 1.3, { m: FIN.woodMain, back: FIN.lacquer, rows: 4, seed: 4 }));
-    place(xStE2, -5.55, FACE.e, () => shoeCabinet(1.8));
     place(-15.65, zS, FACE.n, () => mandir(2.6, 2.2, { m: FIN.woodMain }));
     place(-18.65, zS, FACE.n, () => dcArt(2.6, 3, 4.7));
     dcIn('B|plant', () => place(-16.8, -23.0, 0, () => plant(3, 0.95, F.potW)));
@@ -4653,7 +4671,6 @@ function buildFFOptions() {
     place(-20.5, -3.8, 0, () => diningTable(6.0, 3.0, 6, { chair: FIN.woodAccent, seed: 73 }));
     for (const x of [-22.4, -20.5, -18.6]) pendant(x, -3.8, yC, PD, 0.7);
     place(-20.5, zS, FACE.n, () => dcArt(4.4, 6, 5.0));
-    place(xStE2, -4.85, FACE.e, () => { bx(3.2, 2.6, 1.5, 0, 0.25, 0.75, FIN.woodAccent); bx(3.0, 0.25, 1.3, 0, 0, 0.65, DCM.plinth); for (let i = 1; i < 3; i++) bx(0.02, 2.4, 0.02, -1.6 + i * 3.2 / 3, 0.35, 1.51, F.brass); for (let i = 0; i < 3; i++) bx(0.04, 0.6, 0.05, -1.6 + (i + 0.5) * 3.2 / 3 + 0.35, 1.6, 1.54, F.brass); dcIn('S', () => { dcLota(1.8, 1.1, 2.85, 0.75); dcStack(3, -0.9, 2.85, 0.75, rng(3), 0.8, 0.6); dcBowl(0.3, 0.1, 2.85, 0.7, DCM.bluePot); }); dcIn('S|plant', () => at(-0.9, 3.1, 0.75, 0, () => plant(4, 0.8, F.potW))); });
     place(-15.65, zS, FACE.n, () => mandir(2.6, 2.2));
     dcIn('B|plant', () => { place(-17.6, -23.4, 0, () => plant(1, 1.0, DCM.terracotta)); place(-14.5, -23.3, 0, () => plant(3, 0.8, F.potW)); });
     dcIn('L', () => place(-25.2, zS, FACE.n, () => dcClock(0, 8.3, 0, 0.5)));
@@ -4683,7 +4700,6 @@ function buildFFOptions() {
   dcBatch(G.ffo.C, () => {
     FY = H.ff;
     // floor-to-ceiling library on the west wall (kept clear of the bedroom-1 doorway; only a low bookcase stands by the open stair), with a library ladder
-    place(xStE2, -4.85, FACE.e, () => bookshelf(3.2, 3.0, 1.1, { cols: 1, rows: 2, seed: 91 }));   // low, so the open stair stays open
     place(xStE2, -13.15, FACE.e, () => { bookshelf(6.4, 12.2, 1.1, { cols: 3, base: 2.4, rows: 8, seed: 92 }); bar([-3.1, 11.6, 1.35], [3.1, 11.6, 1.35], 0.06, F.brass); at(1.2, 0, 2.6, 0, () => { for (const s of [-1, 1]) bar([s * 0.7, 0, 0], [s * 0.7, 11.7, -1.25], 0.12, FIN.woodMain); for (let k = 1; k < 12; k++) { const f = k / 12.5; bar([-0.7, 11.7 * f, -1.25 * f], [0.7, 11.7 * f, -1.25 * f], 0.07, FIN.woodMain); } }); });
     place(-22.6, -13.0, FACE.e, () => sofa(8.0, { d: 3.2, arm: 0.4, legs: FIN.woodMain, pillows: [FIN.cushionB, DCM.linen, FIN.cushionB] }));
     place(xShB1, -13.0, FACE.w, () => tvUnit(7.0, { m: FIN.woodMain, tv: 4.0, seed: 93 }));
@@ -4724,7 +4740,17 @@ function buildFFOptions() {
 
 /* ---------------- terrace: parapet, mumty, tanks, solar, vents ---------------- */
 A.pvc = arch({ color: 0x8f9295, roughness: 0.5 });
-const SOLAR = { panels: 0, watt: 545, tilt: 27 };
+const SOLAR = { panels: 0, watt: 545, tilt: 27, mumtyN: 0, terraceN: 0 };
+// panels and kW switched on now: the array on the mumty roof (Solar on mumty) and the extra one over the terrace
+function solarCount() { let f = {}; try { f = EX.feat || {}; } catch (e) { /* before p2b2 */ } return (f.solar ? SOLAR.mumtyN : 0) + (f.solarMore ? SOLAR.terraceN : 0); }
+function solarKw() { return solarCount() * SOLAR.watt / 1000; }
+// walk mode (p8): the mumty roof is the tank level, reached by the steel stair that leans on the mumty's north wall
+let MUMTY_TOP = [];                                   // walkable roof inside its parapet (set in buildTerrace)
+const LADDER = { x0: -26.45, x1: -24.05, z0: -15.33, z1: -10.43, z2: -10.08 };   // steel stair between its handrails x0..x1: foot z0, roof edge z1, on to z2
+function ladderAt(x, z) {
+  const L = LADDER; if (!(x >= L.x0 && x <= L.x1 && z >= L.z0 && z <= L.z2)) return null;
+  return z >= L.z1 ? H.mumty : H.rf + (H.mumty - H.rf) * (z - L.z0) / (L.z1 - L.z0);
+}
 // generic transform (rx, ry, rz in 'YXZ' order: heading, then lean about the local long axis)
 function exAtR(x, y, z, rx, ry, rz, fn) {
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')); m.setPosition(x, y, z);
@@ -4741,9 +4767,9 @@ function waterTank(x, y, z) {
   rod([x, y + 4.3, z + 1.45], [x, y + 4.3, z + 2.3], 0.06, F.pvc); rod([x, y + 4.3, z + 2.3], [x, y + 3.2, z + 2.3], 0.06, F.pvc);   // overflow
 }
 // GI frame: pedestals, columns, sloped rafters, two purlins, knee braces and a cross brace; panels clamped on top
-function solarArray(cx, cz, n, hL) {
+function solarArray(cx, cz, n, hL, yBase) {
   const pw = 3.71, pl = 7.48, gap = 0.06, tilt = SOLAR.tilt * PI / 180, ct = Math.cos(tilt), st = Math.sin(tilt), run = pl * ct, rise = pl * st;
-  const W2 = n * (pw + gap) / 2, y0 = H.rf, zS2 = cz + run / 2, zN2 = cz - run / 2, yL = y0 + hL + 0.32;
+  const W2 = n * (pw + gap) / 2, y0 = yBase === undefined ? H.rf : yBase, zS2 = cz + run / 2, zN2 = cz - run / 2, yL = y0 + hL + 0.32;
   // point on the panel mid-plane at slope fraction f (0 = low south edge), pushed down along the panel normal by d
   const P = (x, f, d) => [x, yL + rise * f - d * ct, zS2 - run * f - d * st];
   for (let i = 0; i < n; i++) {
@@ -4783,26 +4809,47 @@ function buildTerrace() {
   withBatch(G.rf, () => {
     prism(FF_POLY, y - H.slab, y, A.slab, [STAIR_HOLE]);
     floorP(FF_POLY, y, FL.mosaic, [STAIR_HOLE]);
-    floorR(xFlE, xStE2, zS, zStN1, y + 0.01, A.cuStair || FL.granite);
     // parapets in outside paint (both faces), precast coping on the back parapets (the street ones come with the facade style)
-    W(xWo, xWi, 0, zPo(xWo), y, yP, E); W(xSEo, xSEi, zSEo, 0, y, yP, E); W(xSEo, xSEeo, zSEo, zSEi, y, yP, E); W(xSEei, xSEeo, zSEo, 0, y, yP, E);
+    W(xWo, xWi, 0, zPo(xWo), y, yP, E);
     W(xSEeo, EAST_FF, 0, zS, y, yP, E); W(EAST_FF - T4, EAST_FF, 0, zPo(EAST_FF), y, yP, E);
     WN(zPo, xWo, EAST_FF, 0, T4 * nrm, y, yP, E);
-    for (const [a, b, c, d] of [[xWo - 0.08, xWi + 0.1, 0.1, zPo(xWo) + 0.2], [xSEo - 0.08, xSEi + 0.1, zSEo + 0.08, 0], [xSEo - 0.08, xSEeo + 0.08, zSEo + 0.08, zSEi - 0.1], [xSEei - 0.1, xSEeo + 0.08, zSEo + 0.08, 0], [xSEeo, EAST_FF - 0.4, 0.08, zS - 0.1]]) bxr(a, b, yP, yP + 0.2, c, d, EX.coping);
-    // mumty over the stair (plain plaster inside, outside paint skins), with a skylight that is the stair's daylight source
-    W(xWo, xWi, 0, zStN2, y, yM); W(xWo, xStE2, 0, zS, y, yM); W(xWo, xStE2, zStN1, zStN2, y, yM);
-    W(xStE1, xStE2, zS, zDr, y, yM); lintel(xStE1, xStE2, zDr, zStN1, y + DH, yM);
-    bxr(xWo - o, xWo, yP, yM, zStN2, 0, E); bxr(xWo, xSEo, yP, yM, 0, o, E); bxr(xSEo, xStE2 + o, y, yM, 0, o, E);
-    bxr(xWo, xStE2 + o, y, yM, zStN2 - o, zStN2, E); bxr(xWo - o, xWo, yP, yM, zStN2 - o, zStN2, E);
-    bxr(xStE2, xStE2 + o, y, yM, zDr, 0, E); bxr(xStE2, xStE2 + o, y + DH, yM, zStN1, zDr, E); bxr(xStE2, xStE2 + o, y, yM, zStN2, zStN1, E);
-    const mx0 = xWo - 0.35, mx1 = xStE2 + 0.35, mz0 = zStN2 - 0.35, mz1 = 0.35;
-    prism([[mx0, mz1], [mx1, mz1], [mx1, mz0], [mx0, mz0]], yM, H.mumty, A.slab, [SK]);
-    bxr(mx0 - o, mx1 + o, yM, H.mumty, mz1, mz1 + o, E); bxr(mx0 - o, mx1 + o, yM, H.mumty, mz0 - o, mz0, E);
-    bxr(mx0 - o, mx0, yM, H.mumty, mz0, mz1, E); bxr(mx1, mx1 + o, yM, H.mumty, mz0, mz1, E);
-    bxr(mx0 + 0.08, mx1 - 0.08, yM - 0.07, yM, mz1 - 0.14, mz1 - 0.08, E); bxr(mx0 + 0.08, mx1 - 0.08, yM - 0.07, yM, mz0 + 0.08, mz0 + 0.14, E);   // drip lips
-    bxr(mx1 - 0.14, mx1 - 0.08, yM - 0.07, yM, mz0 + 0.14, mz1 - 0.14, E);
-    bxr(mx0, mx1, H.mumty, H.mumty + 0.6, mz1, 0.1, E); bxr(mx0, mx1, H.mumty, H.mumty + 0.6, mz0 + 0.25, mz0, E);
-    bxr(mx0 - 0.05, mx1 + 0.05, H.mumty + 0.6, H.mumty + 0.72, mz1 + 0.05, 0.05, EX.coping); bxr(mx0 - 0.05, mx1 + 0.05, H.mumty + 0.6, H.mumty + 0.72, mz0 + 0.3, mz0 - 0.05, EX.coping);
+    for (const [a, b, c, d] of [[xWo - 0.08, xWi + 0.1, 0.1, zPo(xWo) + 0.2], [xSEeo, EAST_FF - 0.4, 0.08, zS - 0.1]]) bxr(a, b, yP, yP + 0.2, c, d, EX.coping);
+    // mumty: one roomy space over the stair and over bedroom 1 (the innermost room). Its east wall runs straight on from
+    // the room's east wall, so the floor beside the stair is as wide as the room; one door to the terrace, one roof, the
+    // skylight over the well and a window in the north wall for more light down the stair. No inside walls: the stair's
+    // railing is all there is where the floor meets the well. Plain plaster inside, outside paint skins.
+    const wx0 = -35.6, wx1 = -31.6, wS = y + 3.5, wH = y + 7.0;                    // north window, over the stair's top flight
+    W(xWo, xWi, 0, zStN2, y, yM); W(xWo, xSEi, 0, zS, y, yM);                       // west wall; the corner by the south-west notch
+    W(xWo, wx0, zStN1, zStN2, y, yM); W(wx1, xSEeo, zStN1, zStN2, y, yM); sillW(wx0, wx1, zStN1, zStN2, y, wS); lintel(wx0, wx1, zStN1, zStN2, wH, yM);
+    windowAt((wx0 + wx1) / 2, (zStN1 + zStN2) / 2, 0, wx1 - wx0, wS, wH, zStN1 - zStN2, { panes: 3 });
+    W(xSEo, xSEi, zSEo, 0, y, yM); W(xSEo, xSEeo, zSEo, zSEi, y, yM);                // room part: west and south (party walls)
+    W(xSEei, xSEeo, zSEo, zDr, y, yM); W(xSEei, xSEeo, zStN1, zStN2, y, yM); lintel(xSEei, xSEeo, zDr, zStN1, y + DH, yM);   // east wall + door
+    railLine([xSEi + 0.1, y, zS + 0.08], [xFlE + 0.06, y, zS + 0.08], 10);          // well edge, room side
+    railLine([xFlE + 0.06, y, zWellS], [xFlE + 0.06, y, zS + 0.08], 4);             // well edge, beside the landing
+    bxr(xWo - o, xWo, yP, yM, zStN2, 0, E); bxr(xWo, xSEo, yP, yM, 0, o, E); bxr(xWo - o, xWo, yP, yM, zStN2 - o, zStN2, E);
+    bxr(xWo, wx0, y, yM, zStN2 - o, zStN2, E); bxr(wx1, xSEeo + o, y, yM, zStN2 - o, zStN2, E); bxr(wx0, wx1, y, wS, zStN2 - o, zStN2, E); bxr(wx0, wx1, wH, yM, zStN2 - o, zStN2, E);
+    bxr(xSEo - o, xSEo, y, yM, 0, zSEo + o, E); bxr(xSEo - o, xSEeo + o, y, yM, zSEo, zSEo + o, E);
+    bxr(xSEeo, xSEeo + o, y, yM, zDr, zSEo + o, E); bxr(xSEeo, xSEeo + o, y, yM, zStN2 - o, zStN1, E); bxr(xSEeo, xSEeo + o, y + DH, yM, zStN1, zDr, E);
+    floorR(xFlE, xSEei, zStN1, zS, y + 0.012, FL.vit); floorR(xSEi, xSEei, zS, zSEi, y + 0.012, FL.vit);
+    ceilingLight(-30.3, 5.0, yM); ceilingLight(-26.2, -5.0, yM);
+    // one roof over all of it: outside-paint fascia, then a 1'-6" parapet with a coping all round, open only where the
+    // steel stair arrives, so the roof is a tank level you can walk on
+    const t = 0.25, mx0 = xWo - 0.35, mz0 = zStN2 - 0.35, mzs = 0.35, sx0 = xSEo - 0.35, sx1 = xSEeo + 0.35, sz1 = zSEo + 0.35;
+    const ROOF = [[sx0, sz1], [sx1, sz1], [sx1, mz0], [mx0, mz0], [mx0, mzs], [sx0, mzs]];
+    prism(ROOF, yM, H.mumty, A.slab, [SK]);
+    for (let k = 0; k < ROOF.length; k++) {
+      const a = ROOF[k], b = ROOF[(k + 1) % ROOF.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
+      if (Math.abs(nz) > 0.5) bxr(Math.min(a[0], b[0]) - o, Math.max(a[0], b[0]) + o, yM, H.mumty, a[1], a[1] + nz * o, E);
+      else bxr(a[0], a[0] + nx * o, yM, H.mumty, Math.min(a[1], b[1]) - o, Math.max(a[1], b[1]) + o, E);
+    }
+    const hp = H.mumty + 1.5, par = (x0, x1, z0, z1) => {
+      bxr(x0, x1, H.mumty, hp, z0, z1, E); bxr(x0 - 0.05, x1 + 0.05, hp, hp + 0.1, z0 - 0.05, z1 + 0.05, EX.coping);
+      coll([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], H.mumty, hp);
+    };
+    par(sx0, sx1, sz1 - t, sz1); par(sx1 - t, sx1, mz0 + t, sz1 - t);                  // south, east
+    par(mx0, LADDER.x0 - 0.1, mz0, mz0 + t); par(LADDER.x1 + 0.1, sx1, mz0, mz0 + t);  // north, open at the steel stair
+    par(mx0, mx0 + t, mz0 + t, mzs); par(mx0, sx0 + t, mzs - t, mzs); par(sx0, sx0 + t, mzs, sz1 - t);   // west side round the notch
+    MUMTY_TOP = [[sx0 + t, sz1 - t], [sx1 - t, sz1 - t], [sx1 - t, mz0 + t], [mx0 + t, mz0 + t], [mx0 + t, mzs - t], [sx0 + t, mzs - t]];
     // skylight: plastered curb with a coping, toughened glass on an MS frame, plus a sky-reflecting top pane
     bxr(-33.35, -27.65, H.mumty, H.mumty + 0.7, -1.15, -1.5, E); bxr(-33.35, -27.65, H.mumty, H.mumty + 0.7, -8.7, -9.05, E);
     bxr(-33.35, -33.0, H.mumty, H.mumty + 0.7, -1.5, -8.7, E); bxr(-28.0, -27.65, H.mumty, H.mumty + 0.7, -1.5, -8.7, E);
@@ -4812,37 +4859,57 @@ function buildTerrace() {
     bxr(-33.3, -27.7, H.mumty + 0.7, H.mumty + 0.8, -1.2, -1.32, A.frame); bxr(-33.3, -27.7, H.mumty + 0.7, H.mumty + 0.8, -8.88, -9.0, A.frame);
     bxr(-33.3, -33.18, H.mumty + 0.7, H.mumty + 0.8, -1.32, -8.88, A.frame); bxr(-27.82, -27.7, H.mumty + 0.7, H.mumty + 0.8, -1.32, -8.88, A.frame);
     exPH(5.6, 7.8, -30.5, H.mumty + 0.765, -5.1, EX.glass);
-    // mumty door: MS frame, chajja with drip, wall light
-    bxr(xStE2, xStE2 + 2.0, y + DH + 0.3, y + DH + 0.55, zDr + 0.4, zStN1 - 0.4, E); bxr(xStE2 + 1.86, xStE2 + 1.93, y + DH + 0.23, y + DH + 0.3, zDr + 0.4, zStN1 - 0.4, E);
-    doorway('z', (xStE1 + xStE2) / 2, zStN1, zDr, T4, y, { side: 1, m: A.steelDoor, open: 0, groove: true });
-    ceilingLight(xStE2 + 1.0, -8.1, y + DH + 0.3, 0.3);
-    at(xStE2 + o, y + DH - 0.2, zDr + 0.6, -HP, () => { bx(0.28, 0.42, 0.22, 0, 0, -0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, -0.11, EX.light, 10); });
-    // ladder to the tank platform
-    const lz = zStN2 - 0.35 - o, lTop = H.mumty + 3.2;
-    for (const lx of [-30.4, -29.0]) bar([lx, y, lz], [lx, lTop, lz], 0.12, F.mblack);
-    for (let k = 1; y + k * 0.95 < lTop - 0.2; k++) bar([-30.4, y + k * 0.95, lz], [-29.0, y + k * 0.95, lz], 0.07, F.mblack);
+    coll([[-33.35, -9.05], [-27.65, -9.05], [-27.65, -1.15], [-33.35, -1.15]], H.mumty, H.mumty + 0.8);   // no walking on the glass
+    // mumty door in the east wall: MS frame, chajja with drip, porch light, wall light
+    bxr(xSEeo, xSEeo + 2.0, y + DH + 0.3, y + DH + 0.55, zDr + 0.4, zStN1 - 0.4, E); bxr(xSEeo + 1.86, xSEeo + 1.93, y + DH + 0.23, y + DH + 0.3, zDr + 0.4, zStN1 - 0.4, E);
+    doorway('z', (xSEei + xSEeo) / 2, zStN1, zDr, T9, y, { side: 1, m: A.steelDoor, open: 0, groove: true });
+    ceilingLight(xSEeo + 1.0, -8.1, y + DH + 0.3, 0.3);
+    at(xSEeo + o, y + DH - 0.2, zDr + 0.6, -HP, () => { bx(0.28, 0.42, 0.22, 0, 0, -0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, -0.11, EX.light, 10); });
+    // your steel stair to the tank level: it leans on the mumty's north wall like the hypotenuse of a right triangle
+    // (about 60 degrees), from the terrace up to the gap in the roof parapet. Ten risers of ~10", chequered-plate treads,
+    // handrails both sides that carry on over the roof edge; walk mode climbs it between the handrails (LADDER, p8).
+    { const L = LADDER, rise = H.mumty - y, n = 10, ms = F.mblack, hr = 3.0;
+      const at2 = f => [y + rise * f, L.z0 + (L.z1 - L.z0) * f];
+      for (const x of [L.x0 + 0.06, L.x1 - 0.06]) {
+        bar([x, y, L.z0], [x, H.mumty, L.z1], 0.14, ms);                                           // stringer
+        bar([x, y + hr, L.z0], [x, H.mumty + hr, L.z1], 0.09, ms);                                 // handrail
+        bar([x, H.mumty + hr, L.z1], [x, H.mumty + hr, L.z2 + 0.35], 0.09, ms);                    // ...on over the roof edge
+        for (const f of [0, 0.5, 1]) { const [yy, zz] = at2(f); bar([x, yy, zz], [x, yy + hr, zz], 0.06, ms); }   // posts
+        bar([x, H.mumty, L.z2 + 0.35], [x, H.mumty + hr, L.z2 + 0.35], 0.06, ms);
+        bx(0.3, 0.04, 0.4, x, y, L.z0, ms);                                                         // base plate
+        collLine([x, L.z0 - 0.05], [x, L.z2 + 0.35], y + 0.3, H.mumty + hr);
+      }
+      for (let k = 1; k < n; k++) { const [yy, zz] = at2(k / n); bxr(L.x0 + 0.13, L.x1 - 0.13, yy - 0.06, yy, zz - 0.05, zz + 0.5, EX.ms); }   // treads
+    }
     // tanks, lightning arrester, dish
     waterTank(-35.4, H.mumty, -2.9); waterTank(-35.4, H.mumty, -7.25);
+    for (const tz of [-2.9, -7.25]) coll([[-37.35, tz - 1.95], [-33.45, tz - 1.95], [-33.45, tz + 1.95], [-37.35, tz + 1.95]], H.mumty, H.mumty + 4.8);
     cyl(0.05, 0.05, 6, -37.9, H.mumty, -9.9, F.brass, 6); for (let k = 0; k < 4; k++) rod([-37.9, H.mumty + 6, -9.9], [-37.9 + Math.cos(k * HP) * 0.35, H.mumty + 6.4, -9.9 + Math.sin(k * HP) * 0.35], 0.03, F.brass);
     add(new THREE.SphereGeometry(1.0, 18, 8, 0, 2 * PI, 0, 0.75), F.white, -38.3, H.mumty + 2.2, -0.4, 0.9, 0.6, 0); bar([-38.3, H.mumty, -0.4], [-38.3, H.mumty + 1.8, -0.4], 0.1, F.mblack);
-    // solar (Exterior › Solar panels): inverter on the mumty wall, elevated arrays (true south, 27 deg tilt for 29.4 N,
-    // 7'-6" clear below), in a feature group of their own
+    coll([[-38.5, -0.6], [-38.1, -0.6], [-38.1, -0.2], [-38.5, -0.2]], H.mumty, H.mumty + 3.0);
+    // solar (Exterior › Solar): an array on the mumty roof over bedroom 1 (true south, 27 deg tilt for 29.4 N), and
+    // optionally a second, raised 7'-6" over the terrace; the inverter on the mumty's east wall serves either
     exPart('solar', 'rf', c => c.solar, () => {
-      bx(1.3, 1.8, 0.45, xStE2 + 0.23 + o, y + 3.6, -2.6, F.white, HP); bx(0.5, 0.3, 0.05, xStE2 + 0.47 + o, y + 4.6, -2.6, F.blackGlass, HP);
-      rod([xStE2 + 0.25 + o, y + 5.4, -2.6], [xStE2 + 0.25 + o, yM, -2.6], 0.06, F.mblack);
-      solarArray(-30.34, 4.78, 4, 7.5);
-      solarArray(-5.06, -5.25, 4, 7.5);
+      const n0 = SOLAR.panels; solarArray(-30.34, 7.14, 4, 1.4, H.mumty); SOLAR.mumtyN = SOLAR.panels - n0;
+    });
+    exColl([[-38.0, 3.6], [-22.7, 3.6], [-22.7, 10.6], [-38.0, 10.6]], H.mumty, H.mumty + 5.5, c => c.solar);
+    exPart('solarTerrace', 'rf', c => c.solarMore, () => {
+      const n0 = SOLAR.panels; solarArray(-5.06, -5.25, 4, 7.5); SOLAR.terraceN = SOLAR.panels - n0;
+    });
+    exPart('solarInverter', 'rf', c => c.solar || c.solarMore, () => {
+      bx(1.3, 1.8, 0.45, xSEeo + 0.23 + o, y + 3.6, -2.6, F.white, HP); bx(0.5, 0.3, 0.05, xSEeo + 0.47 + o, y + 4.6, -2.6, F.blackGlass, HP);
+      rod([xSEeo + 0.25 + o, y + 5.4, -2.6], [xSEeo + 0.25 + o, yM, -2.6], 0.06, F.mblack);
     });
     // vent pipe terminals with cowls (the internal ventilation pipes)
     for (const [vx, vz] of VENTS) { cyl(0.17, 0.17, 4.0, vx, y, vz, F.pvcG, 12); add(new THREE.ConeGeometry(0.42, 0.45, 14), F.pvcG, vx, y + 4.45, vz); cyl(0.2, 0.2, 0.25, vx, y + 3.95, vz, F.pvcG, 12); }
     // AC outdoor units against the west parapet, rain-water outlets (khurra) at the parapet foot
     exAC(-37.6, y, -21.5, HP); exAC(-37.6, y, -16.5, HP);
-    for (const [kx, kz] of [[xWi + 0.05, -29.0], [xSEi + 0.05, 9.3], [2.55, -0.85], [2.55, -25.8]]) bx(0.35, 0.3, 0.35, kx, y, kz, F.mblack);
-    // sit-out under the solar canopy + planters + drying stand
+    for (const [kx, kz] of [[xWi + 0.05, -29.0], [2.55, -0.85], [2.55, -25.8]]) bx(0.35, 0.3, 0.35, kx, y, kz, F.mblack);
+    // table and two chairs in the mumty room, planters, drying stand
     at(-30.3, y, 4.6, 0, () => { cyl(1.1, 1.1, 0.08, 0, 2.3, 0, F.teak, 22); cyl(0.07, 0.07, 2.3, 0, 0, 0, F.mblack, 8); });
     at(-32.4, y, 4.6, HP, () => outdoorChair(F.teak, fab(0xe2d8c6))); at(-28.2, y, 4.6, -HP, () => outdoorChair(F.teak, fab(0xe2d8c6)));
     // pots (the raised beds of Exterior › Terrace garden fit between the ones along the street parapets)
-    for (const [px, pz, k] of [[-36.4, 8.75, 0], [-24.2, 8.75, 2], [-36.4, 1.0, 1], [-22.2, -1.5, 0], [-1.0, -1.5, 2], [1.75, -14.0, 0], [1.85, -20.0, 1], [-24.0, zPi(-24) + 1.0, 0], [-12.0, zPi(-12) + 1.0, 2]]) at(px, y, pz, 0, () => plant(k, 0.9, k === 1 ? F.potW : F.pot));
+    for (const [px, pz, k] of [[-21.6, -1.6, 0], [-1.0, -1.5, 2], [1.75, -14.0, 0], [1.85, -20.0, 1], [-24.0, zPi(-24) + 1.0, 0], [-12.0, zPi(-12) + 1.0, 2]]) at(px, y, pz, 0, () => plant(k, 0.9, k === 1 ? F.potW : F.pot));
     for (const lx of [-21.0, -15.0]) { bar([lx, y, -14.0], [lx, y + 5.5, -14.0], 0.1, F.chrome); bar([lx, y, -18.0], [lx, y + 5.5, -18.0], 0.1, F.chrome); }
     for (let k = 0; k < 5; k++) { const zz = -14.0 - k; rod([-21.0, y + 5.4, zz], [-15.0, y + 5.4, zz], 0.015, F.mblack); }
     bar([-21.0, y + 5.5, -14.0], [-21.0, y + 5.5, -18.0], 0.1, F.chrome); bar([-15.0, y + 5.5, -14.0], [-15.0, y + 5.5, -18.0], 0.1, F.chrome);
@@ -4852,10 +4919,11 @@ function buildTerrace() {
   // vent pipes through the floors (cut with the walls in floor views)
   withBatch(G.gf, () => { cyl(0.17, 0.17, H.ff - H.gf - 7.5, -14.1, H.gf + 7.5, -1.3, A.pvc, 12); });
   withBatch(G.ff, () => { for (const [vx, vz, y0] of [[-38.15, -10.45, H.ff], [-14.1, -1.3, H.ff], [-19.15, zNi(-19.15) + 0.35, H.ff + 7.0], [-38.15, -30.3, H.ff]]) cyl(0.17, 0.17, H.rf - y0, vx, y0, vz, A.pvc, 12); });
-  const kw = SOLAR.panels * SOLAR.watt / 1000;
-  label('rf', 'Mumty', 'stair cabin + door', -25.4, H.rf + 4.6, -12.2); label('rf', '2 × 1000 L tanks', 'on the mumty roof', -35.4, H.mumty + 6.2, -5.0);
+  label('rf', 'Mumty', 'stair + room, one door', -25.4, H.rf + 4.6, -12.2); label('rf', '2 × 1000 L tanks', 'on the mumty roof', -35.4, H.mumty + 6.2, -5.0);
+  label('rf', 'Mumty room', 'over bedroom 1', -30.3, H.rf + 4.6, 5.0); label('rf', 'Steel stair', 'up to the tanks', -25.25, H.rf + 3.4, -13.6);
   label('rf', 'Skylight', 'daylight down the stair well', -30.5, H.mumty + 3.2, -5.1);
-  exLabelWrap(label('rf', `Solar ${SOLAR.panels} × ${SOLAR.watt} W ≈ ${kw.toFixed(1)} kW`, `GI frame facing true south, ${SOLAR.tilt}° tilt`, -5.06, H.rf + 13.6, -5.25), 'rf', c => c.solar);
+  exLabel('rf', c => c.solar, () => [`Solar ${SOLAR.mumtyN} × ${SOLAR.watt} W ≈ ${(SOLAR.mumtyN * SOLAR.watt / 1000).toFixed(1)} kW`, `on the mumty roof, facing true south, ${SOLAR.tilt}° tilt`], [-30.34, H.mumty + 7.0, 7.14]);
+  exLabel('rf', c => c.solarMore, () => [`Solar ${SOLAR.terraceN} × ${SOLAR.watt} W ≈ ${(SOLAR.terraceN * SOLAR.watt / 1000).toFixed(1)} kW`, 'raised 7′-6″ over the terrace'], [-5.06, H.rf + 13.6, -5.25]);
   label('rf', 'Vent pipes', 'internal toilet + kitchen ventilation', -19.15, H.rf + 6.0, -24.0); label('rf', 'China-mosaic terrace', 'reflects heat', -12.0, H.rf + 1.5, -19.0);
 }
 const VENTS = [[-38.15, -10.45], [-38.15, -30.3], [-19.15, -24.95], [-14.1, -1.3], [-4.0, -9.3]];
@@ -5798,7 +5866,8 @@ function rqFFInterior() {
 }
 // 1 inside a covered room, 0 on the street / balconies / open terrace, 0.8 inside the mumty (stair cabin).
 function rqInsideK(x, z, feet) {
-  if (feet > H.rf - 1) return x > xWo && x < xStE2 && z < 0 && z > zStN2 ? 0.8 : 0;
+  if (feet > H.mumty - 1) return 0;
+  if (feet > H.rf - 1) return (x > xWo && x < xSEei && z < 0 && z > zStN2) || (x > xSEi && x < xSEei && z > 0 && z < zSEi) ? 0.8 : 0;
   if (feet > H.ff - 1) return inPoly(x, z, RQ.ffIn || (RQ.ffIn = rqFFInterior())) ? 1 : 0;
   if (feet > H.gf - 1) return inPoly(x, z, GF_POLY) ? 1 : 0;
   return 0;
@@ -6291,7 +6360,8 @@ const CU_WHERE = {
   'ext.gate': ['out', 'Gate + railings', 'Gate'], 'ext.railing': ['out', 'Gate + railings', 'Balcony railing'], 'ext.grills': ['out', 'Gate + railings', 'Window grills'],
   'ext.gatePlants': ['out', 'Extras', 'Plants by the gate'], 'ext.chajjas': ['out', 'Extras', 'Chajjas'], 'ext.awnings': ['out', 'Extras', 'Shop awnings'],
   'ext.balconyPlants': ['out', 'Extras', 'Balcony plants'], 'ext.nightlights': ['out', 'Extras', 'Night lights'],
-  'ext.shade': ['rf', 'On the terrace', 'Shade'], 'ext.solar': ['rf', 'On the terrace', 'Solar panels'], 'ext.terraceGarden': ['rf', 'On the terrace', 'Garden'],
+  'ext.shade': ['rf', 'On the terrace', 'Shade'], 'ext.solar': ['rf', 'On the terrace', 'Solar on mumty'], 'ext.solarMore': ['rf', 'On the terrace', 'Solar on terrace'],
+  'ext.terraceGarden': ['rf', 'On the terrace', 'Garden'],
   'wood.main': ['look', 'Wood + metal', 'Furniture wood'], 'wood.accent': ['look', 'Wood + metal', 'Accent wood'], 'wood.doors': ['look', 'Wood + metal', 'Room doors'],
   'wood.wetDoors': ['look', 'Wood + metal', 'Toilet + kitchenette doors'], 'wood.metal': ['look', 'Wood + metal', 'Handles + metal'],
   'fabric.sofa': ['look', 'Fabrics', 'Sofa'], 'fabric.sofaAlt': ['look', 'Fabrics', 'Armchairs'], 'fabric.cushions': ['look', 'Fabrics', 'Cushions'],
@@ -8161,10 +8231,10 @@ function trKeys(o) {
   K(76.9, mv[0], f, mv[1], mv[2], 18.8, mv[3], 70, true);
   K(80.2, mv[0] + mv[4], f, mv[1] + mv[5], mv[2], 18.9, mv[3] + mv[6], 70);
   // 6 · the terrace (cut: the mumty door is drawn closed): solar canopy, then crane up over the mumty to the skylight
-  K(80.7, -25.5, r, -8.2, -14, 32.6, 1.5, 68, true);
-  K(83.2, -24.2, r, -4.4, -27.5, 34.2, 5.0, 68);
-  K(85.3, -25.6, r, 2.0, -31, 36.8, 5.0, 70);
-  K(86.6, -24.8, r, -2.4, -31.5, 36.0, -1.0, 68);
+  K(80.7, -19.0, r, -8.4, -8, 32.6, 1.5, 68, true);
+  K(83.2, -18.8, r, -5.8, -28.5, 34.6, 4.0, 68);
+  K(85.3, -18.5, r, -3.0, -30.5, 38.6, 6.5, 70);
+  K(86.6, -19.0, r, -4.8, -31.5, 36.0, -1.0, 68);
   K(87.7, -20.8, r, -3.8, -32.5, 37.6, -6.0, 66);
   K(88.4, -20.0, r + 1.0, -3.2, -31.5, 37.4, -5.6, 62);
   K(90.3, -18.0, 47, 0.0, -30.5, 36.5, -5.1, 54);
@@ -8176,7 +8246,7 @@ function trKeys(o) {
   return k;
 }
 function trChapters(o, gold) {
-  const kw = (SOLAR.panels * SOLAR.watt / 1000).toFixed(1);
+  const kw = solarKw().toFixed(1), npan = solarCount();
   const st = (state.custom && state.custom['ext.stone']) || 'marble', stone = { marble: 'your split-face marble', sandstone: 'sandstone strips', slate: 'slate strips' }[st] || '';
   const fac = { 1: stone ? 'Facade 1: white texture paint, with ' + stone + ' only in two framed panels.' : 'Facade 1: white texture paint and two framed panels, with no stone.',
     2: stone ? 'Facade 2: ' + stone + ' only on the piers, where walls get knocked.' : 'Facade 2: painted piers and wood-look fins, with no stone.',
@@ -8192,7 +8262,7 @@ function trChapters(o, gold) {
     { title: 'Guest area', t0: 17, caps: [[17.3, 'Round the corner into the lane. The gate opens onto the parking and guest hall.'], [21.6, park], [24.8, 'Toilet, 8′-5″ × 6′-3″, on the gate-side wall.'], [27.4, lounge], [32.6, 'Doors from the hall open into both shops, right beside the kitchenette.'], [37.43, 'The kitchenette, 7′-4″ × 5′-3″, sits behind the smaller shop.'], [41.6, 'Guest room, 10′-3″ × 13′-6″.']] },
     { title: 'The open stair', t0: 43.5, caps: [[43.7, 'The open U-stair: 22 risers of about 7″, with no walls on the hall side.'], [47.4, 'Look up: this skylight is the only daylight inside, apart from the street-side windows and balconies.']] },
     { title: 'First floor · 3 BHK', t0: 52.5, caps: [[52.9, 'Up the stair to the first floor, shown with the ' + ffo + ' interiors.'], [65.2, 'Bedroom 1 (10′-3″ × 13′-6″) is on the right.'], [67.5, 'Living + dining, 19′-3″ × 13′-9″, with the mandir and the kitchen (9′-0″ × 15′-5″).'], [71.6, 'Bedroom 3, 13′-9″ × 12′-0″, opens onto the balcony.'], [74.3, 'A 3′-0″ balcony wraps round the lane and road sides.'], [77.2, 'Master bedroom, 14′-0″ × 11′-3″, with its own toilet.']] },
-    { title: 'Terrace', t0: 80.7, caps: [[81.1, 'China mosaic on the terrace reflects the heat.'], [83.5, 'Solar: ' + SOLAR.panels + ' × ' + SOLAR.watt + ' W ≈ ' + kw + ' kW, raised 7′-6″ so you can sit underneath.'], [88.5, 'From above: the skylight, about 5′ × 7′, and two 1000 L tanks on the mumty.']] },
+    { title: 'Terrace', t0: 80.7, caps: [[81.1, 'China mosaic on the terrace reflects the heat.'], [83.5, npan ? 'The mumty now covers bedroom 1 too. Solar on its roof: ' + npan + ' × ' + SOLAR.watt + ' W ≈ ' + kw + ' kW.' : 'The mumty now covers bedroom 1 too.'], [88.5, 'From above: the skylight, about 5′ × 7′, and two 1000 L tanks on the mumty.']] },
     { title: 'Golden hour', t0: 92.3, caps: [[92.6, 'Evening light over the street corner, around ' + fmtT(Math.round(gold * 12) / 12) + '.'], [96.8, 'That is your home. Use Walk to explore it yourself.']] },
   ];
 }
@@ -8544,7 +8614,7 @@ const TRM_ROOMS = [
   ['First floor', [
     ['Living + dining', -25.0, -7.9, 'ff', -90], ['Kitchen', -6.0, -5.25, 'ff', -90], ['Bedroom 1', -25.0, 1.4, 'ff', 120],
     ['Master bedroom', o => o.ff === 'B' ? -31.0 : -30.0, o => o.ff === 'B' ? -18.6 : -21.6, 'ff', 90], ['Bedroom 3', -11.0, -20.8, 'ff', -90], ['Balcony', -10.0, -26.4, 'ff', -90]]],
-  ['Terrace', [['Terrace', -24.0, -8.2, 'rf', -90], ['Solar sit-out', -26.0, 2.5, 'rf', 90]]],
+  ['Terrace', [['Terrace', -19.4, -8.2, 'rf', -90], ['Mumty room', -30.3, 2.2, 'rf', 180], ['Tank level', -25.0, 1.2, 'mumty', 90]]],
 ];
 function trmFloor() { return walk.feet > H.rf - 1 ? 'rf' : walk.feet > H.ff - 1 ? 'ff' : 'gf'; }
 function trmInit() {
@@ -8861,7 +8931,7 @@ function setupDynamic() {
     ['ff', -20, f9, -9, 100, 58], ['ff', -5, f9, -5, 64, 36], ['ff', -30.3, f9, 4.8, 72, 41], ['ff', -33, f9, -23, 72, 41], ['ff', -6.8, f9, -17, 72, 41]];
   const LITE_LAMPS = [2, 3, 4, 7, 8];
   NIGHT.forEach(([fl, x, y, z, i, d], k) => { if (LITE && !LITE_LAMPS.includes(k)) return; addLight('night', fl, x, y, z, LITE ? i * 1.3 : i, LITE ? d * 1.25 : d, warm, 2); });
-  if (!LITE) addLight('porch', 'rf', xStE2 + 1.0, H.rf + DH - 0.1, -8.1, 26, 24, 0xffcf9e, 2);   // canopy light at the mumty door
+  if (!LITE) addLight('porch', 'rf', xSEeo + 1.0, H.rf + DH - 0.1, -8.1, 26, 24, 0xffcf9e, 2);   // canopy light at the mumty door
   // street light: a cool-white LED cobra head on the corner pole, a cone of light pooling on the road and the corner
   try {
     const st = new THREE.SpotLight(0xe6edff, 0, 95, 1.0, 0.55, 2);
@@ -8925,8 +8995,10 @@ function surfaceAt(x, z, feet) {
   if (inPoly(x, z, GF_POLY)) cand.push(H.gf);
   if (inPoly(x, z, FF_POLY) && !inHole(x, z)) cand.push(H.ff, H.rf);
   for (const y0 of [H.gf, H.ff]) { const h = stairTop(x, z, y0); if (h !== null) cand.push(h); }
+  if (MUMTY_TOP.length && inPoly(x, z, MUMTY_TOP)) cand.push(H.mumty);          // the tank level on the mumty roof
   let best = 0; for (const c of cand) if (c <= feet + STEP && c > best) best = c;
-  return best;
+  const lad = feet > H.rf - 1 ? ladderAt(x, z) : null;                        // the ladder: climbable from the terrace or the roof
+  return lad === null ? best : Math.max(best, lad);
 }
 function segD2(px, pz, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz; let u = L ? ((px - a[0]) * dx + (pz - a[1]) * dz) / L : 0; u = Math.max(0, Math.min(1, u)); const qx = a[0] + u * dx - px, qz = a[1] + u * dz - pz; return qx * qx + qz * qz; }
 function blocked(x, z, feet) {
@@ -8938,11 +9010,26 @@ function blocked(x, z, feet) {
   }
   return false;
 }
+// Walking into a closed door opens it, like pushing it: nobody gets stuck behind a door in walk mode.
+function walkPushDoor(x, z, feet) {
+  const lo = feet + 0.6, hi = feet + 5.6;
+  for (const d of DOORS) {
+    const c = d.coll; if (COLL.indexOf(c) < 0 || c.y1 <= lo || c.y0 >= hi) continue;
+    const P = c.poly; let hit = inPoly(x, z, P);
+    for (let i = 0; !hit && i < P.length; i++) hit = segD2(x, z, P[i], P[(i + 1) % P.length]) < RAD * RAD;
+    if (hit) { doorToggle(d); return true; }
+  }
+  return false;
+}
 // Returns false when the move was blocked (the caller then drops that velocity component and slides along the wall).
 function tryMove(dx, dz) {
   if (!dx && !dz) return true;
   const nx = walk.x + dx, nz = walk.z + dz, tgt = surfaceAt(nx, nz, walk.feet);
-  if (!blocked(nx, nz, Math.max(walk.feet, tgt))) { walk.x = nx; walk.z = nz; return true; }
+  const ln = walk.feet > H.rf - 1 ? ladderAt(nx, nz) : null;
+  if (ln !== null && Math.abs(ln - walk.feet) > 0.6) return false;           // on the steel stair: one step at a time, up or down
+  const fh = ln !== null ? walk.feet : Math.max(walk.feet, tgt);
+  if (!blocked(nx, nz, fh)) { walk.x = nx; walk.z = nz; return true; }
+  if (walkPushDoor(nx, nz, fh) && !blocked(nx, nz, fh)) { walk.x = nx; walk.z = nz; return true; }   // a closed door opens as you walk into it
   return false;
 }
 function walkStep(dt) {
@@ -8970,8 +9057,9 @@ function walkStep(dt) {
   if (Math.abs(walk.vx) < 0.02 && !wx) walk.vx = 0; if (Math.abs(walk.vz) < 0.02 && !wz) walk.vz = 0;
   if (!tryMove(walk.vx * dt, 0)) walk.vx = 0;
   if (!tryMove(0, walk.vz * dt)) walk.vz = 0;
-  const target = surfaceAt(walk.x, walk.z, walk.feet);
-  if (target > walk.feet) { walk.feet += Math.min(target - walk.feet, dt * 9); walk.vy = 0; }
+  const target = surfaceAt(walk.x, walk.z, walk.feet), onLadder = walk.feet > H.rf - 1 && ladderAt(walk.x, walk.z) !== null;
+  if (target > walk.feet) { walk.feet += Math.min(target - walk.feet, dt * (onLadder ? 3.5 : 9)); walk.vy = 0; }
+  else if (target < walk.feet && onLadder) { walk.feet = Math.max(target, walk.feet - dt * 3.5); walk.vy = 0; }   // climbing down, rung by rung
   else if (target < walk.feet) { walk.vy += 30 * dt; walk.feet = Math.max(target, walk.feet - walk.vy * dt); if (walk.feet === target) walk.vy = 0; }
   // head-bob: one dip per step (~0.7" deep) and a gentle sway per stride; cadence follows speed; purely visual
   const spd = Math.hypot(walk.vx, walk.vz);
@@ -8983,7 +9071,7 @@ function walkStep(dt) {
   walk.lastYaw = walk.yaw; walk.lastPitch = walk.pitch;
   const inside = rqInsideK(walk.x, walk.z, walk.feet);
   interiorK += (inside - interiorK) * Math.min(1, dt * 2.5); applyAmbient();
-  const fl = walk.feet > H.rf - 1 ? 'Terrace' : walk.feet > H.ff - 1 ? 'First floor' : walk.feet > H.gf - 1 ? (inside ? 'Ground floor' : 'Plinth / street') : 'Street';
+  const fl = walk.feet > H.mumty - 1 ? 'Tank level' : walk.feet > H.rf - 1 ? 'Terrace' : walk.feet > H.ff - 1 ? 'First floor' : walk.feet > H.gf - 1 ? (inside ? 'Ground floor' : 'Plinth / street') : 'Street';
   if ($('walkfloor').textContent !== fl) $('walkfloor').textContent = fl;
   // the panel shows the options of where you are (Ground, First, Terrace, or Outside on the plinth and street)
   const pl = walkPlace(inside);
@@ -9292,7 +9380,7 @@ function setupUI() {
   { const br = $('bright'), bv = $('brightv'), show = () => { if (bv) bv.textContent = Math.round(state.bright * 100) + '%'; };
     RQL.bright = state.bright; if (br) { br.value = state.bright; br.oninput = () => { state.bright = Math.max(0.6, Math.min(1.8, Number(br.value) || 1)); RQL.bright = state.bright; show(); wake(); }; br.onchange = () => snap(); } show(); }
   // terrace facts
-  { const f = $('rffacts'), kw = (Number(SOLAR.panels) || 0) * (Number(SOLAR.watt) || 0) / 1000;
+  { const f = $('rffacts'), kw = (Number(SOLAR.mumtyN) + Number(SOLAR.terraceN) || 0) * (Number(SOLAR.watt) || 0) / 1000;
     if (f) {
       f.textContent = '';
       const add = (svg, t) => { const s = document.createElement('span'); s.insertAdjacentHTML('afterbegin', svg); s.append(t); f.appendChild(s); return s; };
@@ -9307,8 +9395,8 @@ function setupUI() {
     const keys = $('walkkeys'), wh = $('walkhint');
     const row = (k, t) => { const d = document.createElement('div'); for (const x of k) d.appendChild(uiKbd(x)); d.append(' ' + t); return d; };
     if (keys) keys.replaceChildren(...(touch
-      ? [row(['●'], 'circle at bottom left: move'), row(['Drag'], 'look around'), row(['Sit'], 'in the walk bar')]
-      : [row(['↑', '↓'], 'walk'), row(['←', '→'], 'turn'), row(['A', 'D'], 'step aside'), row(['Shift'], 'run'), row(['C'], 'sit or stand'), row(['Drag'], 'look around'), row(['Esc'], 'leave')]));
+      ? [row(['Circle'], 'move'), row(['Drag'], 'look around'), row(['Tap'], 'open a door')]
+      : [row(['↑', '↓'], 'walk'), row(['←', '→'], 'turn'), row(['A', 'D'], 'step aside'), row(['Shift'], 'run'), row(['C'], 'sit or stand'), row(['Drag'], 'look around'), row(['Click'], 'open a door'), row(['Esc'], 'leave')]));
     if (wh) wh.replaceChildren(...(touch ? ['Circle to move · drag to look'] : [uiKbd('↑'), uiKbd('↓'), ' walk ', uiKbd('←'), uiKbd('→'), ' turn · drag to look']));
     const hint = $('hint'); if (hint && touch) hint.textContent = 'Drag to orbit · pinch to zoom · two-finger drag to pan';
   }

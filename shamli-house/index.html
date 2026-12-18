@@ -316,6 +316,8 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
     </div>
     <div id="slot-quality"></div>
     <div id="slot-photo"></div>
+    <div id="keyrow"><button class="lnk" id="keyshow" type="button">Keys and gestures <kbd>?</kbd></button></div>
+    <div id="keeprow" hidden><span>Your choices stay on this device.</span><button class="btn" id="keepfresh" type="button">Start fresh</button></div>
     <details class="about"><summary>About this model</summary><p>Walls, rooms and sizes follow your two drawings, with the 2′-0″ plinth and 12′-6″ walls. Furniture, finishes, neighbours and solar are ideas to react to.</p><p>Floor views remove the ceiling, so rooms are lit from above. Walk shows real daylight, which comes in only through the stair skylight, the street-side windows, balcony doors and shop fronts.</p></details>
    </div>
   </section>
@@ -324,7 +326,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 <svg id="compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,255,255,.88)" stroke="#2a2d31" stroke-width="1.5"/><g id="needle"><path d="M32 7 L39 33 L32 29 L25 33 Z" fill="#b8402a"/><path d="M32 57 L39 33 L32 37 L25 33 Z" fill="#7b8088"/><text x="32" y="22" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Manrope,sans-serif">N</text></g></svg>
 <button class="btn" id="dockShow" hidden aria-label="Show the options panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7" cy="6" r="1.8" fill="currentColor"/><circle cx="13" cy="10" r="1.8" fill="currentColor"/><circle cx="8" cy="14" r="1.8" fill="currentColor"/></svg><span>Options</span></button>
 <div id="slot-actions"></div>
-<div id="hint">Drag to orbit · right-drag to pan · scroll to zoom</div>
+<div id="hint">Drag to orbit · right-drag to pan · scroll to zoom · double-click to focus · <b>?</b> for keys</div>
 <div id="walkhud" hidden role="region" aria-label="Walk">
  <div id="walkmsg"><b id="walkfloor">Ground floor</b><span class="wk-keys" id="walkhint"></span></div>
  <button class="btn wkb" id="walksit" type="button" title="Sit down (C)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5v10h9.5M7.5 13.5v7M17 13.5v7M7.5 17.5H17"/></svg><span>Sit</span></button>
@@ -341,7 +343,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
@@ -2478,8 +2480,51 @@ function WN(f, xa, xb, o1, o2, y0, y1, m = A.wall) {
 }
 const lintel = (x0, x1, z0, z1, y0, y1, m = A.wall) => bxr(Math.min(x0, x1), Math.max(x0, x1), y0, y1, Math.min(z0, z1), Math.max(z0, z1), m);
 const sillW = (x0, x1, z0, z1, y0, y1, m = A.wall) => { lintel(x0, x1, z0, z1, y0, y1, m); const a = Math.min(x0, x1), b = Math.max(x0, x1), c = Math.min(z0, z1), d = Math.max(z0, z1); coll([[a, c], [b, c], [b, d], [a, d]], y0, y1); };
-const floorR = (x0, x1, z0, z1, y, m) => bxr(Math.min(x0, x1), Math.max(x0, x1), y, y + 0.03, Math.min(z0, z1), Math.max(z0, z1), m);
-const floorP = (pts, y, m, holes) => prism(pts, y, y + 0.03, m, holes);
+const FLZ = [];                                      // floor zones (outline, level, finish), for the skirting
+const floorR = (x0, x1, z0, z1, y, m) => { FLZ.push({ P: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y, m }); bxr(Math.min(x0, x1), Math.max(x0, x1), y, y + 0.03, Math.min(z0, z1), Math.max(z0, z1), m); };
+const floorP = (pts, y, m, holes) => { FLZ.push({ P: pts, y, m }); prism(pts, y, y + 0.03, m, holes); };
+/* Skirting: a 4" strip of the room's own floor finish along the foot of every wall that faces a room, found from the
+   walls' collision outlines and the floor zones (so door openings, open sides and the stair stay clear). Toilets have
+   tiles down to the floor and get none; the kitchenette and toilet variants and the doors are left out because they
+   change. Added inside the floor's own batch, so it costs no draw calls. */
+const SK_H = 0.33, SK_T = 0.03;
+function skirting(yF, only) {
+  const zones = FLZ.filter(z => Math.abs(z.y - yF) < 0.05).sort((a, b) => b.y - a.y);
+  const finish = only || Object.values(FL).filter(m => m && m.isMaterial && m !== FL.cuBath && m !== FL.bath && m !== FL.mosaic);
+  if (!zones.length) return;
+  const skip = new Set(DOORS.map(d => d.coll));
+  for (const v of Object.values(CU_KIT.v)) for (const c of v.coll) skip.add(c);
+  for (const v of Object.values(CU_BATH.vs)) for (const c of v.coll) skip.add(c);
+  const thick = P => { let m = Infinity; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; m = Math.min(m, Math.hypot(b[0] - a[0], b[1] - a[1])); } return m; };
+  const walls = COLL.filter(c => !skip.has(c) && c.y0 <= yF + 0.2 && c.y1 >= yF + 1.0 && thick(c.poly) >= 0.3);
+  const solid = (x, z) => walls.some(c => inPolyXZ(x, z, c.poly));
+  const zoneAt = (x, z) => zones.find(zz => inPolyXZ(x, z, zz.P));
+  for (const c of walls) {
+    const P = c.poly; let cx = 0, cz = 0; for (const p of P) { cx += p[0] / P.length; cz += p[1] / P.length; }
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.3) continue;
+      let nx = -dz / L, nz = dx / L;
+      if (((a[0] + b[0]) / 2 - cx) * nx + ((a[1] + b[1]) / 2 - cz) * nz < 0) { nx = -nx; nz = -nz; }     // outwards
+      const n = Math.max(2, Math.ceil(L / 0.25)), st = 1 / n, runs = [];
+      let run = null, why = '';
+      for (let k = 0; k <= n; k++) {
+        const t = k * st, px = a[0] + dx * t + nx * 0.12, pz = a[1] + dz * t + nz * 0.12;
+        const z = solid(px, pz) ? null : zoneAt(px, pz), ok = !!z && finish.includes(z.m);
+        if (ok && run && run.m === z.m) { run.t1 = t; continue; }
+        if (run) { if (!z && solid(px, pz)) run.t1 = Math.min(1, run.t1 + st); runs.push(run); }   // into a corner: run on into the other wall
+        run = ok ? { t0: why === 'solid' ? Math.max(0, t - st) : t, t1: t, m: z.m } : null;
+        why = solid(px, pz) ? 'solid' : '';
+      }
+      if (run) runs.push(run);
+      for (const r of runs) {
+        const len = (r.t1 - r.t0) * L; if (len < 0.3) continue;
+        const t = (r.t0 + r.t1) / 2;
+        at(a[0] + dx * t + nx * SK_T / 2, 0, a[1] + dz * t + nz * SK_T / 2, -Math.atan2(dz, dx), () => bx(len, SK_H, SK_T, 0, yF, 0, r.m));
+      }
+    }
+  }
+}
+function inPolyXZ(x, z, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const xi = P[i][0], zi = P[i][1], xj = P[j][0], zj = P[j][1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
 const collLine = (p0, p1, y0, y1, w = 0.12) => { const dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L * w / 2, nz = dx / L * w / 2; coll([[p0[0] + nx, p0[1] + nz], [p1[0] + nx, p1[1] + nz], [p1[0] - nx, p1[1] - nz], [p0[0] - nx, p0[1] - nz]], y0, y1); };
 
 // door with frame; axis 'x' = wall runs along X (opening spans x a..b at z=c), 'z' = along Z.
@@ -2911,6 +2956,7 @@ function buildGF() {
     bxr(-1.2, -0.3, bm - 0.9, bm, -0.746, zShP2, A.frame); bxr(-1.2, -0.3, bm - 0.9, bm, zShP2, -23.33, A.frame);
     at(-6.56, 0, zNo(-6.56) + 0.75, ANG, () => bx(10.2, 0.9, 0.9, 0, bm - 0.9, 0, A.frame));
     slant(zNo, -33.6, -12.2, 0.42, 0.5, y0, y0 + 0.05, A.steel);
+    skirting(y0);
   });
   CAPB.flush(G.gfCaps, { cast: false, receive: false }); CAPB = null;
   const ly = H.gf + 4.5;
@@ -3053,6 +3099,12 @@ function buildFF() {
       rail(lineP(zPo, xStE2, 0.25), lineP(zPo, EAST_FF - 0.25, 0.25));
       rail([EAST_FF - 0.25, zPo(EAST_FF - 0.25) + 0.25], [EAST_FF - 0.25, zK2 - 0.1]);
     });
+    // The vent pipes from the kitchenette and the ground-floor toilet rise through the dining corner and the master
+    // bedroom's corner: boxed in plastered ducts painted with the room (p7 draws the pipes only where they show).
+    const duct = (x0, x1, z0, z1, m) => { bxr(x0, x1, y0, yC, z0, z1, m); coll([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y0, yC); };
+    duct(xWi, -37.84, zPi(xWi), -30.0, A.wallMaster);
+    duct(-14.30, xShB1, -1.62, zS, A.wallLiving);
+    skirting(y0);
   });
   CAPB.flush(G.ffCaps, { cast: false, receive: false }); CAPB = null;
   const ly = H.ff + 4.5;
@@ -4487,32 +4539,176 @@ function mandir(w, d, o = {}) {
 }
 
 /* ---------------- vehicles ---------------- */
-/* car: Baleno-sized hatchback (13′-1″ × 5′-9″), length along local +z (front), centred */
-function car(paint) {
-  const L = 13.1, Wd = 5.7, u = p => [p[0] - L / 2, p[1]];
-  const body = [[0.15, 0.95], [0.05, 1.55], [0.12, 2.6], [0.5, 3.3], [9.4, 3.5], [12.3, 3.05], [12.95, 2.55], [13.1, 1.6], [12.95, 0.95], [12.35, 0.8], [12.3, 1.05], [12.12, 1.65], [11.7, 2.1], [11.1, 2.25], [10.5, 2.1], [10.08, 1.65], [9.9, 1.05], [9.85, 0.8], [4.15, 0.8], [4.1, 1.05], [3.92, 1.65], [3.5, 2.1], [2.9, 2.25], [2.3, 2.1], [1.88, 1.65], [1.7, 1.05], [1.6, 0.85], [0.4, 0.9]].map(u);
-  const glassP = [[0.6, 3.25], [1.95, 4.7], [6.9, 4.88], [9.32, 3.47]].map(u), roofP = [[1.85, 4.66], [6.95, 4.84], [6.85, 5.0], [1.95, 4.83]].map(u);
-  add(profileGeo(body, Wd - 0.5, 0.25), paint, 0, 0, 0, 0, -HP, 0);
-  add(profileGeo(glassP, Wd - 0.75), F.carGlass, 0, 0, 0, 0, -HP, 0);
-  add(profileGeo(roofP, Wd - 0.7), paint, 0, 0, 0, 0, -HP, 0);
-  const P = (uu, y, x) => [x, y, uu - L / 2];
-  for (const s of [-1, 1]) {
-    const x = s * (Wd - 0.75) / 2;
-    bar(P(9.3, 3.47, x), P(6.9, 4.88, x), 0.22, paint); bar(P(5.2, 3.4, x), P(5.0, 4.86, x), 0.2, F.black); bar(P(0.65, 3.25, x), P(1.95, 4.7, x), 0.4, paint);
-    bx(0.25, 0.3, 0.55, s * (Wd / 2 + 0.05), 3.55, 9.1 - L / 2, paint);
-    bx(0.03, 0.04, 2.2, s * (Wd / 2 + 0.02), 2.75, 5.6 - L / 2, F.chrome);
-    bx(1.2, 0.35, 0.2, s * 1.85, 2.4, 12.75 - L / 2, F.head); bx(1.0, 0.45, 0.2, s * 2.05, 2.6, 0.2 - L / 2, F.tail);
-    for (const ax of [2.9, 11.1]) { wheel(1.02, 0.7, s * (Wd / 2 - 0.4), 1.02, ax - L / 2, F.tyre); wheel(0.62, 0.72, s * (Wd / 2 - 0.4), 1.02, ax - L / 2, F.rim, 12); }
-  }
-  bx(2.4, 0.5, 0.2, 0, 1.75, 13.0 - L / 2, F.black); bx(1.6, 0.4, 0.05, 0, 1.2, 13.08 - L / 2, F.plate); bx(1.6, 0.4, 0.05, 0, 1.7, 0.03 - L / 2, F.plate);
+/* car: Baleno-sized hatchback (13′-1″ × 5′-9″ × 5′-0″, 8′-2″ wheelbase), length along local +z (front), centred.
+   Lofted, not extruded: the side outline (its top and bottom lines, wheel arches included) is swept across the width
+   in rounded sections that lean in above the waist (more on the glass), tuck under at the sill and round off in plan
+   at both ends; creased normals keep the panels smooth and the edges crisp. Lamps, grille, plates, pillars and shut
+   lines are thin skins laid on those surfaces. Same finishes as before, so the car adds no draw calls. */
+const CAR_L = 13.1, CAR_WN = 2.85;
+const carLine = pts => u => {                   // a polyline [[u, y], ...] (u rising) read as y(u)
+  if (u <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (u <= pts[i][0]) { const [u0, y0] = pts[i - 1], [u1, y1] = pts[i]; return u1 > u0 ? y0 + (y1 - y0) * (u - u0) / (u1 - u0) : y1; }
+  return pts[pts.length - 1][1];
+};
+// the ends round off in plan: points pull back toward the middle the further out they sit
+const carDelta = u => u > CAR_L - 1.5 ? -0.5 * ((u - CAR_L + 1.5) / 1.5) ** 2 : u < 1.55 ? 0.4 * ((1.55 - u) / 1.5) ** 2 : 0;
+function carCfg(o) {                           // (L, delta, wn: the length the stations are centred on and the plan rounding)
+  const c = Object.assign({ kb: 2, nB: 2, R: 6, nT: 4, kt: 6, rB: 0.1, rT: 0.25, crown: 0.12, L: CAR_L, delta: carDelta, wn: CAR_WN }, o);
+  c.iS0 = c.kb + c.nB; c.iFS = c.iS0 + c.R; c.iFE = c.iFS + c.nT; c.n = c.iFE + c.kt + 1;   // side start, top fillet, ring size
+  return c;
 }
-function scooter(paint) {
-  wheel(0.42, 0.3, 0, 0.42, -1.85, F.tyre); wheel(0.42, 0.3, 0, 0.42, 1.95, F.tyre); wheel(0.25, 0.32, 0, 0.42, -1.85, F.rim, 10); wheel(0.25, 0.32, 0, 0.42, 1.95, F.rim, 10);
-  rbx(1.15, 1.05, 2.7, 0.38, 0, 0.75, -0.9, paint); rbx(0.95, 0.3, 2.2, 0.14, 0, 1.8, -0.75, F.black);
-  bx(0.9, 0.16, 1.5, 0, 0.55, 0.65, F.black); rbx(1.15, 2.3, 0.55, 0.22, 0, 0.6, 1.5, paint, 0, -0.22);
-  rod([0, 0.42, 1.95], [0, 3.2, 1.55], 0.07, F.chrome); bar([-1.05, 3.45, 1.55], [1.05, 3.45, 1.55], 0.1, F.black);
-  rbx(0.7, 0.55, 0.4, 0.15, 0, 3.15, 1.6, paint); sph(0.18, 0, 3.4, 1.82, F.head, 1, 1, 0.6, 10);
-  for (const s of [-1, 1]) { rod([s * 0.4, 3.5, 1.5], [s * 0.6, 4.1, 1.45], 0.02, F.black); bx(0.32, 0.2, 0.05, s * 0.62, 4.05, 1.45, F.black); }
+function carRing(c, u) {                        // half a section: bottom centre, out and up the +x side, to the top centre
+  const yb = c.bot(u), yt = Math.max(yb, c.top(u)), h = yt - yb, w = c.hw(u);
+  const rB = Math.min(c.rB, h * 0.3), rT = Math.min(c.rT, h * 0.45), cr = Math.min(c.crown, h * 0.25), crE = cr * ((w - rT) / w) ** 2, pts = [];
+  for (let k = 0; k < c.kb; k++) pts.push([(w - rB) * k / c.kb, yb]);
+  for (let k = 0; k <= c.nB; k++) { const a = -HP + HP * k / c.nB; pts.push([w - rB + rB * Math.cos(a), yb + rB + rB * Math.sin(a)]); }
+  const y0 = yb + rB, y1 = yt - crE - rT;
+  for (let k = 1; k < c.R; k++) pts.push([w, y0 + (y1 - y0) * k / c.R]);
+  for (let k = 0; k <= c.nT; k++) { const a = HP * k / c.nT; pts.push([w - rT + rT * Math.cos(a), y1 + rT * Math.sin(a)]); }
+  for (let k = 1; k <= c.kt; k++) { const x = (w - rT) * (1 - k / c.kt); pts.push([x, yt - cr * (x / w) ** 2]); }
+  for (const p of pts) p[0] *= c.lean(p[1], u);
+  return pts;
+}
+function carPt(c, u, t, r = carRing(c, u)) {    // a point at ring position t (fractional index), +x side
+  const i = Math.max(0, Math.min(c.n - 2, Math.floor(t))), f = Math.max(0, Math.min(1, t - i));
+  const x = r[i][0] + (r[i + 1][0] - r[i][0]) * f, y = r[i][1] + (r[i + 1][1] - r[i][1]) * f;
+  return [x, y, u + c.delta(u) * (Math.abs(x) / c.wn) ** 4 - c.L / 2];
+}
+function carLoft(c, us, m, tr = []) {          // the closed skin over the stations us (tr: x, y, z, rx, ry, rz for add)
+  const M = 2 * c.n - 2, pos = [], idx = [];
+  for (const u of us) {
+    const r = carRing(c, u);
+    for (const [x, y] of r.concat(r.slice(1, c.n - 1).reverse().map(p => [-p[0], p[1]]))) pos.push(x, y, u + c.delta(u) * (Math.abs(x) / c.wn) ** 4 - c.L / 2);
+  }
+  for (let j = 0; j + 1 < us.length; j++) for (let i = 0; i < M; i++) { const a = j * M + i, b = j * M + (i + 1) % M; idx.push(a, b, b + M, a, b + M, a + M); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  add(toCreasedNormals(g, 0.6), m, ...tr);
+}
+function carSkin(c, ua, ub, tA, tB, nu, nt, off, m) {   // a thin skin on part of a loft (u from ua to ub, ring tA..tB), both sides
+  const pos = [], sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  for (let j = 0; j <= nu; j++) {
+    const u = ua + (ub - ua) * j / nu, r = carRing(c, u), rm = carRing(c, u - 0.01), rp = carRing(c, u + 0.01), t0 = tA(u, r), t1 = Math.max(t0, tB(u, r));
+    for (let k = 0; k <= nt; k++) {
+      const t = t0 + (t1 - t0) * k / nt, p = carPt(c, u, t, r);
+      const du = sub(carPt(c, u + 0.01, t, rp), carPt(c, u - 0.01, t, rm)), dt = sub(carPt(c, u, t + 0.05, r), carPt(c, u, t - 0.05, r));
+      const nx = dt[1] * du[2] - dt[2] * du[1], ny = dt[2] * du[0] - dt[0] * du[2], nz = dt[0] * du[1] - dt[1] * du[0], l = Math.hypot(nx, ny, nz) || 1;
+      pos.push([p[0] + nx / l * off, p[1] + ny / l * off, p[2] + nz / l * off]);
+    }
+  }
+  const P = [], tri = (a, b, d, s) => { for (const q of s > 0 ? [a, b, d] : [a, d, b]) P.push(s * q[0], q[1], q[2]); };
+  for (const s of [1, -1]) for (let j = 0; j < nu; j++) for (let k = 0; k < nt; k++) {
+    const a = pos[j * (nt + 1) + k], b = pos[j * (nt + 1) + k + 1], cc = pos[(j + 1) * (nt + 1) + k + 1], d = pos[(j + 1) * (nt + 1) + k];
+    tri(a, b, cc, s); tri(a, cc, d, s);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  add(toCreasedNormals(g, 0.6), m);
+}
+// ring positions: where a section reaches height y (up the side), half-width x (in across the top) or x (out along the bottom)
+const carTY = (c, r, y) => { for (let i = c.kb; i < c.iFE; i++) if (r[i + 1][1] >= y) return i + Math.max(0, Math.min(1, (y - r[i][1]) / ((r[i + 1][1] - r[i][1]) || 1))); return c.iFE; };
+const carTX = (c, r, x) => { for (let i = c.iFS; i < c.n - 1; i++) if (r[i + 1][0] <= x) return i + Math.max(0, Math.min(1, (r[i][0] - x) / ((r[i][0] - r[i + 1][0]) || 1))); return c.n - 1; };
+const carTXb = (c, r, x) => { for (let i = 0; i < c.iS0; i++) if (r[i + 1][0] >= x) return i + Math.max(0, Math.min(1, (x - r[i][0]) / ((r[i + 1][0] - r[i][0]) || 1))); return c.iS0; };
+function carStations(lines, u0, u1, step) {     // every outline vertex, an even spacing, and close spacing at the two ends
+  const s = [u0, u1];
+  for (const l of lines) for (const p of l) s.push(p[0]);
+  for (let u = u0; u < u1; u += step) s.push(u);
+  for (let k = 1; k < 8; k++) s.push(u0 + k * 0.06, u1 - k * 0.06);
+  const out = [];
+  for (const u of s.filter(v => v >= u0 && v <= u1).sort((p, q) => p - q)) if (!out.length || u - out[out.length - 1] > 0.012) out.push(u);
+  out[out.length - 1] = u1;
+  return out;
+}
+function carWheel(s, ax) {                      // tyre with rounded shoulders, five-spoke alloy, hub
+  const x = s * 2.4, y = 1.02, z = ax - CAR_L / 2;
+  const lt = (pts, seg, m) => add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), m, x, y, z, 0, 0, -s * HP);
+  lt([[0.62, -0.32], [0.86, -0.345], [0.97, -0.33], [1.015, -0.27], [1.02, -0.12], [1.02, 0.12], [1.015, 0.27], [0.97, 0.33], [0.86, 0.345], [0.62, 0.32]], 28, F.tyre);
+  lt([[0.62, 0.32], [0.6, 0.3], [0.54, 0.27], [0.5, 0.21]], 24, F.rim);
+  add(new THREE.CylinderGeometry(0.5, 0.5, 0.03, 18), F.black, x + s * 0.12, y, z, 0, 0, HP);
+  for (let k = 0; k < 5; k++) { const a = k * 2 * PI / 5 + 0.3; add(boxGeo(0.07, 0.4, 0.11), F.rim, x + s * 0.24, y + 0.33 * Math.cos(a), z + 0.33 * Math.sin(a), a, 0, 0); }
+  add(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), F.chrome, x + s * 0.27, y, z, 0, 0, HP);
+}
+function car(paint) {
+  const L = CAR_L, A1 = 2.25, A2 = 10.45, RA = 1.24;
+  const arch = ax => { const p = [[ax - RA - 0.07, 0.8]]; for (let k = 0; k <= 10; k++) { const a = PI - PI * k / 10; p.push([ax + RA * Math.cos(a), 1.02 + RA * Math.sin(a)]); } p.push([ax + RA + 0.07, 0.79]); return p; };
+  const TOP = [[0.05, 1.5], [0.08, 2.1], [0.16, 2.6], [0.3, 2.95], [0.5, 3.22], [0.75, 3.38], [8.45, 3.48], [9.4, 3.42], [10.6, 3.28], [11.7, 3.08], [12.35, 2.88], [12.75, 2.62], [12.98, 2.28], [13.08, 1.95], [13.1, 1.7]];
+  const BOT = [[0.05, 1.5], [0.09, 1.1], [0.2, 0.92], [0.5, 0.85], ...arch(A1), ...arch(A2), [12.5, 0.86], [12.85, 0.93], [13.03, 1.15], [13.1, 1.7]];
+  const hwB = u => CAR_WN * (1 - 0.085 * Math.abs((u - 6.575) / 6.525) ** 3);
+  const leanB = y => (y > 2.45 ? 1 - 0.075 * Math.min(1, (y - 2.45) / 1.05) ** 2 : 1) * (y < 1.3 ? 1 - 0.045 * Math.min(1, (1.3 - y) / 0.5) ** 1.5 : 1);
+  const cB = carCfg({ top: carLine(TOP), bot: carLine(BOT), hw: hwB, lean: leanB, rB: 0.1, rT: 0.28, crown: 0.12 });
+  // glasshouse: rear hatch glass, side windows and windscreen in one, leaning in 17 %; the roof panel sits on it
+  const GT = [[0.8, 3.2], [1.75, 4.62], [2.1, 4.74], [6.0, 4.88], [6.3, 4.84], [8.65, 3.32]], GB = [[0.8, 3.2], [8.65, 3.32]];
+  const gw = u => hwB(u) * leanB(3.42) - 0.3, leanG = y => 1 - 0.17 * Math.max(0, Math.min(1, (y - 3.3) / 1.55));
+  const cG = carCfg({ top: carLine(GT), bot: carLine(GB), hw: gw, lean: leanG, kb: 1, nB: 1, R: 3, nT: 4, kt: 5, rB: 0.02, rT: 0.18, crown: 0.13 });
+  const RT = [[1.65, 4.58], [1.8, 4.82], [2.3, 4.93], [5.8, 5.0], [6.15, 4.97], [6.38, 4.8]], RB = [[1.65, 4.58], [6.38, 4.8]];
+  const cR = carCfg({ top: carLine(RT), bot: carLine(RB), hw: u => gw(u) + 0.06, lean: leanG, kb: 1, nB: 1, R: 2, nT: 3, kt: 5, rB: 0.02, rT: 0.1, crown: 0.13 });
+  carLoft(cB, carStations([TOP, BOT], 0.05, 13.1, 0.3), paint);
+  carLoft(cG, carStations([GT, GB], 0.8, 8.65, 0.3), F.carGlass);
+  carLoft(cR, carStations([RT, RB], 1.65, 6.38, 0.3), paint);
+  const ty = y => (u, r) => carTY(cB, r, y), tx = x => (u, r) => carTX(cB, r, x), mid = () => cB.n - 1;
+  // pillars: A along the windscreen edge, the wide rear quarter (its front edge raked), a black B between the doors
+  carSkin(cG, 6.3, 8.6, () => cG.iFS - 0.2, () => cG.iFE + 0.25, 8, 4, 0.02, paint);
+  carSkin(cG, 0.8, 2.75, u => cG.iS0 + (cG.iFS - 0.05 - cG.iS0) * Math.min(1, Math.max(0, (u - 1.95) / 0.8)) ** 1.3, () => cG.iFE + 0.25, 10, 5, 0.02, paint);
+  carSkin(cG, 5.5, 5.75, () => cG.iS0, () => cG.iFE + 0.25, 1, 5, 0.022, F.black);
+  // lamps wrap the corners; grille and lower intake on the nose; plates front and back
+  carSkin(cB, 12.3, 12.9, ty(2.52), tx(1.5), 10, 6, 0.015, F.head);
+  carSkin(cB, 0.14, 0.55, ty(2.62), tx(1.6), 8, 6, 0.015, F.tail);
+  carSkin(cB, 12.98, 13.07, tx(1.15), mid, 2, 3, 0.015, F.black);
+  carSkin(cB, 12.86, 12.99, () => 0, (u, r) => carTXb(cB, r, 1.5), 2, 3, 0.015, F.black);
+  carSkin(cB, 13.036, 13.087, () => 0, (u, r) => carTXb(cB, r, 0.75), 1, 2, 0.02, F.plate);
+  carSkin(cB, 0.0575, 0.0775, tx(0.75), mid, 1, 2, 0.02, F.plate);
+  carSkin(cB, 0.08, 0.2, () => 0, () => cB.iS0 + 0.6, 3, 5, 0.012, F.black);                       // rear valance
+  carSkin(cB, 0.105, 0.118, tx(1.45), mid, 1, 3, 0.016, F.chrome);                                  // hatch garnish
+  for (const u of [8.95, 5.62, 3.62]) carSkin(cB, u - 0.012, u + 0.012, ty(0.95), ty(3.3), 1, 6, 0.006, F.black);    // door shut lines
+  for (const s of [-1, 1]) {
+    for (const u of [6.15, 4.05]) rbx(0.05, 0.08, 0.38, 0.025, s * (hwB(u) * leanB(2.9) + 0.02), 2.86, u - L / 2, F.chrome);   // door handles
+    rbx(0.5, 0.3, 0.24, 0.08, s * 2.9, 3.48, 8.2 - L / 2, paint); bx(0.42, 0.22, 0.02, s * 2.92, 3.52, 8.2 - L / 2 - 0.125, F.chrome);   // mirrors
+    bx(0.32, 0.1, 0.14, s * 2.55, 3.46, 8.26 - L / 2, F.black);
+    for (const ax of [A1, A2]) carWheel(s, ax);
+  }
+}
+// scooty: Activa-sized (6′-0″ long, 12″ front and 10″ rear wheels), front +z. The rear body, seat and leg shield are
+// lofts like the car's (the shield is lofted upward, then stood up), so it costs the same few draw calls.
+function scootWheel(z, r, rb, w, BK = F.black) {
+  const lt = new THREE.LatheGeometry([[rb, -w / 2 + 0.02], [rb + 0.1, -w / 2], [r - 0.05, -w / 2 + 0.02], [r - 0.01, -w / 4], [r, 0], [r - 0.01, w / 4], [r - 0.05, w / 2 - 0.02], [rb + 0.1, w / 2], [rb, w / 2 - 0.02]].map(p => new THREE.Vector2(p[0], p[1])), 24);
+  add(lt, F.tyre, 0, r, z, 0, 0, -HP);
+  add(new THREE.CylinderGeometry(rb, rb, w - 0.08, 20), F.rim, 0, r, z, 0, 0, HP);
+  add(new THREE.CylinderGeometry(rb - 0.06, rb - 0.06, w - 0.06, 18), BK, 0, r, z, 0, 0, HP);
+  add(new THREE.CylinderGeometry(0.09, 0.09, w - 0.02, 10), F.rim, 0, r, z, 0, 0, HP);
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const a = k * 2 * PI / 5 + (s > 0 ? 0.2 : 0.8), m = (rb - 0.02) / 2; add(boxGeo(0.03, rb - 0.1, 0.07), F.rim, s * (w / 2 - 0.02), r + m * Math.cos(a), z + m * Math.sin(a), a, 0, 0); }
+}
+function scooter(paint, o = {}) {               // o.black / o.head / o.seat: finishes already in the batch it joins (the street's)
+  const zF = 2.2, zR = -2.05, rF = 0.76, rR = 0.71, flat = { L: 0, delta: () => 0, wn: 1 }, BK = o.black || F.black, HD = o.head || F.head;
+  scootWheel(zF, rF, 0.5, 0.3, BK); scootWheel(zR, rR, 0.42, 0.33, BK);
+  // rear body over the back wheel and the engine, seat on top
+  const arc = []; for (let k = 0; k <= 8; k++) { const a = (150 - 120 * k / 8) * PI / 180; arc.push([zR + 0.84 * Math.cos(a), rR + 0.84 * Math.sin(a)]); }
+  const T = [[-3.0, 1.68], [-2.97, 1.92], [-2.85, 2.06], [-2.6, 2.12], [-1.0, 2.12], [-0.2, 2.07], [0.15, 1.9], [0.35, 1.45], [0.45, 0.95]];
+  const B = [[-3.0, 1.68], [-2.96, 1.42], ...arc, [-1.1, 1.0], [-1.0, 0.85], [0.42, 0.85], [0.45, 0.95]];
+  const cS = carCfg({ ...flat, top: carLine(T), bot: carLine(B), hw: u => 0.6 - 0.18 * Math.max(0, (-1.5 - u) / 1.5) ** 1.5, R: 5, kt: 5,
+    lean: y => (y > 1.4 ? 1 - 0.25 * Math.min(1, (y - 1.4) / 0.85) ** 2 : 1) * (y < 1.2 ? 1 - 0.15 * Math.min(1, (1.2 - y) / 0.4) : 1), rB: 0.08, rT: 0.3, crown: 0.1 });
+  carLoft(cS, carStations([T, B], -3.0, 0.45, 0.2), paint);
+  const ST = [[-2.62, 2.0], [-2.55, 2.25], [-2.4, 2.33], [-1.9, 2.36], [-1.1, 2.29], [-0.6, 2.25], [-0.15, 2.29], [0.0, 2.24], [0.05, 2.0]], SB = [[-2.62, 2.0], [0.05, 2.0]];
+  const cSeat = carCfg({ ...flat, top: carLine(ST), bot: carLine(SB), hw: u => 0.5 - 0.12 * Math.max(0, (-2.0 - u) / 0.62) ** 2 - 0.1 * Math.max(0, (u + 0.6) / 0.65) ** 2,
+    lean: y => 1 - 0.12 * Math.min(1, Math.max(0, (y - 2.2) / 0.16)) ** 2, kb: 1, nB: 1, R: 3, nT: 4, kt: 4, rB: 0.02, rT: 0.14, crown: 0.06 });
+  carLoft(cSeat, carStations([ST, SB], -2.62, 0.05, 0.2), o.seat || BK);
+  carSkin(cS, -2.99, -2.9, (u, r) => carTX(cS, r, 0.32), () => cS.n - 1, 6, 3, 0.02, F.tail);          // tail lamp
+  // leg shield and front panel, lofted bottom to top (loft "height" is fore-aft, flipped), then stood up
+  const zr = carLine([[0.85, 1.15], [0.9, 1.05], [1.5, 1.1], [2.4, 1.3], [3.0, 1.45], [3.25, 1.62]]), zf = carLine([[0.85, 1.15], [0.9, 1.25], [1.2, 1.35], [1.5, 1.62], [1.8, 1.85], [2.4, 1.95], [3.0, 1.85], [3.25, 1.62]]);
+  const cF = carCfg({ ...flat, top: h => -zr(h), bot: h => -zf(h), hw: h => h < 2.6 ? 0.45 + 0.25 * Math.min(1, Math.max(0, (h - 0.9) / 1.7)) ** 0.7 : 0.7 - 0.15 * (h - 2.6) / 0.65,
+    lean: () => 1, R: 4, kt: 5, rB: 0.15, rT: 0.12, crown: -0.06 });
+  carLoft(cF, carStations([], 0.85, 3.25, 0.15), paint, [0, 0, 0, -HP, 0, 0]);
+  rbx(1.1, 0.14, 0.72, 0.05, 0, 0.82, 0.77, paint); bx(0.95, 0.02, 0.62, 0, 0.96, 0.77, BK);             // floorboard + mat
+  add(new THREE.TorusGeometry(rF + 0.1, 0.045, 6, 20, 130 * PI / 180), paint, 0, rF, zF, 0, -HP, -20 * PI / 180, 1, 1, 4.8);   // front mudguard
+  for (const s of [-1, 1]) rod([s * 0.2, rF, zF], [s * 0.2, 2.0, 1.9], 0.055, BK);                       // fork
+  // handlebar: headlamp cowl, speedo, grips, mirrors
+  rbx(1.15, 0.36, 0.5, 0.12, 0, 3.12, 1.6, paint); rbx(0.5, 0.18, 0.06, 0.05, 0, 3.2, 1.86, HD); bx(0.42, 0.04, 0.2, 0, 3.47, 1.5, BK);
+  for (const s of [-1, 1]) {
+    rod([s * 0.5, 3.3, 1.5], [s * 0.78, 3.3, 1.48], 0.05, BK);
+    rod([s * 0.42, 3.44, 1.52], [s * 0.58, 3.72, 1.46], 0.02, BK); rbx(0.3, 0.18, 0.05, 0.05, s * 0.62, 3.68, 1.45, BK);
+  }
+  // engine + belt case on the left, silencer with its heat shield on the right, grab rail, number plate bracket
+  rbx(0.3, 0.42, 1.55, 0.12, -0.38, 0.42, -1.45, BK);
+  add(new THREE.CylinderGeometry(0.13, 0.15, 1.3, 12), BK, 0.4, 0.62, -1.6, HP, 0, 0); rbx(0.06, 0.2, 0.85, 0.03, 0.55, 0.55, -1.55, F.chrome);
+  rod([-0.38, 2.25, -2.72], [0.38, 2.25, -2.72], 0.04, F.chrome); for (const s of [-1, 1]) rod([s * 0.38, 2.25, -2.72], [s * 0.42, 2.2, -2.5], 0.04, F.chrome);
+  bx(0.55, 0.3, 0.03, 0, 1.12, -2.93, BK);
 }
 
 /* ---------------- decor options (Design tab → Decor) ----------------
@@ -4714,6 +4910,18 @@ function dcPlanterScreen(xs, zs0, zs1) {           // planter box with oak slats
   const r = rng(71);
   for (const zc of [zs0 - 1.1, (zs0 + zs1) / 2, zs1 + 1.3]) for (let k = 0; k < 16; k++) { const y = y0 + 1.8 + k * 0.38, zz = zc + Math.sin(k * 0.9) * 0.35; add(new THREE.OctahedronGeometry(1, 0), k % 2 ? F.leaf : DCM.leafLt, xs + 0.15 + (k % 2 ? 0.05 : -0.05), y, zz, 0.3, r() * 3, 0, 0.13, 0.03, 0.16); }
 }
+// Parked vehicles are solid in walk mode (and stop the 3rd-person camera) while they are shown: a footprint with the
+// corners cut, in COLL only for the layout on show with the vehicle chip on.
+const DC_VEH = [];
+function dcVehColl(k, x, z, ry, hw, hl, h) {
+  const c = Math.min(0.8, hw * 0.6), cs = Math.cos(ry), sn = Math.sin(ry);
+  const P = [[-hw + c, -hl], [hw - c, -hl], [hw, -hl + c], [hw, hl - c], [hw - c, hl], [-hw + c, hl], [-hw, hl - c], [-hw, -hl + c]];
+  DC_VEH.push({ k, c: { poly: P.map(([px, pz]) => [x + px * cs + pz * sn, z - px * sn + pz * cs]), y0: H.gf, y1: H.gf + h } });
+}
+function dcVehSync() {
+  for (const v of DC_VEH) { const on = !!state.car && state.gf === v.k, i = COLL.indexOf(v.c); if (on && i < 0) COLL.push(v.c); else if (!on && i >= 0) COLL.splice(i, 1); }
+}
+hook('boot', () => dcVehSync()); hook('view', () => dcVehSync());
 function buildGFOptions() {
   const xs = -28.75, zs0 = -10.4, zs1 = -18.05, ly = H.gf + 4.5;      // screen line on the guest lounge's gate side
   for (const k of ['A', 'B', 'C']) { G.gfo[k] = new THREE.Group(); G.gfo[k].userData.veh = new THREE.Group(); G.gfo[k].add(G.gfo[k].userData.veh); scene.add(G.gfo[k]); }
@@ -4738,6 +4946,7 @@ function buildGFOptions() {
     { const n = Math.round((zs0 - zs1) / 0.55); for (let i = 0; i <= n; i++) { const z = zs0 + (zs1 - zs0) * i / n; cyl(0.05, 0.05, 0.08, xs, H.gf + 8.17, z, F.brass, 8); cyl(0.06, 0.06, 0.05, xs, H.gf + 0.03, z, F.brass, 8); } }
   });
   withBatch(G.gfo.A.userData.veh, () => { FY = H.gf; place(-20.0, -16.15, 0, () => car(F.carBlue)); place(-27.6, -21.0, PI, () => scooter(F.scoot)); });
+  dcVehColl('A', -20.0, -16.15, 0, 2.85, 6.5, 4.9); dcVehColl('A', -27.6, -21.0, PI, 0.6, 2.98, 3.6);
   LOUVRES = louvreScreen(louv, [xs, zs0], [xs, zs1], H.gf + 0.05, 8.2);
   label('gf', 'Guest lounge', 'beside the open stair', -33.4, ly, -14.0, 'lbl', 'gfA'); G.gfo.A.userData.louvLbl = label('gf', 'Louvre screen', '', xs + 0.4, H.gf + 7.0, -11.2, 'lbl', 'gfA');   // south end, low: clear of the lounge / scooty labels
   label('gf', 'Baleno parking', 'nose-in · 13′-1″ car', -20.0, ly + 2, -16.0, 'lbl', 'gfA'); label('gf', 'Scooty', '', -28.3, ly, -21.0, 'lbl', 'gfA');
@@ -4764,6 +4973,7 @@ function buildGFOptions() {
     at(-18.4, 0, -23.75, HP, () => dcPlanterScreen(0, 4.4, -4.4));   // the Car + day-bed planter screen, turned to run across the hall inside the gate
   });
   withBatch(G.gfo.B.userData.veh, () => { FY = H.gf; place(-27.6, -21.0, PI, () => scooter(F.scoot)); });
+  dcVehColl('B', -27.6, -21.0, PI, 0.6, 2.98, 3.6);
   label('gf', 'Guest lounge', 'L-sofa + TV / showcase / library', -33.4, ly, -14.0, 'lbl', 'gfB'); label('gf', 'Dining hall', '6 seats + showcase', -20.3, ly + 1, -11.9, 'lbl', 'gfB');
   label('gf', 'Planter screen', 'privacy from the gate', -18.4, H.gf + 9.4, -23.8, 'lbl', 'gfB');
 
@@ -4782,6 +4992,7 @@ function buildGFOptions() {
     guestBedroom('C');
   });
   withBatch(G.gfo.C.userData.veh, () => { FY = H.gf; place(-20.2, -16.15, 0, () => car(F.carBlue)); place(-15.3, -19.6, PI, () => scooter(F.scoot)); });
+  dcVehColl('C', -20.2, -16.15, 0, 2.85, 6.5, 4.9); dcVehColl('C', -15.3, -19.6, PI, 0.6, 2.98, 3.6);
   label('gf', 'Day-bed corner', 'library shelf above', -33.6, ly, -14.0, 'lbl', 'gfC'); label('gf', 'Planter screen', '', xs + 0.4, H.gf + 7.0, -11.2, 'lbl', 'gfC');
   label('gf', 'Baleno + scooty', '', -18.4, ly + 2, -17.5, 'lbl', 'gfC'); label('gf', 'Book nook', 'under the stair', -36.2, ly, -8.0, 'lbl', 'gfC');
 }
@@ -5130,6 +5341,7 @@ function buildTerrace() {
     bxr(xSEo - o, xSEo, y, yM, 0, zSEo + o, E); bxr(xSEo - o, xSEeo + o, y, yM, zSEo, zSEo + o, E);
     bxr(xSEeo, xSEeo + o, y, yM, zDr, zSEo + o, E); bxr(xSEeo, xSEeo + o, y, yM, zStN2 - o, zStN1, E); bxr(xSEeo, xSEeo + o, y + DH, yM, zStN1, zDr, E);
     floorR(xFlE, xSEei, zStN1, zS, y + 0.012, FL.vit); floorR(xSEi, xSEei, zS, zSEi, y + 0.012, FL.vit);
+    skirting(y, [FL.vit]);                                                          // inside the mumty room only
     ceilingLight(-30.3, 5.0, yM); ceilingLight(-26.2, -5.0, yM);
     // one roof over all of it: outside-paint fascia, then a 1'-6" parapet with a coping all round, open only where the
     // steel stair arrives, so the roof is a tank level you can walk on
@@ -5216,7 +5428,8 @@ function buildTerrace() {
   exTerraceExtras();
   // vent pipes through the floors (cut with the walls in floor views)
   withBatch(G.gf, () => { cyl(0.17, 0.17, H.ff - H.gf - 7.5, -14.1, H.gf + 7.5, -1.3, A.pvc, 12); });
-  withBatch(G.ff, () => { for (const [vx, vz, y0] of [[-38.15, -10.45, H.ff], [-14.1, -1.3, H.ff], [-19.15, zNi(-19.15) + 0.35, H.ff + 7.0], [-38.15, -30.3, H.ff]]) cyl(0.17, 0.17, H.rf - y0, vx, y0, vz, A.pvc, 12); });
+  // (in the dining corner and the master bedroom they run inside plastered ducts, p3; only the slab crossing is drawn)
+  withBatch(G.ff, () => { for (const [vx, vz, y0] of [[-38.15, -10.45, H.ff], [-14.1, -1.3, H.rf - H.slab], [-19.15, zNi(-19.15) + 0.35, H.ff + 7.0], [-38.15, -30.3, H.rf - H.slab]]) cyl(0.17, 0.17, H.rf - y0, vx, y0, vz, A.pvc, 12); });
   label('rf', 'Mumty', 'stair + room, one door', -25.4, H.rf + 4.6, -12.2); label('rf', '2 × 1000 L tanks', 'on the mumty roof', -35.4, H.mumty + 6.2, -5.0);
   label('rf', 'Sitting + exercise', 'mumty room over bedroom 1', -30.6, H.rf + 5.6, 5.0); label('rf', 'Steel stair', 'up to the tanks', -25.25, H.rf + 3.4, -13.6);
   label('rf', 'Skylight', 'daylight down the stair well', -30.5, H.mumty + 3.2, -5.1);
@@ -5371,17 +5584,6 @@ function exBike(body) {
   rod([0.0, 2.0, 0], [-1.6, 2.4, 0], 0.07, F.mblack);
   for (const sz of [-0.62, 0.62]) { rod([1.5, 3.3, sz], [1.38, 3.95, sz * 1.15], 0.02, F.mblack); exSph(0.1, 1.38, 3.98, sz * 1.15, F.mirror, 1, 1, 0.5, 8); }
 }
-function exScooter(body) {
-  exWheel(2.05, 0.68, 0.16, 0.44); exWheel(-1.95, 0.68, 0.16, 0.44);
-  rbx(0.42, 2.3, 1.25, 0.18, 1.62, 0.8, 0, body, 0, 0); bx(1.9, 0.2, 1.05, 0.35, 0.82, 0, F.mblack);
-  rbx(2.55, 1.25, 1.22, 0.45, -1.05, 0.95, 0, body);
-  rbx(2.1, 0.3, 0.9, 0.14, -0.85, 2.18, 0, S_.seat);
-  rod([1.9, 0.75, 0], [1.6, 3.0, 0], 0.13, body); rbx(0.7, 0.45, 1.1, 0.15, 1.58, 2.95, 0, body);
-  rod([1.55, 3.18, -0.95], [1.55, 3.18, 0.95], 0.045, F.chrome); for (const sz of [-0.9, 0.9]) rod([1.55, 3.18, sz * 0.82], [1.55, 3.18, sz * 1.06], 0.07, F.tyre);
-  add(new THREE.CircleGeometry(0.2, 14), F.ceramic, 1.94, 3.12, 0, 0, HP, 0);
-  bx(0.95, 0.12, 0.42, 2.05, 1.25, 0, body); bx(0.2, 0.16, 0.5, -2.3, 1.75, 0, F.tail);
-  for (const sz of [-0.55, 0.55]) { rod([1.5, 3.25, sz], [1.42, 3.85, sz * 1.2], 0.02, F.mblack); exSph(0.1, 1.42, 3.88, sz * 1.2, F.mirror, 1, 1, 0.5, 8); }
-}
 // sign plane using one row (0..3) of the shop-sign atlas
 function exSignPlane(w, h, row) {
   const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
@@ -5508,7 +5710,7 @@ function buildSite() {
     bx(2.5, 0.68, 0.05, 5.95, 8.96, -30.5, F.dgrey); for (const yy of [9.05, 9.55]) bx(0.08, 0.06, 0.6, 4.6, yy, -30.5, F.mblack);
     // two parked two-wheelers by the shops, potted plants on the steps
     exAtR(8.2, 0, -6.4, -0.13, PI - 0.5, 0, () => exBike(S_.bike[1])); at(8.2, 0.02, -6.4, PI - 0.5, () => exPH(7.5, 3.2, 0, 0, 0, EX.shadow));
-    exAtR(8.0, 0, -15.8, 0, PI + 0.42, 0, () => exScooter(S_.bike[3])); at(8.0, 0.02, -15.8, PI + 0.42, () => exPH(6.5, 3.0, 0, 0, 0, EX.shadow));
+    exAtR(8.0, 0, -15.8, 0, PI + 0.42, 0, () => at(0, 0, 0, HP, () => scooter(S_.bike[3], { black: F.mblack, head: F.ceramic, seat: S_.seat })));   // the porch scooty's model (p5), in the street's finishes at(8.0, 0.02, -15.8, PI + 0.42, () => exPH(6.5, 3.0, 0, 0, 0, EX.shadow));
     for (const [pz, k] of [[-0.55, 0], [-10.5, 0], [-23.6, 1]]) { at(1.2, 1.333, pz, 0, () => plant(k, 0.7, k ? F.potW : F.pot)); add(new THREE.PlaneGeometry(1.2, 1.2), EX.shadow, 1.2, 1.345, pz, -HP, 0, 0); }
   });
   CTX_SOLIDS.length = 0;
@@ -5691,10 +5893,10 @@ function elData() {
   B.living = elP(ff, r, 'sb', xT2e2, 4.0, -21.0, 'e', 8, 'living lights + fans (2-way with the stair), balcony light, 6A');
   B.dining = elP(ff, r, 'sb', xShB1, 4.0, -2.0, 'w', 6, 'dining pendant, mandir light, 6A');
   elP(ff, r, 'ht', -25.4, 1.0, zT2a, 's', 1, '');
-  elP(ff, r, 'ht', xShB1, 1.0, -1.4, 'w', 1, 'dining end');
+  elP(ff, r, 'ht', xShB1, 1.0, -2.45, 'w', 1, 'dining end');
   elP(ff, r, 'ac', -13.65, 9.2, zNi(-13.65), ANG, 1, 'split AC, 2 t; outdoor unit on the terrace above');
   elP(ff, r, 's6', -25.6, 7.0, zT2a, 's', 1, 'Wi-Fi router + LAN, high');
-  elP(ff, r, 's6', -14.0, 1.0, zS, 'n', 1, 'mandir lamp');
+  elP(ff, r, 's6', -13.71, 2.9, -1.62, 'n', 1, 'mandir lamp, on the pipe duct beside the mandir');
   elP(ff, r, 's6', xStE2, 3.1, -13.25, 'e', 2, 'TV, plus TV + LAN outlets and an HDMI pipe', 'ffA');
   elP(ff, r, 's6', xShB1, 1.0, -7.6, 'w', 1, 'sofa end: lamp', 'ffA'); elP(ff, r, 's6', xShB1, 1.0, -16.4, 'w', 2, 'sofa end: lamp, USB', 'ffA');
   elP(ff, r, 's6', xShB1, 3.1, -13.3, 'w', 2, 'TV, plus TV + LAN outlets and an HDMI pipe', 'ffB');
@@ -11931,6 +12133,157 @@ const CL_WIND_TIP = {
   winter: 'Cold north-westerlies: the lane-side openings are the ones to close; the road side can stay open on sunny days.',
 };
 
+/* ---------------- p19_qol.js: small conveniences ----------------
+   1. Keys 1–5 jump between Outside, Ground, First, Terrace and Walk (pressing the view you are in flies back to its
+      start); ? opens a card with every key and gesture.
+   2. Double-click a spot in an orbit view to turn around it: the camera keeps its direction, re-centres on the spot
+      and comes a little closer. A double-click on a door or window (which opens and shuts it) leaves the camera alone.
+   3. Your choices stay on this device (layouts, facade, finishes, toggles, quality, brightness, panel side, the view):
+      a light per-browser memory in localStorage, read only when the host gives no snapshot of its own. Date, time of
+      day and sitting are not kept. Settings › Start fresh forgets them. Storage can be off or throw: then nothing is
+      kept and nothing breaks. */
+const QOL = { card: null, back: null, ready: false, armed: false };
+const QOL_VIEWS = ['out', 'gf', 'ff', 'rf', 'walk'];
+const KEEP_KEY = 'shamli-house:choices:v1', KEEP_FRESH = 'shamli-house:fresh';
+const KEEP_SKIP = ['date', 'time', 'sit'];
+
+/* ---- 3. remember on this device ---- */
+function keepOK() { try { const k = '__shamli_probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (e) { return false; } }
+function keepRead() {
+  try { const s = localStorage.getItem(KEEP_KEY); if (!s) return null; const o = JSON.parse(s); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; }
+}
+let keepT = 0;
+function keepNow() {
+  try { const o = {}; for (const k of Object.keys(state)) if (!KEEP_SKIP.includes(k)) o[k] = state[k]; localStorage.setItem(KEEP_KEY, JSON.stringify(o)); } catch (e) { /* storage off or full */ }
+}
+function keepWrite() {
+  if (!QOL.armed) return;                          // nothing is written until you touch something (not the start-up state)
+  clearTimeout(keepT); keepT = setTimeout(keepNow, 400);
+}
+// what boot() restores: the host's snapshot first, else what this device kept; nothing right after Start fresh
+function keepBoot(d) {
+  try { if (sessionStorage.getItem(KEEP_FRESH)) { sessionStorage.removeItem(KEEP_FRESH); return null; } } catch (e) { /* no session storage */ }
+  return d || keepRead();
+}
+function keepFresh() {
+  clearTimeout(keepT);
+  try { localStorage.removeItem(KEEP_KEY); } catch (e) { /* ignore */ }
+  try { sessionStorage.setItem(KEEP_FRESH, '1'); } catch (e) { /* ignore */ }
+  try { window.claude?.hot?.snapshot?.(() => ({})); } catch (e) { /* ignore */ }
+  location.reload();
+}
+
+/* ---- 1. keys ---- */
+function qolKeyIgnored(e) {
+  const tg = e.target && e.target.tagName;
+  if (/INPUT|TEXTAREA|SELECT/.test(tg || '') || (e.target && e.target.isContentEditable)) return true;
+  if (e.ctrlKey || e.metaKey || e.altKey) return true;
+  if (typeof PH === 'object' && PH && (PH.st !== 'idle' || (PH.ui && PH.ui.shot && !PH.ui.shot.hidden))) return true;
+  if (typeof TR === 'object' && TR && (TR.on || TR.pending)) return true;
+  return false;
+}
+function qolCSS() {
+  if (document.getElementById('css-qol')) return;
+  const st = document.createElement('style'); st.id = 'css-qol';
+  st.textContent = `#qol-back{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(12,14,18,.5)}
+#qol-back[hidden]{display:none}
+#qol-card{width:min(640px,96vw);max-height:90vh;overflow:auto;padding:14px 16px 16px;border-radius:14px;background:var(--panel-solid);color:var(--ink);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.35);font-size:13px}
+#qol-card header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#qol-card h2{margin:0;font-size:16px;font-weight:800}
+#qol-card .qol-cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}
+#qol-card h3{grid-column:1/-1;margin:10px 0 2px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#qol-card .qol-r{display:flex;align-items:center;gap:6px;min-height:30px}
+#qol-card .qol-r kbd{flex:none}
+#qol-card .qol-r span{color:var(--ink)}
+#qol-card .qol-g{font-weight:700;color:var(--accent)}
+#keyrow[hidden],#keeprow[hidden]{display:none}
+#keeprow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+#keyrow{margin-top:8px}
+@media (max-width:560px){#qol-card .qol-cols{grid-template-columns:1fr}}`;
+  document.head.appendChild(st);
+}
+function qolRow(keys, text) {
+  const r = document.createElement('div'); r.className = 'qol-r';
+  for (const k of keys) { if (k.startsWith('·')) { const g = document.createElement('b'); g.className = 'qol-g'; g.textContent = k.slice(1); r.appendChild(g); } else r.appendChild(uiKbd(k)); }
+  const s = document.createElement('span'); s.textContent = text; r.appendChild(s); return r;
+}
+function qolCard() {
+  if (QOL.card) return QOL.card;
+  qolCSS();
+  const back = document.createElement('div'); back.id = 'qol-back'; back.hidden = true;
+  const card = document.createElement('div'); card.id = 'qol-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'qol-h');
+  const head = document.createElement('header'), h = document.createElement('h2'); h.id = 'qol-h'; h.textContent = 'Keys and gestures';
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'btn'; x.textContent = 'Close'; x.onclick = () => qolKeys(false);
+  head.append(h, x);
+  const cols = document.createElement('div'); cols.className = 'qol-cols';
+  const sec = t => { const e = document.createElement('h3'); e.textContent = t; cols.appendChild(e); };
+  sec('Views');
+  cols.append(qolRow(['1'], 'Outside'), qolRow(['2'], 'Ground floor'), qolRow(['3'], 'First floor'), qolRow(['4'], 'Terrace'), qolRow(['5'], 'Walk around'), qolRow(['·Again'], 'the same key flies back to the start'));
+  sec('Looking around');
+  cols.append(qolRow(['·Drag'], 'orbit'), qolRow(['·Right-drag'], 'pan'), qolRow(['·Scroll'], 'zoom'), qolRow(['·Double-click'], 'turn around that spot'),
+    qolRow(['·Click'], 'open or shut a door, window, gate or shutter'), qolRow(['/'], 'search the panel'));
+  sec('Tools');
+  cols.append(qolRow(['M'], 'measuring tape'), qolRow(['L'], 'pointer and pins'), qolRow(['Esc'], 'close or leave'), qolRow(['?'], 'this card'));
+  sec('Walking');
+  cols.append(qolRow(['↑', '↓'], 'walk forward, back'), qolRow(['←', '→'], 'turn'), qolRow(['A', 'D'], 'step aside'), qolRow(['Shift'], 'run'), qolRow(['C'], 'sit down or stand'), qolRow(['V'], 'your eyes or 3rd person'));
+  sec('Tour');
+  cols.append(qolRow(['Space'], 'pause'), qolRow(['←', '→'], 'chapter back, next'));
+  card.append(head, cols); back.appendChild(card); document.body.appendChild(back);
+  back.addEventListener('pointerdown', e => { if (e.target === back) qolKeys(false); });
+  Object.assign(QOL, { card, back, close: x });
+  return card;
+}
+function qolKeys(on) {
+  qolCard();
+  const show = on === undefined ? QOL.back.hidden : !!on;
+  if (show === !QOL.back.hidden) return;
+  QOL.back.hidden = !show;
+  if (show) { QOL.ret = document.activeElement; QOL.close.focus(); }
+  else if (QOL.ret && QOL.ret.focus) { try { QOL.ret.focus(); } catch (e) { /* gone */ } QOL.ret = null; }
+}
+function qolKeydown(e) {
+  if (!QOL.ready) return;
+  if (QOL.back && !QOL.back.hidden) {                 // the card is open: Esc and ? close it, Tab stays inside, other keys wait
+    if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); e.stopImmediatePropagation(); qolKeys(false); }
+    else if (e.key === 'Tab') { e.preventDefault(); QOL.close.focus(); }
+    else if (!e.ctrlKey && !e.metaKey) e.stopImmediatePropagation();
+    return;
+  }
+  if (e.repeat || qolKeyIgnored(e)) return;
+  const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code || '');
+  if (n) { e.preventDefault(); e.stopImmediatePropagation(); setView(QOL_VIEWS[n[1] - 1]); return; }
+  if (e.key === '?') { e.preventDefault(); qolKeys(true); }
+}
+
+/* ---- 2. double-click to turn around a spot ---- */
+const _qolRay = new THREE.Raycaster(), _qolNdc = new THREE.Vector2();
+function qolFocus(e) {
+  if (walk.on || !controls.enabled || CAMCTL.override || RENDER.override) return;
+  if ((typeof TR === 'object' && TR && TR.on) || (typeof PT === 'object' && PT && PT.on) || (typeof MS === 'object' && MS && MS.on)) return;
+  if (typeof PH === 'object' && PH && PH.st !== 'idle') return;
+  try { _qolNdc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); _qolRay.setFromCamera(_qolNdc, camera); if (tapPick(_qolRay)) return; } catch (err) { /* no taps here */ }
+  let p = null; try { p = ptPick(e.clientX, e.clientY); } catch (err) { p = null; }
+  if (!p || !Number.isFinite(p.x + p.y + p.z)) return;
+  const dir = camera.position.clone().sub(controls.target), d0 = dir.length();
+  if (!(d0 > 1e-3)) return;
+  dir.divideScalar(d0);
+  const d1 = Math.min(d0, Math.max(14, d0 * 0.7));
+  tween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: p.clone().addScaledVector(dir, d1), t1: p.clone() };
+  wake(1500);
+}
+
+// registered now, before the other parts add theirs at boot, so the open card can keep keys from them
+addEventListener('keydown', qolKeydown, true);
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { QOL.armed = true; }, { capture: true, once: true, passive: true });
+function qolSetup() {
+  qolCSS(); QOL.ready = true;
+  renderer.domElement.addEventListener('dblclick', qolFocus);
+  const touch = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
+  const kr = $('keyrow'); if (kr) { kr.hidden = touch; const b = $('keyshow'); if (b) b.onclick = () => qolKeys(true); }
+  const row = $('keeprow'); if (row) { row.hidden = !keepOK(); const b = $('keepfresh'); if (b) b.onclick = keepFresh; }
+}
+hook('boot', () => { try { qolSetup(); } catch (e) { console.warn('shortcuts', e); } });
+
 /* ---------------- lights, sky, sun ----------------
    Levels were calibrated against a numeric port of the r170 Sky shader + AgX (see p9_render.js): sunlit white wall
    ~0.9-1.2 scene-linear, shaded north facade ~0.3, deep interior by day ~0.07, moonlit wall ~0.1. */
@@ -12563,7 +12916,7 @@ function setupUI() {
   rqSetupUI();
 }
 hook('view', v => { try { uiSection(v); } catch (e) { console.warn('panel section', e); } });
-const snap = () => { try { window.claude?.hot?.snapshot?.(() => ({ ...state })); } catch (e) { /* ignore */ } };
+const snap = () => { try { window.claude?.hot?.snapshot?.(() => ({ ...state })); } catch (e) { /* ignore */ } keepWrite(); };   // + this device's memory (p19)
 
 /* ---------------- loop ---------------- */
 const needle = $('needle'), _fwd = new THREE.Vector3();
@@ -12703,7 +13056,7 @@ addEventListener('unhandledrejection', e => {
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); showBanner('Your graphics card reset the 3D view. It usually comes back by itself in a few seconds; if not, press Reload.'); });
 renderer.domElement.addEventListener('webglcontextrestored', () => { $('errbar')?.remove(); wake(3000); try { rqShadowDirty(); rqResize(); applySun(true); } catch (err) { showBanner('The 3D view could not recover.', err); } });
 const hot = window.claude?.hot;
-if (hot?.ready) hot.ready(d => boot(d)); else boot(hot?.data ?? null);
+if (hot?.ready) hot.ready(d => boot(keepBoot(d))); else boot(keepBoot(hot?.data ?? null));
 
 </script>
 </body>

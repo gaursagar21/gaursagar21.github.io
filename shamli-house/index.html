@@ -4834,13 +4834,15 @@ function tvUnit(w, o = {}) {
   for (let x = -w / 2 + 0.07; x <= w / 2 - 0.06; x += 0.11) bx(0.075, h - 0.1, 0.035, x, y0 + 0.05, zb + d + 0.02, m);
   if (o.floor) bx(w - 0.3, 0.25, d - 0.2, 0, 0, zb + d / 2, DCM.plinth);
   else if (o.led !== false) bx(w - 0.3, 0.03, 0.05, 0, y0 - 0.03, zb + d - 0.25, F.led);
-  let ty = Math.max(y0 + h + 0.65, 3.0), tz = zb + 0.1;
-  if (o.stand) { ty = y0 + h + 0.5; tz = zb + d * 0.5 - 0.3; bx(1.3, 0.04, 0.75, 0, y0 + h, zb + d * 0.5, F.mblack); bx(0.22, 0.5, 0.1, 0, y0 + h + 0.04, tz - 0.08, F.mblack); }
-  bx(tw + 0.04, th + 0.04, 0.07, 0, ty - 0.02, tz, F.black); bx(tw, th, 0.02, 0, ty, tz + 0.045, F.tv);
-  dcRb(Math.min(w - 0.6, 2.6), 0.2, 0.3, 0.06, 0, y0 + h + (o.stand ? 0.04 : 0), zb + d * (o.stand ? 0.78 : 0.55), F.mblack);
+  if (!o.noTv) {                                 // o.noTv: just the console (a sideboard), with its decor
+    let ty = Math.max(y0 + h + 0.65, 3.0), tz = zb + 0.1;
+    if (o.stand) { ty = y0 + h + 0.5; tz = zb + d * 0.5 - 0.3; bx(1.3, 0.04, 0.75, 0, y0 + h, zb + d * 0.5, F.mblack); bx(0.22, 0.5, 0.1, 0, y0 + h + 0.04, tz - 0.08, F.mblack); }
+    bx(tw + 0.04, th + 0.04, 0.07, 0, ty - 0.02, tz, F.black); bx(tw, th, 0.02, 0, ty, tz + 0.045, F.tv);
+    dcRb(Math.min(w - 0.6, 2.6), 0.2, 0.3, 0.06, 0, y0 + h + (o.stand ? 0.04 : 0), zb + d * (o.stand ? 0.78 : 0.55), F.mblack);
+  }
   const r = rng(o.seed || DC.seed++);
   dcIn('S', () => { const ex = w / 2 - 0.45; if (ex > 1.5) { dcVase((r() * 4) | 0, 0.55, ex, y0 + h, zb + d * 0.5, dcPick(r, [DCM.matteW, DCM.celadon, DCM.terracotta])); const h2 = dcStack(2, -ex, y0 + h, zb + d * 0.5, r, 0.75, 0.55); dcObject(-ex, y0 + h + h2, zb + d * 0.5, r, 0.6, 0.5); } });
-  dcIn('L', () => { bx(0.7, 0.15, 0.55, w / 2 - 1.2, y0 + h, zb + d * 0.45, F.mblack); bx(0.5, 0.04, 0.15, -0.9, y0 + h, zb + d * 0.8, F.mblack); });
+  if (!o.noTv) dcIn('L', () => { bx(0.7, 0.15, 0.55, w / 2 - 1.2, y0 + h, zb + d * 0.45, F.mblack); bx(0.5, 0.04, 0.15, -0.9, y0 + h, zb + d * 0.8, F.mblack); });
 }
 function floorLamp() { cyl(0.46, 0.5, 0.07, 0, 0, 0, DCM.matteB, 20); cyl(0.03, 0.03, 4.55, 0, 0.07, 0, FIN.metal, 6); cyl(0.55, 0.7, 0.95, 0, 4.5, 0, F.shade, 20); }
 function pendant(x, z, yC, drop, s = 1) {
@@ -5416,8 +5418,8 @@ function buildFixedInteriors() {
 // The furniture layouts (A/B/C) mix freely with the aangan plans (Ground floor › Aangan, see GFZ below): each layout keeps
 // a 'front' lounge for the small aangan and the open plan, and a 'nook' one for the big aangan, where guests sit by the stair.
 const GFDESC = {
-  A: { name: 'Baithak', tag: 'sofa set + TV', list: ['A 3-seat sofa and two armchairs round a coffee table, facing a TV on a console against the aangan side.', '4-seat dining nook by the stair; cupboard under the landing.', 'With the big aangan, the sofa and the TV move into the nook by the stair.', 'A door from the hall into shop 1, beside the galley kitchenette.'] },
-  B: { name: 'Guest hall', tag: 'dining + TV den', list: ['6-seat dining under pendants, with a lit glass showcase against the aangan side.', 'TV den by the stair: sofa, coffee table and a low TV console; books under the landing.', 'With the big aangan, a 4-seat dining takes the nook and two armchairs sit under the stair.'] },
+  A: { name: 'Baithak', tag: 'sofa set + armchairs', list: ['A 3-seat sofa and two armchairs round a coffee table, with a low console against the aangan side.', '4-seat dining nook by the stair; cupboard under the landing.', 'With the big aangan, the sofa and an armchair move into the nook by the stair.', 'A door from the hall into shop 1, beside the galley kitchenette.'] },
+  B: { name: 'Guest hall', tag: 'dining + sitting nook', list: ['6-seat dining under pendants, with a lit glass showcase against the aangan side.', 'Sitting nook by the stair: sofa, coffee table and an armchair; books under the landing.', 'With the big aangan, a 4-seat dining takes the nook and two armchairs sit under the stair.'] },
   C: { name: 'Jhoola baithak', tag: 'swing + floor seating', list: ['A teak jhoola hangs from the north-south beam beside a low gaddi with bolsters against the aangan side.', 'Floor cushions, a dhurrie, a brass urli and big planters.', 'Day-bed corner by the stair for an extra guest, with a library shelf; book nook under the landing.', 'With the big aangan, the day-bed corner is the sitting room.'] },
 };
 let LOUVRES = [];
@@ -5516,8 +5518,8 @@ function buildGFOptions() {
   };
   dcBatch(part('A', 'front'), () => {
     FY = H.gf; baseA();
-    // a sofa facing a TV on a console against the aangan's wall (or its screen), two armchairs across a coffee table
-    place(-22.6, zW, FACE.s, () => tvUnit(5.0, { floor: true, stand: true, tv: 4.0, m: FIN.woodMain, seed: 102 }));
+    // a sofa set round a coffee table, a low console against the aangan's side (no TV in the guest seating)
+    place(-22.6, zW, FACE.s, () => tvUnit(5.0, { floor: true, noTv: true, m: FIN.woodMain, seed: 102 }));
     place(-22.6, -11.05, FACE.n, () => sofa(7.0, { pillows: [FIN.cushionA, DCM.linen, FIN.cushionB, FIN.cushionA] }));
     place(-22.6, -15.0, 0, () => dcRug(9.0, 6.5, 'medallion'));
     place(-22.6, -15.3, 0, () => coffeeTable(2.6, 1.6, { seed: 101 }));
@@ -5529,17 +5531,17 @@ function buildGFOptions() {
   });
   dcBatch(part('A', 'nook'), () => {
     FY = H.gf; baseA();
-    // the big aangan leaves the nook: sofa on the party wall, an armchair, the TV on the wall under the north-south beam
+    // the big aangan leaves the nook: sofa on the party wall, an armchair, a side table with a lamp
     place(xWi, zL, FACE.e, () => sofa(5.6, { pillows: [FIN.cushionA, DCM.linen, FIN.cushionB] }));
     place(-34.0, zL, FACE.e, () => { dcRug(5.0, 4.2, 'medallion'); coffeeTable(2.4, 1.4, { seed: 104 }); });
     place(-31.2, tS2, FACE.s, () => armchair());
-    place(GFZ_XN0, zL - 0.4, FACE.w, () => tvUnit(4.0, { tv: 3.5, m: FIN.woodMain, seed: 105 }));
+    dcSideTable(-28.6, zL - 0.4, { lamp: true });
     place(-35.2, tS2, 0, () => dcArt(3.0, 2, 4.6));
     dcIn('B|plant', () => place(-28.0, -10.6, 0, () => plant(3, 0.75, DCM.matteB)));
   });
   label('gf', 'Dining nook', '4 seats, by the stair', -35.0, ly, zL, 'lbl', 'gfA').userData.zone = 'front';
-  zl(label('gf', 'Guest lounge', 'sofa set · TV on a console', -22.6, ly, -15.0, 'lbl', 'gfA'), 'front');
-  zl(label('gf', 'Baithak in the nook', 'sofa + TV, by the stair', -33.6, ly, zL, 'lbl', 'gfA'), 'nook');
+  zl(label('gf', 'Guest lounge', 'sofa set · two armchairs', -22.6, ly, -15.0, 'lbl', 'gfA'), 'front');
+  zl(label('gf', 'Baithak in the nook', 'sofa + armchair, by the stair', -33.6, ly, zL, 'lbl', 'gfA'), 'nook');
 
   /* B · Guest hall */
   const baseB = () => {
@@ -5555,10 +5557,10 @@ function buildGFOptions() {
     for (const x of [-23.0, -21.0, -19.0]) pendant(x, -13.2, H.ff - H.slab, PD, 0.7);
     place(-25.0, zW, FACE.s, () => showcase(4.0, 7.6, 1.4, { rows: 4, seed: 12 }));
     dcIn('B|plant', () => { place(-13.9, -11.6, 0, () => plant(1, 0.8, F.potW)); place(-19.6, -17.9, 0, () => plant(2, 0.85, DCM.terracotta)); });
-    // TV den in the nook by the stair
+    // sitting nook by the stair: sofa, coffee table, an armchair, a floor lamp
     place(xWi, zL, FACE.e, () => sofa(5.6, { pillows: [FIN.cushionB, DCM.linen, FIN.cushionA] }));
-    place(-33.6, zL, FACE.e, () => { dcRug(5.0, 4.0, 'medallion'); coffeeTable(2.4, 1.4, { seed: 111 }); });
-    place(-29.9, zL, FACE.w, () => tvUnit(4.0, { floor: true, stand: true, tv: 3.0, m: FIN.woodAccent, seed: 112 }));
+    place(-33.8, zL, FACE.e, () => { dcRug(5.0, 4.0, 'medallion'); coffeeTable(2.4, 1.4, { seed: 111 }); });
+    place(-29.9, zL, FACE.w, () => armchair()); place(-29.6, zL + 1.9, 0, floorLamp);
     for (const [z, cell] of [[zL - 1.25, 0], [zL + 1.25, 1]]) place(xWi, z, FACE.e, () => dcArt(2.0, cell, 4.6));
   });
   dcBatch(part('B', 'nook'), () => {
@@ -5571,7 +5573,7 @@ function buildGFOptions() {
     dcSideTable(-30.0, -8.1, { lamp: false });
   });
   zl(label('gf', 'Dining hall', '6 seats + glass showcase', -21.0, ly + 1, -13.2, 'lbl', 'gfB'), 'front');
-  zl(label('gf', 'TV den', 'sofa + TV, by the stair', -33.8, ly, zL, 'lbl', 'gfB'), 'front');
+  zl(label('gf', 'Sitting nook', 'sofa + armchair, by the stair', -33.8, ly, zL, 'lbl', 'gfB'), 'front');
   zl(label('gf', 'Dining nook', '4 seats, by the stair', -35.0, ly, zL, 'lbl', 'gfB'), 'nook');
   zl(label('gf', 'Chai corner', 'under the stair', -30.0, ly, -8.1, 'lbl', 'gfB'), 'nook');
 
@@ -5625,7 +5627,7 @@ function buildGFOptions() {
    the louvres or a low planter wall). Every plan x divider is built once at load (walls, door, glass, caps and walk
    collision) and switched by visibility like the kitchenette walls (p3 CU_KIT); things every divider of a plan
    shares (floor, cupboard, scooters, labels) sit in the plan's own group. */
-const GFZ = { v: 'small', div: 'glass', n: 'three', parts: {}, zone: {}, collOn: [], scoot: {}, lbl: {} };
+const GFZ = { v: 'open', div: 'none', n: 'three', parts: {}, zone: {}, el: {}, collOn: [], scoot: {}, lbl: {} };
 const GFZ_ZP = -18.6;                                         // small aangan: the lounge (south) face of its wall; the aangan face is T4 north
 const GFZ_XN0 = xStE1, GFZ_XN1 = xStE1 + T4;                  // the wall under the north-south beam (small and big plans)
 const GFZ_COLE = xStE1 + GF_BEAM / 2 + GF_COL / 2, GFZ_COLN = zStN1 - GF_COL;   // the column's east and north faces
@@ -5637,9 +5639,12 @@ const GFZ_SLOTS = {                                           // scooter spots [
   big: [[-23.6, -24.1, FACE.w], [-23.6, -21.3, FACE.w], [-23.6, -18.5, FACE.w], [-23.6, -15.7, FACE.w]],
 };
 const GFZ_NUM = { none: 0, two: 2, three: 3, four: 4 };
-const GFZ_PLANS = { small: 'Small aangan', big: 'Big aangan', open: 'Open + screen' };
-const GFZ_DIVS = { glass: 'low wall + glass', jaali: 'jaali', louvre: 'pivot louvres', wall: 'wall + window' };
-const GFZ_SCREENS = { glass: 'frosted glass screen', jaali: 'jaali screen', louvre: 'pivot louvres', wall: 'low planter wall' };
+const GFZ_PLANS = { small: 'Small aangan', big: 'Big aangan', open: 'Open' };
+const GFZ_DIVS = { glass: 'low wall + glass', jaali: 'jaali', louvre: 'pivot louvres', wall: 'wall + window', none: 'no divider' };
+const GFZ_SCREENS = { glass: 'frosted glass screen', jaali: 'jaali screen', louvre: 'pivot louvres', wall: 'low planter wall', none: 'no screen' };
+// walls (and so a main door) only with the small or big plan and a divider; the electrical points follow (gfzLayOn)
+const gfzWalled = () => GFZ.v !== 'open' && GFZ.div !== 'none';
+const gfzLayOn = k => (k === 'small' || k === 'big' ? GFZ.v === k && gfzWalled() : k === 'open' ? !gfzWalled() : k === 'openfront' ? !gfzWalled() && GFZ.v !== 'big' : k === 'bigopen' ? GFZ.v === 'big' && !gfzWalled() : false);
 const FL_AANGAN = std({ map: t.kota, roughness: 0.6 });
 const GFZ_PICK = { div: [], scoot: [] };                         // what a tap in Design picks: the dividers, the scooters
 const gfzMatch = z => z === GFZ.v || (z === 'front' && GFZ.v !== 'big') || (z === 'nook' && GFZ.v === 'big');
@@ -5648,13 +5653,13 @@ function gfzBuild() {
   let fins = [];
   for (const pl of ['small', 'big', 'open']) {
     const zg = new THREE.Group(); zg.name = 'aangan ' + pl; G.gf.add(zg); GFZ.zone[pl] = zg;
-    for (const dv of ['glass', 'jaali', 'louvre', 'wall']) {
+    for (const dv of ['glass', 'jaali', 'louvre', 'wall', 'none']) {
       const g = new THREE.Group(); g.name = 'aangan ' + pl + ' ' + dv; G.gf.add(g); GFZ_PICK.div.push(g);
       const caps = [], c0 = COLL.length, d0 = DOORS.length;
       const Wc = (x0, x1, z0, z1, ya, yb, m = WI) => { W(x0, x1, z0, z1, ya, yb, m); caps.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1)]); };
       const block = (x0, x1, z0, z1, ya, yb) => { coll([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], ya, yb); caps.push([x0, x1, z0, z1]); };
       // one run of the divider between x0 and x1 (z0..z1 thick), up to top; the door's run gets the lintel
-      // win: [x0, x1] of the window in the 'wall' divider: 5'-0" sill, head with the door's (8'-0"), clear of the TV,
+      // win: [x0, x1] of the window in the 'wall' divider: 5'-0" sill, head with the door's (8'-0"), clear of the console,
       // the showcase and the gaddi below it and of the cupboard on the aangan side
       const run = (x0, x1, z0, z1, top, win) => {
         const zc = (z0 + z1) / 2, n = Math.max(1, Math.round((x1 - x0) / 3.0));
@@ -5692,6 +5697,7 @@ function gfzBuild() {
       };
       withBatch(g, () => {
         FY = y0;
+        if (dv === 'none') return;                                            // no divider: the aangan stays open to the house
         if (pl === 'small') {
           const z0 = GFZ_ZP - T4, z1 = GFZ_ZP, [da, db] = GFZ_DOOR.small;
           Wc(GFZ_XN0, GFZ_XN1, zNi(GFZ_XN1), z0, y0, bm);                       // under the north-south beam, gate pier to the cross wall
@@ -5699,6 +5705,7 @@ function gfzBuild() {
           if (dv === 'glass') { bxr(da, db, y0 + DH, yC, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, gl); bxr(da, db, y0 + DH, y0 + DH + 0.12, z0, z1, mk); block(da, db, z0, z1, y0 + DH, yC); }
           else { lintel(da, db, z0, z1, y0 + DH, yC, WI); caps.push([da, db, z0, z1]); }
           doorway('x', (z0 + z1) / 2, da, db, T4, y0, dv === 'jaali' ? { side: 1, open: 85, m: EX.jaali, fm: mk, pattern: false } : { side: 1, open: 85 });
+          place(GFZ_XN1, -20.3, FACE.e, () => dcUtilityCupboard(2.0));          // on the beam wall, behind the first scooter
         } else if (pl === 'big') {
           const z0 = zShP1, z1 = zShP1 + T4, [da, db] = GFZ_DOOR.big;
           Wc(GFZ_XN0, GFZ_XN1, zNi(GFZ_XN1), GFZ_COLN, y0, bm);                 // under the north-south beam, gate pier to the column
@@ -5706,6 +5713,7 @@ function gfzBuild() {
           if (dv === 'glass') { bxr(da, db, y0 + DH, bm, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, gl); bxr(da, db, y0 + DH, y0 + DH + 0.12, z0, z1, mk); block(da, db, z0, z1, y0 + DH, bm); }
           else { lintel(da, db, z0, z1, y0 + DH, bm, WI); caps.push([da, db, z0, z1]); }
           doorway('x', (z0 + z1) / 2, da, db, T4, y0, dv === 'jaali' ? { side: 1, open: 85, m: EX.jaali, fm: mk, pattern: false } : { side: 1, open: 85 });
+          place(-20.9, zShP1, FACE.n, () => dcUtilityCupboard(2.4));             // on the cross wall, beside the door
         } else {
           const [x0, x1, z0, z1] = GFZ_SCREEN, zc = (z0 + z1) / 2;
           if (dv === 'glass') {
@@ -5734,15 +5742,13 @@ function gfzBuild() {
       G.gfCaps.add(cg); g.visible = cg.visible = false;
       GFZ.parts[pl + '|' + dv] = { g, cg, coll: coll2, doors: DOORS.slice(d0) };
     }
-    // what every divider of this plan shares: the aangan's floor (with a floor trap by the tap), a utility cupboard,
+    // what every divider of this plan shares: the aangan's floor (with a floor trap by the tap), the shoe rack,
     // the scooter spots (each its own group, so the count can show the first few) and the labels
     const zA = pl === 'small' ? GFZ_ZP - T4 : pl === 'big' ? zShP1 : GFZ_SCREEN[2] - 0.3, xA = pl === 'open' ? xStE1 + 0.75 : GFZ_XN1;
     withBatch(zg, () => {
       FY = y0;
       prism([[xA, zNi(xA)], [xShB1, zNi(xShB1)], [xShB1, zA], [xA, zA]], y0 + 0.031, y0 + 0.043, FL_AANGAN);
       bxr(-14.65, -14.15, y0 + 0.043, y0 + 0.05, -23.05, -22.55, mk);                                   // floor trap by the tap
-      if (pl === 'small') place(GFZ_XN1, -20.3, FACE.e, () => dcUtilityCupboard(2.0));                  // on the beam wall, behind the first scooter
-      if (pl === 'big') place(-20.9, zShP1, FACE.n, () => dcUtilityCupboard(2.4));                       // on the cross wall, beside the door
       place(xShB1, -20.45, FACE.w, () => shoeCabinet(2.3));                                              // by the walk in, under the bell board
     });
     // scooters: one group per count (2, 3, 4), so the ones on show draw together; one walk footprint per spot
@@ -5757,6 +5763,7 @@ function gfzBuild() {
       withBatch(sg, () => { FY = y0; for (let i = 0; i < n; i++) { const [x, z, ry] = S[i]; place(x, z, ry, () => scooter(F.scoot)); } });
     }
   }
+  for (const k of ['small', 'big', 'open', 'openfront', 'bigopen']) { const g = new THREE.Group(); g.name = 'aangan points ' + k; G.gf.add(g); GFZ.el[k] = g; }   // electrical plates (lay 'zone:<k>', p7b)
   LOUVRES = fins;
   const ly = H.gf + 4.5;
   GFZ.lbl.aangan = label('gf', 'Aangan', '', -20.6, ly + 1.4, -22.6);
@@ -5774,6 +5781,7 @@ function gfzShow() {
   const v = GFZ_PLANS[GFZ.v] ? GFZ.v : 'small', d = GFZ_DIVS[GFZ.div] ? GFZ.div : 'glass', key = v + '|' + d, n = Math.min(GFZ_NUM[GFZ.n] ?? 3, GFZ_SLOTS[v].length);
   for (const [k, e] of Object.entries(GFZ.parts)) e.g.visible = e.cg.visible = k === key;
   for (const [k, g] of Object.entries(GFZ.zone)) g.visible = k === v;
+  for (const [k, g] of Object.entries(GFZ.el)) g.visible = gfzLayOn(k);
   for (const L of ['A', 'B', 'C']) { const u = G.gfo[L] && G.gfo[L].userData; if (u && u.front) { u.front.visible = v !== 'big'; u.nook.visible = v === 'big'; } }
   for (const c of GFZ.collOn) { const i = COLL.indexOf(c); if (i >= 0) COLL.splice(i, 1); }
   GFZ.collOn = (GFZ.parts[key] ? GFZ.parts[key].coll.slice() : []);
@@ -5800,6 +5808,9 @@ function gfzLabels() {
       s.textContent = (n ? n + (n === 1 ? ' scooter' : ' scooters') : 'no scooters') + ' · DB, pump, tap';
     }
     if (L.door) {
+      const none = GFZ.div === 'none';
+      L.door.userData.zone = none ? 'never' : '';
+      if (!none) L.door.visible = !!state.labels && state.view === 'gf';
       L.door.position.set(v === 'open' ? -22.1 : v === 'big' ? (kDa + kDb) / 2 : -16.0, H.gf + 8.3, v === 'open' ? -19.2 : v === 'big' ? zShP1 : GFZ_ZP);
       const e = L.door.element, s = e.querySelector('small') || e.appendChild(document.createElement('small'));
       if (e.firstChild && e.firstChild.nodeType === 3) e.firstChild.textContent = v === 'open' ? 'Screen' : 'Main door';
@@ -5810,19 +5821,20 @@ function gfzLabels() {
 }
 hook('view', () => gfzLabels());
 hook('boot', () => gfzShow());
-custOption({ id: 'gf.aangan', group: 'Walls', label: 'Plan', type: 'choice', def: 'small', order: 0, place: 'gf', sub: 'Aangan',
-  note: 'Inside the gate: the scooters, the DB, the pump and a tap, kept apart from the guest seating.',
-  choices: [{ v: 'small', label: 'Small aangan', note: '14′ × 7′-6″ inside the gate for 3 scooters; a wall with the main door; the lounge behind it' },
-    { v: 'big', label: 'Big aangan', note: 'the whole old parking, 14′ × 15′, for 4 scooters; walls under both beams; guests sit in the nook by the stair' },
-    { v: 'open', label: 'Open + screen', note: 'one space as before, the scooters behind a screen; no door' }],
-  apply: v => { GFZ.v = GFZ_PLANS[v] ? v : 'small'; gfzShow(); } });
-custOption({ id: 'gf.divider', group: 'Walls', label: 'Divider', type: 'choice', def: 'glass', order: 1, place: 'gf', sub: 'Aangan', pick: GFZ_PICK.div,
-  note: 'Between the aangan and the house. In the open plan it is a screen with no door.',
-  choices: [{ v: 'glass', label: 'Low wall + glass', note: 'a 3′ wall with toughened glass above (a frosted screen in the open plan)', cost: 2 },
+custOption({ id: 'gf.aangan', group: 'Walls', label: 'Plan', type: 'choice', def: 'open', order: 0, place: 'gf', sub: 'Aangan',
+  note: 'Inside the gate: the scooters, the DB, the pump and a tap. The divider decides whether walls (or a screen) keep it apart from the guests.',
+  choices: [{ v: 'open', label: 'Open', note: 'the aangan just inside the gate, open to the lounge behind it (or behind a screen)' },
+    { v: 'small', label: 'Small aangan', note: '14′ × 7′-6″ inside the gate for 3 scooters; with a divider, a wall with the main door and the lounge behind it' },
+    { v: 'big', label: 'Big aangan', note: 'the whole old parking, 14′ × 15′, for 4 scooters; guests sit in the nook by the stair; with a divider, walls under both beams' }],
+  apply: v => { GFZ.v = GFZ_PLANS[v] ? v : 'open'; gfzShow(); } });
+custOption({ id: 'gf.divider', group: 'Walls', label: 'Divider', type: 'choice', def: 'none', order: 1, place: 'gf', sub: 'Aangan', pick: GFZ_PICK.div,
+  note: 'Between the aangan and the house: walls with a main door in the small and big plans, a screen in the open plan, or nothing.',
+  choices: [{ v: 'none', label: 'None', note: 'no wall or screen: the aangan stays open to the house' },
+    { v: 'glass', label: 'Low wall + glass', note: 'a 3′ wall with toughened glass above (a frosted screen in the open plan)', cost: 2 },
     { v: 'jaali', label: 'Jaali', note: 'laser-cut MS jaali: light and air come through', cost: 2 },
     { v: 'louvre', label: 'Pivot louvres', note: 'oak fins that open: tap them', cost: 2 },
     { v: 'wall', label: 'Wall + window', note: 'plain brick wall with a window (a low planter wall in the open plan)', cost: 1 }],
-  apply: v => { GFZ.div = GFZ_DIVS[v] ? v : 'glass'; gfzShow(); } });
+  apply: v => { GFZ.div = GFZ_DIVS[v] ? v : 'none'; gfzShow(); } });
 custOption({ id: 'gf.scooters', group: 'Decor', label: 'Scooters', type: 'choice', def: 'three', order: 2, place: 'gf', sub: 'Aangan', pick: GFZ_PICK.scoot,
   choices: [{ v: 'none', label: 'None' }, { v: 'two', label: '2' }, { v: 'three', label: '3' }, { v: 'four', label: '4', note: 'room for 4 in the big aangan; the others take 3' }],
   apply: v => { GFZ.n = GFZ_NUM[v] !== undefined ? v : 'three'; gfzShow(); } });
@@ -6681,7 +6693,8 @@ function elData() {
   const gf = 'gf', ff = 'ff', rf = 'rf', xKw = kW - T4, B = {};
   /* ground floor */
   // the aangan inside the gate (all three plans keep its shop-wall end), then the lounge; points that depend on the
-  // aangan plan carry lay 'zone:<plan>' (see GFZ, p6)
+  // aangan's plan and divider carry lay 'zone:<k>' (see gfzLayOn, p6): small / big with walls, open (no walls),
+  // openfront (no walls, lounge in front), bigopen (big plan, no walls)
   let r = 'Aangan';
   elP(gf, r, 'db', xShB1, 5.0, -22.4, 'w', 1, 'MCBs for both floors, with the changeover for the inverter (in the mumty); meter at the gate');
   B.porch = elP(gf, r, 'sb', xShB1, 4.0, -21.3, 'w', 6, 'gate + aangan lights, lounge fan, bell, 6A');
@@ -6691,9 +6704,10 @@ function elData() {
   elP(gf, r, 's16', xShB1, 3.0, -18.95, 'w', 2, 'scooter charging', { lay: 'zone:open' });
   r = 'Guest lounge';
   elP(gf, r, 's6', xShB1, 1.3, -15.0, 'w', 2, 'lamps or the showcase lights, plus a LAN outlet', { acc: 'lounge' });   // on the lounge's shop wall
-  elP(gf, r, 's6', -22.6, 1.3, GFZ_ZP, 's', 2, 'TV, set-top box + LAN, behind the TV console', { lay: 'zone:small' });
-  elP(gf, r, 's6', -22.6, 0.05, GFZ_ZP + 0.75, 'up', 2, 'floor box behind the TV console', { lay: 'zone:open' });
-  elP(gf, r, 's6', GFZ_XN0, 1.3, gfLz - 0.4, 'w', 2, 'TV + LAN, for the nook', { lay: 'zone:big' });
+  elP(gf, r, 's6', -22.6, 1.3, GFZ_ZP, 's', 2, 'console: lamps, phone charging', { lay: 'zone:small' });
+  elP(gf, r, 's6', -22.6, 0.05, GFZ_ZP + 0.75, 'up', 2, 'floor box behind the console: lamps, charging', { lay: 'zone:openfront' });
+  elP(gf, r, 's6', GFZ_XN0 - 1.0, 0.05, gfLz - 0.4, 'up', 2, 'floor box by the side table: lamp, charging', { lay: 'zone:bigopen' });
+  elP(gf, r, 's6', GFZ_XN0, 1.3, gfLz - 0.4, 'w', 2, 'side-table lamp, phone charging, for the nook', { lay: 'zone:big' });
   elP(gf, r, 'sb', -13.7, 4.0, GFZ_ZP, 's', 4, 'inside the main door: lounge lights, 6A', { lay: 'zone:small' });
   elP(gf, r, 'sb', kDa + 0.5, 4.0, zShP1 + T4, 's', 4, 'inside the main door: hall + lounge lights, 6A', { lay: 'zone:big' });
   elP(gf, r, 's6', xStE1 + GF_BEAM / 2 + GF_COL / 2, 1.2, zStN1 - GF_COL / 2, 'e', 2, 'on the column: lamp, phone charging');
@@ -6944,11 +6958,11 @@ function elInverter(top) {
   bx(0.09, top - yb - 1.07, 0.09, -1.2, yb + 1.07, 0.05, EL_M.plate); bx(0.3, 0.09, 0.09, -0.8, yb + 0.68, 0.05, EL_M.plate);
   bx(0.09, yb - 0.02, 0.09, -0.3, 0.02, 0.05, EL_M.plate);
 }
-const elActive = p => !p.lay || (p.lay.startsWith('bath:') ? CU_BATH.v === p.lay.slice(5) : p.lay.startsWith('zone:') ? GFZ.v === p.lay.slice(5) : p.lay === p.f + (p.f === 'gf' ? state.gf : state.ff));
+const elActive = p => !p.lay || (p.lay.startsWith('bath:') ? CU_BATH.v === p.lay.slice(5) : p.lay.startsWith('zone:') ? gfzLayOn(p.lay.slice(5)) : p.lay === p.f + (p.f === 'gf' ? state.gf : state.ff));
 // what a tag shows: its layer is on (a board that runs lights also shows with Lights + fans)
 const elLayerOn = p => (p.layer === 'pl' ? EL.plon : p.layer === 'lt' ? EL.lton : EL.on || (EL.lton && !!p.runs));
 const elAny = () => EL.on || EL.lton || EL.plon;
-const elGroup = (f, lay) => (lay ? (lay.startsWith('zone:') ? GFZ.zone[lay.slice(5)] || G[f] : (lay[0] === 'g' ? G.gfo : G.ffo)[lay[2]]) : G[f]);
+const elGroup = (f, lay) => (lay ? (lay.startsWith('zone:') ? GFZ.el[lay.slice(5)] || G[f] : (lay[0] === 'g' ? G.gfo : G.ffo)[lay[2]]) : G[f]);
 function buildElectrical() {
   EL.pts.length = 0; elData(); if (typeof plData === 'function') plData();
   // plates, by the group they show with (a floor, or one of its furniture layouts)
@@ -8912,8 +8926,8 @@ function cuRemapSet(kind, on) {
   for (const [o, orig] of CU.remap[kind] || []) o.material = on ? slot : orig;
 }
 // defaults that changed: [defaults version, option id, the old default]. Bump CU_DEFS_V with each new row.
-const CU_DEF_MOVES = [[2, 'wall.kitchenette', 'half'], [2, 'wall.kitchenetteEntry', 'middle']];
-const CU_DEFS_V = 2;
+const CU_DEF_MOVES = [[2, 'wall.kitchenette', 'half'], [2, 'wall.kitchenetteEntry', 'middle'], [3, 'gf.aangan', 'small'], [3, 'gf.divider', 'glass']];
+const CU_DEFS_V = 3;
 // the saved finishes, checked against this build: unknown ids are kept (for other builds), bad values fall back to the
 // default, and a saved choice that equals a default we have since changed (most likely never chosen) takes the new one
 function cuRestore(saved) {
@@ -10597,9 +10611,10 @@ function trChapters(o, gold) {
     2: stone ? 'Facade 2: ' + stone + ' only on the piers, where walls get knocked.' : 'Facade 2: painted piers and wood-look fins, with no stone.',
     3: 'Facade 3: two-tone paint, RCC chajjas and an MS railing, the lowest cost.' }[o.fa] || 'The facade keeps stone to a few panels, to suit the budget.';
   const zp = o.zone || 'small', nsc = o.scoot || 0;
-  const park = (zp === 'big' ? 'The whole old parking is the aangan: ' : zp === 'open' ? 'The aangan stays open, behind a screen: ' : 'A small aangan just inside the gate: ') + (nsc ? nsc + ' scooters' : 'room for the scooters') + ', the DB, the pump and a tap, apart from the guests.';
-  const lounge = zp === 'big' ? ({ B: 'Guests sit by the stair: a 4-seat dining in the nook, a chai corner under the flight.', C: 'Guests sit by the stair: the day-bed corner, floor cushions under the flight.' }[o.gf] || 'Guests sit by the stair: a sofa and the TV in the nook.')
-    : ({ B: 'Behind the ' + (zp === 'open' ? 'screen' : 'main door') + ': a 6-seat dining, a lit showcase, and a TV den in the nook by the stair.', C: 'Behind the ' + (zp === 'open' ? 'screen' : 'main door') + ': a teak jhoola beside a low gaddi; a day-bed corner by the stair.' }[o.gf] || 'Behind the ' + (zp === 'open' ? 'screen' : 'main door') + ': a sofa set round the TV, and a 4-seat dining nook by the stair.');
+  const park = (zp === 'big' ? 'The whole old parking is the aangan: ' : o.screen ? 'The aangan stays open, behind a screen: ' : zp === 'open' || !o.walled ? 'The aangan, open to the house: ' : 'A small aangan just inside the gate: ') + (nsc ? nsc + ' scooters' : 'room for the scooters') + ', the DB, the pump and a tap, apart from the guests.';
+  const behind = o.walled ? 'Behind the main door' : o.screen ? 'Behind the screen' : 'Past the aangan';
+  const lounge = zp === 'big' ? ({ B: 'Guests sit by the stair: a 4-seat dining in the nook, a chai corner under the flight.', C: 'Guests sit by the stair: the day-bed corner, floor cushions under the flight.' }[o.gf] || 'Guests sit by the stair: a sofa and an armchair in the nook.')
+    : ({ B: behind + ': a 6-seat dining, a lit showcase, and a sitting nook by the stair.', C: behind + ': a teak jhoola beside a low gaddi; a day-bed corner by the stair.' }[o.gf] || behind + ': a sofa set round a coffee table, and a 4-seat dining nook by the stair.');
   const ffo = { A: 'smart-storage (white + oak)', B: 'entertainer (walnut + brass)', C: 'library & calm (ash wood)' }[o.ff] || '';
   return [
     { title: 'Your corner plot', t0: 0, caps: [[0.4, 'Your 24′ × 39′-9″ corner plot: two shops and a guest area below, a 3 BHK above, a terrace on top.']] },
@@ -10612,7 +10627,7 @@ function trChapters(o, gold) {
   ];
 }
 function trBuild() {
-  const o = { gf: state.gf, ff: state.ff, fa: state.fa, zone: GFZ.v, scoot: GFZ.v === 'big' ? Math.min(GFZ_NUM[GFZ.n] || 0, 4) : Math.min(GFZ_NUM[GFZ.n] || 0, 3) };
+  const o = { gf: state.gf, ff: state.ff, fa: state.fa, zone: GFZ.v, walled: gfzWalled(), screen: GFZ.v === 'open' && GFZ.div !== 'none', scoot: GFZ.v === 'big' ? Math.min(GFZ_NUM[GFZ.n] || 0, 4) : Math.min(GFZ_NUM[GFZ.n] || 0, 3) };
   const keys = trKeys(o), segs = [];
   let cur = null;
   for (const kk of keys) { if (!cur || kk.cut) { cur = { keys: [] }; segs.push(cur); } cur.keys.push(kk); }
@@ -11014,7 +11029,7 @@ function trmBase(fl) {
     poly(q.poly, q.y1 < y + 4.2 ? (dk ? '#7d838c' : '#a8a196') : (dk ? '#e4e6ea' : '#33302c'));
   }
   // a few room names
-  const names = fl === 'gf' ? [['Shop 1', -6.4, -5.8], ['Shop 2', -6.4, -17.8], ['Guest', -30.3, 4.6], [(GFZ.v === 'big' ? { A: 'Baithak', B: 'Dining', C: 'Day-bed' } : { A: 'Dining', B: 'TV den', C: 'Day-bed' })[state.gf] || 'Nook', -34.6, -12.6], ['Aangan', -20, GFZ.v === 'big' ? -18.0 : -22.6], ...(GFZ.v === 'big' ? [] : [[{ A: 'Lounge', B: 'Dining', C: 'Baithak' }[state.gf] || 'Lounge', -21, -14.2]])]
+  const names = fl === 'gf' ? [['Shop 1', -6.4, -5.8], ['Shop 2', -6.4, -17.8], ['Guest', -30.3, 4.6], [(GFZ.v === 'big' ? { A: 'Baithak', B: 'Dining', C: 'Day-bed' } : { A: 'Dining', B: 'Sitting', C: 'Day-bed' })[state.gf] || 'Nook', -34.6, -12.6], ['Aangan', -20, GFZ.v === 'big' ? -18.0 : -22.6], ...(GFZ.v === 'big' ? [] : [[{ A: 'Lounge', B: 'Dining', C: 'Baithak' }[state.gf] || 'Lounge', -21, -14.2]])]
     : fl === 'ff' ? [['Living', -20, -12], ['Kitchen', -5.2, -5.2], ['Bed 1', -30.3, 4.6], ['Master', -33, -23.5], ['Bed 3', -6.8, -16.5]]
       : [['Terrace', -12, -15], ['Mumty', -33, -12.2], ['Solar', -30.3, 4.8]];
   g.font = '600 8.5px Manrope,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = dk ? '#9aa0a8' : '#8a8378';

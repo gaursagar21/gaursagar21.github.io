@@ -5,9 +5,9 @@
 #
 # What it does: puts the house's parts in collections, sets up Cycles (GPU if there is one) with the real sun and sky
 # for Shamli on the date and time below, makes real glass let sunlight through, rounds every edge a little and adds
-# faint surface variation, adds 11 cameras (straight verticals) bound to frames 1-11, and the house's own light
+# faint surface variation, adds 12 cameras (straight verticals) bound to frames 1-12, and the house's own light
 # points (from its electrical plan) for night shots.
-# Render one shot: pick it in the timeline (frames 1-11) and press F12. Render them all: Render > Render Animation;
+# Render one shot: pick it in the timeline (frames 1-12) and press F12. Render them all: Render > Render Animation;
 # the pictures go to the "Shamli renders" folder in your home folder.
 # Change any setting below and run the script again: it replaces what it made before.
 # Units are metres; north is +Y and east is +X. Made for Blender 4.x and 5.x (3.6 should work too).
@@ -38,23 +38,28 @@ ROOTS = ['Site and street', 'Neighbours', 'Ground floor', 'First floor', 'Terrac
 CAMERAS = [{'name': 'Street corner', 'at': [7.315, 14.021, 1.676], 'look': [-2.438, 5.486, 4.267], 'mm': 24, 'inside': False},
  {'name': 'Lane and gate', 'at': [-3.353, 12.131, 1.707], 'look': [-7.315, 7.62, 2.896], 'mm': 18, 'inside': False},
  {'name': 'Shops from the road', 'at': [6.706, 3.048, 1.676], 'look': [0, 3.658, 2.591], 'mm': 24, 'inside': False},
- {'name': 'Porch and car', 'at': [-7.925, 3.17, 1.92], 'look': [-6.177, 5.667, 1.92], 'mm': 18, 'inside': True},
- {'name': 'Guest lounge', 'at': [-9.144, 3.658, 1.92], 'look': [-12.192, 3.658, 1.92], 'mm': 18, 'inside': True},
+ {'name': 'Entry court and scooters', 'at': [-6.645, 7.376, 1.92], 'look': [-8.169, 4.737, 1.92], 'mm': 18, 'inside': True},
+ {'name': 'Baithak and Buddha niche', 'at': [-8.9, 5.182, 2.012], 'look': [-11.4, 2.56, 1.585], 'mm': 18, 'inside': True},
  {'name': 'Living and dining', 'at': [-6.096, 5.639, 5.858], 'look': [-6.096, 2.591, 5.858], 'mm': 18, 'inside': True},
  {'name': 'Kitchen', 'at': [-3.2, 1.524, 5.858], 'look': [-0.152, 1.524, 5.858], 'mm': 18, 'inside': True},
  {'name': 'Master bedroom', 'at': [-8.839, 5.486, 5.858], 'look': [-10.994, 7.642, 5.858], 'mm': 18, 'inside': True},
  {'name': 'Bedroom 1', 'at': [-7.62, -0.61, 5.858], 'look': [-9.775, -2.765, 5.858], 'mm': 18, 'inside': True},
  {'name': 'Terrace', 'at': [-1.524, 4.572, 9.796], 'look': [-4.572, 4.572, 9.796], 'mm': 18, 'inside': True},
+ {'name': 'Terrace garden', 'at': [-8.352, 4.755, 10.314], 'look': [-10.546, 6.279, 8.943], 'mm': 24, 'inside': False},
  {'name': 'Sitting room on the terrace', 'at': [-8.23, -0.61, 9.796], 'look': [-11.278, -0.61, 9.796], 'mm': 18, 'inside': True}]
-LIGHTS = [{'kind': 'lt', 'room': 'Car porch + hall', 'face': 'ceil', 'n': 1, 'at': [-6.096, 4.724, 4.42]},
- {'kind': 'lt', 'room': 'Car porch + hall', 'face': 'ceil', 'n': 1, 'at': [-8.961, 6.858, 4.42]},
- {'kind': 'ol', 'room': 'Car porch + hall', 'face': 3.035958703490264, 'n': 1, 'at': [-6.035, 7.982, 3.78]},
- {'kind': 'lt', 'room': 'Car porch + hall', 'face': 'ceil', 'n': 1, 'at': [-8.626, 1.524, 4.42]},
- {'kind': 'wl', 'room': 'Car porch + hall', 'face': 'e', 'n': 1, 'at': [-11.737, 0.718, 3.729]},
- {'kind': 'wl', 'room': 'Car porch + hall', 'face': 'e', 'n': 1, 'at': [-11.737, 2.463, 4.445]},
- {'kind': 'lt', 'room': 'Guest lounge', 'face': 'ceil', 'n': 1, 'at': [-10.241, 4.267, 4.42]},
+LIGHTS = [{'kind': 'lt', 'room': 'Aangan', 'face': 'ceil', 'n': 1, 'at': [-6.401, 6.888, 4.42]},
+ {'kind': 'lt', 'room': 'Aangan', 'face': 'ceil', 'n': 1, 'at': [-4.999, 4.877, 4.42]},
+ {'kind': 'lt', 'room': 'Aangan', 'face': 'ceil', 'n': 1, 'at': [-7.01, 4.45, 4.42]},
+ {'kind': 'lt', 'room': 'Aangan', 'face': 'ceil', 'n': 1, 'at': [-8.961, 6.858, 4.42]},
+ {'kind': 'ol', 'room': 'Aangan', 'face': 3.035958703490264, 'n': 1, 'at': [-6.035, 7.982, 3.78]},
+ {'kind': 'lt', 'room': 'Hall', 'face': 'ceil', 'n': 1, 'at': [-7.498, 1.402, 4.42]},
+ {'kind': 'wl', 'room': 'Hall', 'face': 'e', 'n': 1, 'at': [-11.737, 0.718, 3.729]},
+ {'kind': 'wl', 'room': 'Hall', 'face': 'e', 'n': 1, 'at': [-11.737, 2.463, 4.445]},
+ {'kind': 'lt', 'room': 'Guest lounge', 'face': 'ceil', 'n': 1, 'at': [-11.201, 2.484, 2.784]},
+ {'kind': 'lt', 'room': 'Guest lounge', 'face': 'ceil', 'n': 1, 'at': [-9.022, 4.877, 4.42]},
  {'kind': 'lt', 'room': 'Guest bedroom', 'face': 'ceil', 'n': 1, 'at': [-9.235, -1.463, 4.42]},
- {'kind': 'lt', 'room': 'Toilet', 'face': 'ceil', 'n': 1, 'at': [-10.79, 6.949, 4.42]},
+ {'kind': 'lt', 'room': 'Toilet', 'face': 'ceil', 'n': 1, 'at': [-10.823, 7.603, 4.42]},
+ {'kind': 'lt', 'room': 'Toilet', 'face': 'ceil', 'n': 1, 'at': [-10.823, 5.82, 4.42]},
  {'kind': 'lt', 'room': 'Kitchenette', 'face': 'ceil', 'n': 1, 'at': [-5.182, 1.036, 4.42]},
  {'kind': 'led', 'room': 'Kitchenette', 'face': 'ceil', 'n': 1, 'at': [-5.121, 0.502, 2.091]},
  {'kind': 'lt', 'room': 'Shop 1', 'face': 'ceil', 'n': 1, 'at': [-1.951, 1.768, 4.42]},

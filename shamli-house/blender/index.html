@@ -29,23 +29,24 @@
   <h1>Shamli house in Blender</h1>
   <p class="lede">The 3D model of the house as a file Blender opens, plus a script that sets it up for realistic renders.</p>
   <div class="files">
-    <a class="file" href="shamli-house.glb" download><b>shamli-house.glb</b><span>The house, street and neighbours · 9 MB · real size in metres</span></a>
-    <a class="file" href="shamli_blender_setup.py" download><b>shamli_blender_setup.py</b><span>Sun and sky for Shamli, 11 cameras, glass, night lights · 25 KB</span></a>
+    <a class="file" href="shamli-house.glb" download><b>shamli-house.glb</b><span>The house, street and neighbours · 10 MB · real size in metres</span></a>
+    <a class="file" href="shamli_blender_setup.py" download><b>shamli_blender_setup.py</b><span>Sun and sky for Shamli, 12 cameras, glass, night lights · 25 KB</span></a>
   </div>
 
   <h2>How to use</h2>
   <ol>
     <li>In Blender: File › Import › glTF 2.0, and pick <code>shamli-house.glb</code>.</li>
     <li>Open the Scripting tab, open <code>shamli_blender_setup.py</code> and press Run Script.</li>
-    <li>Frames 1–11 are the camera shots. F12 renders the current one; Render › Render Animation renders them all into a “Shamli renders” folder in your home folder.</li>
+    <li>Frames 1–12 are the camera shots, including the entry court, the baithak with the Buddha niche and the terrace garden. F12 renders the current one; Render › Render Animation renders them all into a “Shamli renders” folder in your home folder.</li>
   </ol>
 
   <h2>Good to know</h2>
   <ul>
     <li>Date, time of day, exposure and night mode are settings at the top of the script: change them and run it again.</li>
-    <li>Finishes come in as plain colours, each a named material. The script’s <code>retexture()</code> helper puts a scanned texture on any of them (there’s an example at the end of the script).</li>
+    <li>Finishes come in as plain colours, each a named material (decor colours too: cushions, pots, plants, medals). The script’s <code>retexture()</code> helper puts a scanned texture on any of them (there’s an example at the end of the script).</li>
+    <li>The fountains’ water comes in as clear, refracting water (“Water (falling)” and “Water (surface)”); the Buddha is one material, “Buddha statue (brass)”, so you can give it the statue’s real finish.</li>
     <li>Jaali screens come in as see-through panels, without their pattern.</li>
-    <li>Layouts and finishes are the model’s starting ones.</li>
+    <li>Layouts and finishes are the model’s starting ones: baithak layout A, the trellis green screen, three scooters, the stacked-pot fountain beside the Buddha and the lotus pond on the terrace.</li>
   </ul>
 
   <a class="back" href="../">← Back to the 3D model</a>

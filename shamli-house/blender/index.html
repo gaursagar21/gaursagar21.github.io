@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shamli house in Blender</title>
+<style>
+  :root { --black: #000; --white: #fff; --bg: #FAFAFA; --yellow: #FFE66D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--black); font-family: 'Courier New', Courier, monospace; line-height: 1.55; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 60px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; }
+  .lede { margin: 0 0 28px; }
+  .files { display: grid; gap: 14px; margin-bottom: 8px; }
+  .file { display: block; padding: 16px 18px; background: var(--white); border: 3px solid var(--black); box-shadow: 5px 5px 0 var(--black); color: inherit; text-decoration: none; }
+  .file:hover, .file:focus-visible { background: var(--yellow); outline: none; }
+  .file b { display: block; font-size: 1.1rem; }
+  .file span { font-size: .92rem; }
+  h2 { font-size: 1.2rem; border-bottom: 3px solid var(--black); padding-bottom: 4px; margin-top: 34px; }
+  ol, ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  code { background: var(--yellow); padding: 0 4px; border: 1px solid var(--black); }
+  a { color: var(--black); }
+  .back { display: inline-block; margin-top: 30px; font-weight: bold; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Shamli house in Blender</h1>
+  <p class="lede">The 3D model of the house as a file Blender opens, plus a script that sets it up for realistic renders.</p>
+  <div class="files">
+    <a class="file" href="shamli-house.glb" download><b>shamli-house.glb</b><span>The house, street and neighbours · 9 MB · real size in metres</span></a>
+    <a class="file" href="shamli_blender_setup.py" download><b>shamli_blender_setup.py</b><span>Sun and sky for Shamli, 11 cameras, glass, night lights · 25 KB</span></a>
+  </div>
+
+  <h2>How to use</h2>
+  <ol>
+    <li>In Blender: File › Import › glTF 2.0, and pick <code>shamli-house.glb</code>.</li>
+    <li>Open the Scripting tab, open <code>shamli_blender_setup.py</code> and press Run Script.</li>
+    <li>Frames 1–11 are the camera shots. F12 renders the current one; Render › Render Animation renders them all into a “Shamli renders” folder in your home folder.</li>
+  </ol>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li>Date, time of day, exposure and night mode are settings at the top of the script: change them and run it again.</li>
+    <li>Finishes come in as plain colours, each a named material. The script’s <code>retexture()</code> helper puts a scanned texture on any of them (there’s an example at the end of the script).</li>
+    <li>Jaali screens come in as see-through panels, without their pattern.</li>
+    <li>Layouts and finishes are the model’s starting ones.</li>
+  </ul>
+
+  <a class="back" href="../">← Back to the 3D model</a>
+</main>
+</body>
+</html>

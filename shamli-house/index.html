@@ -2657,6 +2657,15 @@ Object.assign(DCM, {
 });
 for (const k of Object.keys(DCT.rug)) DCM.rug[k] = std({ map: DCT.rug[k], roughness: 1 });
 DCM.frond.noCast = false; DCM.strip.noCast = true; DCM.flame.noCast = true;
+// colours for the ground floor's entry court, the water features, the Buddha corner and the family wall (p6, p6c), on
+// the palette so each of those pieces draws in a few calls
+Object.assign(DCM, {
+  coir: dcPM(0x8d6a3e, 0.95), coirEdge: dcPM(0x3d3126, 0.9), wStone: dcPM(0x55585a, 0.85), wSlate: dcPM(0x2c3033, 0.6), wGlaze: dcPM(0x2b5160, 0.16),
+  wTerra: dcPM(0xa8603e, 0.8), wFrp: dcPM(0x8f8a80, 0.6), wPad: dcPM(0x2f6b38, 0.6), wDeck: dcPM(0x8a6a48, 0.75), wPetal: dcPM(0xec97b2, 0.55),
+  wSeed: dcPM(0xe3c24a, 0.6), wSolar: dcPM(0x1d2a4a, 0.3), wGravel: dcPM(0xcfc9bd, 0.95), wPale: dcPM(0xece8e0, 0.8), wGrey: dcPM(0x9a948a, 0.85),
+  famBack: dcPM(0x1d2633, 0.9), rib0: dcPM(0xb8333a, 0.7), rib1: dcPM(0x2f5fa8, 0.7), rib2: dcPM(0xe0a030, 0.7), rib3: dcPM(0x2e7d4f, 0.7),
+  medS: dcPM(0xd3d6da, 0.25), medB: dcPM(0xa86a3c, 0.35), helmet: dcPM(0xb8333a, 0.35), helmetW: dcPM(0xf1f0ec, 0.35),
+});
 dcBuildPal();
 
 /* ---------------- groups, labels ---------------- */
@@ -3500,7 +3509,7 @@ function buildGF() {
       cuSkin('z', xSEi, zBw, zSEi, 1, y0, yC, m); cuSkin('z', xSEei, zBw, zSEi, -1, y0, yC, m);
       cuSkin('x', zSEi, xSEi, xSEei, -1, y0, yC, m); cuSkin('x', zBw, xSEi, xSEei, 1, y0, yC, m, [[B1D, xSEei, y0, y0 + DH], [SW0, SW1, y0 + SWS, y0 + SWH]]); }
     // feature walls (hidden until chosen in the Design tab)
-    cuAccent('lounge', G.gf, 'z', xShB1, GFZ_ZP + 0.2, s1b - 0.35, -1, y0, yC);   // the lounge's shop-side wall, aangan wall to the shop 1 door
+    cuAccent('lounge', G.gf, 'z', xWi, zStN1, zWellN, 1, y0, y0 + 13 * FTF / RISERS - ST_LT);   // the back of the Buddha's niche, under the second landing
     cuAccent('stair', G.gf, 'z', xWi, zS, zStN1, 1, y0, yT);
     cuAccent('guest', G.gf, 'x', zSEi, xSEi, xSEei, -1, y0, yC, () => state.gf !== 'B');
     cuAccent('guest', G.gf, 'z', xSEei, zBw, zSEi, -1, y0, yC, () => state.gf === 'B');
@@ -5333,7 +5342,6 @@ function dcWellGarden() {                         // fills the floor under the w
   bxr(x0, x1, y0, y0 + 0.5, z0, z1, A.charcoal); bxr(x0 + 0.12, x1 - 0.12, y0 + 0.5, y0 + 0.52, z0 + 0.12, z1 - 0.12, F.soil);
   const r = rng(51);
   for (let i = 0; i < 34; i++) sph(0.08 + r() * 0.06, x0 + 0.25 + r() * (x1 - x0 - 0.5), y0 + 0.53, z0 + 0.25 + r() * (z1 - z0 - 0.5), r() < 0.7 ? DCM.pebble : DCM.pebbleG, 1, 0.55, 1, 5);
-  cyl(0.5, 0.6, 0.9, xc, y0 + 0.5, -5.2, A.concrete, 14); dcUrli(0.75, xc, y0 + 1.4, -5.2, true);
   bx(x1 - x0 - 0.3, 0.03, 0.05, xc, y0 + 0.5, z1 - 0.06, F.led);
   dcIn('B|plant', () => {
     at(x1 - 0.55, y0 + 0.5, -5.25, 0, () => plant(2, 0.78, DCM.terracotta));
@@ -5377,9 +5385,11 @@ function buildFixedInteriors() {
     // hall: shoe rack + mirror by the guest-room door at the stair foot, gallery frames rising with the stair, garden at the stair foot
     place(-22.15, zS, FACE.n, () => shoeCabinet(2.3));
     // at eye level from the top of the first flight and the landing, all west of the guest room's high window (x -32.1 to -28.1, 6'-8')
-    [[-33.45, 0, 8.95], [-35.4, 8, 9.35], [-37.3, 1, 9.3]].forEach(([x, cell, y]) => place(x, zS, FACE.n, () => dcArt(1.5, cell, y, { lvl: 'S' })));
     dcWellGarden();
   });
+  // the gallery frames over the first landing (hidden when the family gallery takes the wall, p6c)
+  FEAT.stairArt = new THREE.Group(); FEAT.stairArt.name = 'stair art'; G.gf.add(FEAT.stairArt);
+  dcBatch(FEAT.stairArt, () => { FY = H.gf; [[-33.45, 0, 8.95], [-35.4, 8, 9.35], [-37.3, 1, 9.3]].forEach(([x, cell, y]) => place(x, zS, FACE.n, () => dcArt(1.5, cell, y, { lvl: 'S' }))); });
   // ground-floor toilet fittings that differ between its two layouts (Ground › Toilet › Layout, p3 cuBathShow)
   G.gfBath = { one: new THREE.Group(), two: new THREE.Group() };
   for (const [k, g] of Object.entries(G.gfBath)) { g.name = 'toilet fittings ' + k; g.visible = k === CU_BATH.v; G.gf.add(g); }
@@ -5415,20 +5425,15 @@ function buildFixedInteriors() {
 }
 
 /* ---------------- ground floor options ---------------- */
-// The furniture layouts (A/B/C) mix freely with the aangan plans (Ground floor › Aangan, see GFZ below): each layout keeps
-// a 'front' lounge for the small aangan and the open plan, and a 'nook' one for the big aangan, where guests sit by the stair.
+// The front of the ground floor is the same in every layout (GFZ, below): an entry court inside the gate, the scooters
+// along the shop wall with their aisle, and a light green screen under the north-south beam. The layouts (A/B/C)
+// furnish the guest baithak behind the screen, round the nook by the stair, all facing the Buddha wall (p6c).
 const GFDESC = {
-  A: { name: 'Baithak', tag: 'sofa set + armchairs', list: ['A 3-seat sofa and two armchairs round a coffee table, with a low console against the aangan side.', '4-seat dining nook by the stair; cupboard under the landing.', 'With the big aangan, the sofa and an armchair move into the nook by the stair.', 'A door from the hall into shop 1, beside the galley kitchenette.'] },
-  B: { name: 'Guest hall', tag: 'dining + sitting nook', list: ['6-seat dining under pendants, with a lit glass showcase against the aangan side.', 'Sitting nook by the stair: sofa, coffee table and an armchair; books under the landing.', 'With the big aangan, a 4-seat dining takes the nook and two armchairs sit under the stair.'] },
-  C: { name: 'Jhoola baithak', tag: 'swing + floor seating', list: ['A teak jhoola hangs from the north-south beam beside a low gaddi with bolsters against the aangan side.', 'Floor cushions, a dhurrie, a brass urli and big planters.', 'Day-bed corner by the stair for an extra guest, with a library shelf; book nook under the landing.', 'With the big aangan, the day-bed corner is the sitting room.'] },
+  A: { name: 'Baithak', tag: 'two sofas', list: ['A 3-seat sofa backed by the green screen and a 2–3 seat sofa on the nook\'s west wall face each other over a coffee table; a cushioned bench under the top flight makes eight seats.', 'The Buddha sits in a niche under the second landing at the end of the room; the court and the scooters stay on the other side of the screen.', 'A door from the hall into shop 1, beside the galley kitchenette.'] },
+  B: { name: 'Diwan baithak', tag: 'diwan + cane chairs', list: ['A diwan with bolsters against the green screen (a guest can sleep on it), two cane armchairs on the west wall, a round chowki and floor cushions on a dhurrie.'] },
+  C: { name: 'Jhoola baithak', tag: 'swing + gaddi', list: ['A teak jhoola hangs from the slab in front of the green screen, facing a low gaddi with bolsters on the west wall.', 'Floor cushions round a low table under the top flight.'] },
 };
-let LOUVRES = [];
-function louvreScreen(group, p0, p1, y0, h) {    // pivoting oak fins with a lens profile; animated by the frame loop
-  const fins = [], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), n = Math.round(L / 0.55), base = -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
-  const geo = new THREE.CylinderGeometry(0.31, 0.31, h, 14); geo.scale(1, 1, 0.2);
-  for (let i = 0; i <= n; i++) { const f = new THREE.Mesh(geo, FIN.woodMain); f.position.set(p0[0] + (p1[0] - p0[0]) * i / n, y0 + h / 2, p0[1] + (p1[1] - p0[1]) * i / n); f.rotation.y = base; f.userData.base = base; f.castShadow = f.receiveShadow = true; group.add(f); fins.push(f); }
-  return fins;
-}
+let LOUVRES = [];                                  // pivoting screen fins (none in the current plan; the tour and the pointer read it)
 function kitchenette(o) {                         // counter + shelves on the far (south) wall, opposite the door; nothing on the shop wall
   place(-19.35, zS, FACE.n, () => {
     fridge(o.fridge);
@@ -5495,351 +5500,196 @@ function gaddi(w) {
   for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.38, 0.38, 2.4, 14), FIN.cushionB, s * (w / 2 - 0.45), 1.21, 1.5, HP, 0, 0);
   dcIn('S', () => [FIN.cushionA, DCM.linen, FIN.cushionA].forEach((pm, i) => at(-w / 2 + 1.5 + i * (w - 3.0) / 2, 0.86, 0.95, (i - 1) * 0.2, () => dcRb(1.3, 1.3, 0.34, 0.16, 0, 0, 0, pm, 0, -0.3))));
 }
-// The ground floor keeps no car. The front behind the gate is planned by GFZ (below): an aangan for the scooters and the
-// utilities, then the guest seating. Each layout plans the nook between the toilet and the stair, the hall by the guest
-// room and the kitchenette, and its lounge twice: 'front' (the small aangan and the open plan: the lounge between the
-// aangan's wall or screen and the east-west beam) and 'nook' (the big aangan: guests sit in the nook by the stair).
+// entry court: a shoe bench with a slatted (ventilated) shoe store and a cushion to sit on, a hook rail for bags and
+// keys above it and a shelf for the helmets; back at z = 0, facing +z
+function dcShoeBench(w) {
+  const d = 1.25, h = 1.45, m = FIN.woodMain;
+  bx(w - 0.1, 0.25, d - 0.15, 0, 0, d / 2, DCM.plinth);
+  bx(w, h - 0.25, d, 0, 0.25, d / 2, m);
+  const n = Math.max(2, Math.round(w / 1.1)), sw = w / n;
+  for (let i = 0; i < n; i++) { const cx = -w / 2 + (i + 0.5) * sw; bx(sw - 0.04, h - 0.4, 0.03, cx, 0.32, d + 0.01, DCM.inner); for (let s = 0; s < 7; s++) bx(sw - 0.08, 0.07, 0.04, cx, 0.36 + s * 0.14, d + 0.03, m); bx(0.3, 0.03, 0.04, cx, h - 0.15, d + 0.05, FIN.metal); }
+  dcRb(w - 0.06, 0.22, d - 0.06, 0.08, 0, h, d / 2, FIN.cushionA, 0, 0, 2);
+  bx(w, 0.35, 0.06, 0, 4.3, 0.03, m);
+  for (let i = 0; i < 5; i++) { const x = -w / 2 + 0.35 + i * (w - 0.7) / 4; rod([x, 4.47, 0.06], [x, 4.42, 0.28], 0.022, F.mblack, 5); sph(0.035, x, 4.44, 0.3, F.mblack, 1, 1, 1, 6); }
+  bx(w, 0.06, 0.95, 0, 5.55, 0.47, m);
+  for (const [x, c] of [[-w / 2 + 0.6, DCM.helmetW], [-w / 2 + 1.55, DCM.helmet]]) { sph(0.42, x, 5.61 + 0.3, 0.5, c, 1, 0.82, 1.08, 12); bx(0.62, 0.16, 0.3, x, 5.68, 0.83, F.mblack); }
+}
+// a cushioned bench under the top flight (7' to 10' of headroom over it), backed by the stair-well garden's planter;
+// back at z = 0, facing +z
+function dcStairBench(w) {
+  const d = 1.55, m = FIN.woodMain;
+  bx(w, 1.15, d, 0, 0, d / 2, m); bx(w - 0.2, 0.1, d - 0.2, 0, 0, d / 2 + 0.05, DCM.plinth);
+  dcRb(w - 0.08, 0.28, d - 0.1, 0.1, 0, 1.15, d / 2, FIN.sofa, 0, 0, 2);
+  bx(w, 1.2, 0.18, 0, 1.15, 0.09, m);
+  const n = Math.max(2, Math.round(w / 1.6));
+  for (let i = 0; i < n; i++) at(-w / 2 + (i + 0.5) * w / n, 1.45, 0.36, 0, () => dcRb(w / n - 0.12, 1.0, 0.36, 0.14, 0, 0, 0, i % 2 ? FIN.cushionB : FIN.cushionA, 0, -0.15, 2));
+}
 function buildGFOptions() {
-  const ly = H.gf + 4.5, zL = gfLz, xB = xStE1 + GF_BEAM / 2;         // label height; the nook's centre line; the north-south beam's centre line
-  const zW = GFZ_ZP + 0.3;                                             // backs of furniture standing against the aangan's wall or screen
-  const part = (k, v) => { const g = new THREE.Group(); g.name = 'layout ' + k + ' ' + v; G.gfo[k].add(g); G.gfo[k].userData[v] = g; return g; };
-  const zl = (o, z) => { o.userData.zone = z; return o; };             // a label for one plan of the lounge (gfzLabels)
+  const ly = H.gf + 4.5, zC = -11.4, xBack = GFZ_XS0 - 0.14, zW = -12.8;   // label height; the baithak's centre line; backs to the screen; the west seat's centre
   for (const k of ['A', 'B', 'C']) { G.gfo[k] = new THREE.Group(); G.gfo[k].userData.veh = new THREE.Group(); G.gfo[k].add(G.gfo[k].userData.veh); scene.add(G.gfo[k]); }
   gfzBuild();
-  const foyerPlant = (k, m) => dcIn('B|plant', () => place(-28.4, -24.85, 0, () => plant(k, 1.0, m)));   // the toilet lobby's corner by the north wall, clear of the WC door
-  /* A · Baithak */
-  // what every plan of a layout keeps (kitchenette, guest room, the piece under the landing) is built into both of its
-  // lounge plans, so the plan on show draws as one batch
-  const baseA = () => {
+  /* A · Baithak: a sofa backed by the screen, an armchair on the toilet wall, a cushioned bench under the top flight */
+  dcBatch(G.gfo.A, () => {
+    FY = H.gf;
     kitchenette({ cab: FIN.lacquer, wall: FIN.woodMain, splash: woodM(t.splash, 0xffffff, 0.2) });
-    place(xWi, -8.07, FACE.e, () => wardrobe(3.2, 5.6, 2.0, { n: 2, m: FIN.woodMain }));   // under the north-west landing
-    foyerPlant(2, DCM.terracotta);
     guestBedroom('A');
-  };
-  dcBatch(part('A', 'front'), () => {
-    FY = H.gf; baseA();
-    // a sofa set round a coffee table, a low console against the aangan's side (no TV in the guest seating)
-    place(-22.6, zW, FACE.s, () => tvUnit(5.0, { floor: true, noTv: true, m: FIN.woodMain, seed: 102 }));
-    place(-22.6, -11.05, FACE.n, () => sofa(7.0, { pillows: [FIN.cushionA, DCM.linen, FIN.cushionB, FIN.cushionA] }));
-    place(-22.6, -15.0, 0, () => dcRug(9.0, 6.5, 'medallion'));
-    place(-22.6, -15.3, 0, () => coffeeTable(2.6, 1.6, { seed: 101 }));
-    place(-27.5, -15.3, FACE.e, () => armchair()); place(-17.9, -15.3, FACE.w, () => armchair());
-    dcIn('B|plant', () => { place(-13.9, -12.0, 0, () => plant(3, 0.8, DCM.matteB)); place(-25.9, -17.6, 0, () => plant(1, 0.75, DCM.matteW)); });
-    // nook by the stair: 4-seat dining with art on the toilet wall
-    place(-35.0, zL, 0, () => diningTable(3.6, 2.6, 4, { chair: F.mblack, seed: 103 }));
-    place(-35.0, tS2, 0, () => dcArt(3.0, 2, 4.4));
+    place(xBack, zC, FACE.w, () => sofa(6.2, { pillows: [FIN.cushionA, DCM.linen, FIN.cushionB, FIN.cushionA] }));
+    place(xWi, zW, FACE.e, () => sofa(5.0, { pillows: [FIN.cushionB, DCM.linen, FIN.cushionB] }));
+    place(-32.9, -11.4, 0, () => dcRug(7.0, 6.2, 'medallion'));
+    place(-32.9, -11.4, 0, () => coffeeTable(2.0, 3.0, { seed: 101 }));
+    place(-31.6, -6.38, FACE.n, () => dcStairBench(4.4));
   });
-  dcBatch(part('A', 'nook'), () => {
-    FY = H.gf; baseA();
-    // the big aangan leaves the nook: sofa on the party wall, an armchair, a side table with a lamp
-    place(xWi, zL, FACE.e, () => sofa(5.6, { pillows: [FIN.cushionA, DCM.linen, FIN.cushionB] }));
-    place(-34.0, zL, FACE.e, () => { dcRug(5.0, 4.2, 'medallion'); coffeeTable(2.4, 1.4, { seed: 104 }); });
-    place(-31.2, tS2, FACE.s, () => armchair());
-    dcSideTable(-28.6, zL - 0.4, { lamp: true });
-    place(-35.2, tS2, 0, () => dcArt(3.0, 2, 4.6));
-    dcIn('B|plant', () => place(-28.0, -10.6, 0, () => plant(3, 0.75, DCM.matteB)));
-  });
-  label('gf', 'Dining nook', '4 seats, by the stair', -35.0, ly, zL, 'lbl', 'gfA').userData.zone = 'front';
-  zl(label('gf', 'Guest lounge', 'sofa set · two armchairs', -22.6, ly, -15.0, 'lbl', 'gfA'), 'front');
-  zl(label('gf', 'Baithak in the nook', 'sofa + armchair, by the stair', -33.6, ly, zL, 'lbl', 'gfA'), 'nook');
-
-  /* B · Guest hall */
-  const baseB = () => {
+  label('gf', 'Baithak', 'two sofas · a bench under the stair', -29.8, ly, -12.4, 'lbl', 'gfA');
+  /* B · Diwan baithak: a diwan backed by the screen, a cane armchair, a round chowki, floor cushions */
+  dcBatch(G.gfo.B, () => {
+    FY = H.gf;
     kitchenette({ cab: FIN.lacquerAlt, wall: FIN.lacquer, splash: woodM(t.splashG, 0xffffff, 0.2) });
-    place(xWi, -8.07, FACE.e, () => bookshelf(3.2, 5.6, 1.2, { m: FIN.woodAccent, cols: 2, seed: 33 }));
-    foyerPlant(2, DCM.terracotta);
     guestBedroom('B');
-  };
-  dcBatch(part('B', 'front'), () => {
-    FY = H.gf; baseB();
-    // 6-seat dining under three pendants (clear of the fan), a lit glass showcase against the aangan side
-    place(-21.0, -13.2, 0, () => diningTable(6.0, 3.0, 6, { chair: F.mblack, seed: 113 }));
-    for (const x of [-23.0, -21.0, -19.0]) pendant(x, -13.2, H.ff - H.slab, PD, 0.7);
-    place(-25.0, zW, FACE.s, () => showcase(4.0, 7.6, 1.4, { rows: 4, seed: 12 }));
-    dcIn('B|plant', () => { place(-13.9, -11.6, 0, () => plant(1, 0.8, F.potW)); place(-19.6, -17.9, 0, () => plant(2, 0.85, DCM.terracotta)); });
-    // sitting nook by the stair: sofa, coffee table, an armchair, a floor lamp
-    place(xWi, zL, FACE.e, () => sofa(5.6, { pillows: [FIN.cushionB, DCM.linen, FIN.cushionA] }));
-    place(-33.8, zL, FACE.e, () => { dcRug(5.0, 4.0, 'medallion'); coffeeTable(2.4, 1.4, { seed: 111 }); });
-    place(-29.9, zL, FACE.w, () => armchair()); place(-29.6, zL + 1.9, 0, floorLamp);
-    for (const [z, cell] of [[zL - 1.25, 0], [zL + 1.25, 1]]) place(xWi, z, FACE.e, () => dcArt(2.0, cell, 4.6));
+    place(xBack, zC, FACE.w, () => daybed(6.0));
+    place(xWi, -13.98, FACE.e, () => armchair(FIN.cushionA)); place(xWi, -11.18, FACE.e, () => armchair(FIN.cushionA));
+    place(-32.9, -11.3, 0, () => dcRug(7.0, 6.4, 'dhurrie'));
+    place(-32.9, -11.4, 0, () => coffeeTable(2.4, 2.4, { round: true, m: FIN.woodAccent, seed: 111 }));
+    place(-33.1, -7.4, 0, () => pouf(FIN.cushionB, 0.8)); place(-31.1, -7.3, 0, () => pouf(FIN.cushionA, 0.8));
   });
-  dcBatch(part('B', 'nook'), () => {
-    FY = H.gf; baseB();
-    // the big aangan: a 4-seat dining in the nook, a chai pair under the top flight (8'+ of headroom there)
-    place(-35.0, zL, 0, () => diningTable(3.6, 2.6, 4, { chair: F.mblack, seed: 114 }));
-    for (const x of [-35.9, -34.1]) pendant(x, zL, H.ff - H.slab, PD, 0.7);
-    place(-35.0, tS2, 0, () => dcArt(3.0, 1, 4.4));
-    place(-31.6, -8.1, FACE.e, () => armchair(FIN.cushionA)); place(-28.4, -8.1, FACE.w, () => armchair(FIN.cushionA));
-    dcSideTable(-30.0, -8.1, { lamp: false });
-  });
-  zl(label('gf', 'Dining hall', '6 seats + glass showcase', -21.0, ly + 1, -13.2, 'lbl', 'gfB'), 'front');
-  zl(label('gf', 'Sitting nook', 'sofa + armchair, by the stair', -33.8, ly, zL, 'lbl', 'gfB'), 'front');
-  zl(label('gf', 'Dining nook', '4 seats, by the stair', -35.0, ly, zL, 'lbl', 'gfB'), 'nook');
-  zl(label('gf', 'Chai corner', 'under the stair', -30.0, ly, -8.1, 'lbl', 'gfB'), 'nook');
-
-  /* C · Jhoola baithak */
-  const baseC = () => {
+  label('gf', 'Diwan baithak', 'diwan · cane chairs · chowki', -29.8, ly, -12.4, 'lbl', 'gfB');
+  /* C · Jhoola baithak: a teak swing from the slab facing the Buddha wall, a gaddi on the toilet wall */
+  dcBatch(G.gfo.C, () => {
+    FY = H.gf;
     kitchenette({ cab: FIN.woodMain, wall: FIN.lacquer, splash: woodM(t.splashG, 0xffffff, 0.2), fridge: mat(0x2f3f57, 0.35, 0.4) });
-    // day-bed corner in the nook: an extra guest's bed with a library shelf above, a reading chair; book nook under the landing
-    place(-35.6, tS2, FACE.s, () => { daybed(5.6); at(0, 4.6, 0, 0, () => bookshelf(5.6, 2.9, 0.9, { rows: 2, cols: 3, seed: 41 })); });
-    dcSideTable(-37.8, -11.0, { lamp: true });
-    place(-34.8, -11.4, 0, () => dcRug(5.0, 3.2, 'kilim'));
-    place(xWi, -8.07, FACE.e, () => bookshelf(3.2, 5.6, 1.2, { cols: 2, seed: 51 }));
-    place(-35.6, -8.1, 0, () => pouf(FIN.cushionB, 0.8));
-    foyerPlant(3, DCM.terracotta);
     guestBedroom('C');
-  };
-  dcBatch(part('C', 'front'), () => {
-    FY = H.gf; baseC();
-    // a teak jhoola on the north-south beam beside a low gaddi against the aangan side; floor cushions, dhurrie, urli
-    place(xB, -15.6, FACE.e, () => dcJhoola(4.6, 10.0));
-    place(-21.2, zW, FACE.s, () => gaddi(6.0));
-    place(-21.2, -13.4, 0, () => { dcRug(8.0, 5.5, 'dhurrie'); coffeeTable(2.4, 2.4, { round: true, m: FIN.woodAccent, seed: 121 }); });
-    place(-23.8, -11.9, 0, () => pouf(FIN.cushionA, 0.75)); place(-18.6, -11.9, 0, () => pouf(FIN.cushionB, 0.75));
-    cyl(0.5, 0.6, 0.9, -25.0, H.gf, -11.9, A.concrete, 14); dcUrli(0.75, -25.0, H.gf + 0.9, -11.9, true);
-    place(-30.0, -11.2, FACE.w, () => armchair());
-    dcIn('B|plant', () => { place(-13.9, -12.0, 0, () => plant(2, 0.95, DCM.terracotta)); place(-17.9, -17.9, 0, () => plant(1, 0.8, DCM.matteW)); });
+    place(-29.7, zC, FACE.w, () => dcJhoola(4.6, H.ff - H.slab - H.gf));
+    place(xWi, zW, FACE.e, () => gaddi(5.0));
+    place(-33.3, -11.6, 0, () => dcRug(6.0, 5.6, 'dhurrie')); place(-33.6, -12.4, 0, () => coffeeTable(1.8, 1.8, { round: true, m: FIN.woodAccent, seed: 121 }));
+    place(-32.6, -7.5, 0, () => pouf(FIN.cushionA, 0.75)); place(-30.6, -7.5, 0, () => pouf(FIN.cushionB, 0.75));
   });
-  dcBatch(part('C', 'nook'), () => {
-    FY = H.gf; baseC();
-    // the big aangan: the day-bed corner is the sitting room; floor cushions and a low table by the stair
-    place(-31.2, tS2, FACE.s, () => armchair());
-    place(-30.6, -8.6, 0, () => { dcRug(4.4, 3.0, 'dhurrie'); coffeeTable(1.8, 1.8, { round: true, m: FIN.woodAccent, seed: 122 }); });
-    place(-32.0, -8.6, 0, () => pouf(FIN.cushionA, 0.75)); place(-29.2, -8.6, 0, () => pouf(FIN.cushionB, 0.75));
-  });
-  zl(label('gf', 'Jhoola baithak', 'swing on the beam · gaddi seating', -21.2, ly, -14.6, 'lbl', 'gfC'), 'front');
-  label('gf', 'Day-bed corner', 'library shelf above', -34.6, ly, -12.0, 'lbl', 'gfC');
-  label('gf', 'Book nook', 'under the landing', -36.2, ly, -8.0, 'lbl', 'gfC');
+  label('gf', 'Jhoola baithak', 'swing · gaddi · floor cushions', -29.8, ly + 1.0, -12.4, 'lbl', 'gfC');
   gfzShow();
 }
 
-/* ---------------- the aangan: three plans for the front of the ground floor ----------------
-   The gate opens into an aangan, the working part of the ground floor: a few scooters, the DB and the meter, the pump,
-   a wash tap over a floor trap, a shoe rack and a utility cupboard, kept apart from the guest seating. Three plans
-   (Ground floor › Aangan › Plan), mixed freely with the furniture layouts, the divider, the scooters and the floor:
-   small  14' x 7'-6" just inside the gate, for 3 scooters; a wall with the 3'-6" main door by the shop wall (walking in
-          from the gate's east end, where it opens first), and a solid wall under the north-south beam so the toilet
-          doors open on the house side; the lounge behind it
-   big    the whole old parking, 14' x 15', for 4 scooters parked nose to the wall under the north-south beam; walls under
-          both beams, the main door into the hall in line with the kitchenette's door; guests sit in the nook by the stair
-   open   one space as before: the scooters stand behind a screen inside the gate, no door
-   Divider: low wall + glass, jaali, pivot louvres or wall + window (in the open plan a frosted screen, a jaali screen,
-   the louvres or a low planter wall). Every plan x divider is built once at load (walls, door, glass, caps and walk
-   collision) and switched by visibility like the kitchenette walls (p3 CU_KIT); things every divider of a plan
-   shares (floor, cupboard, scooters, labels) sit in the plan's own group. */
-const GFZ = { v: 'open', div: 'none', n: 'three', parts: {}, zone: {}, el: {}, collOn: [], scoot: {}, lbl: {} };
-const GFZ_ZP = -18.6;                                         // small aangan: the lounge (south) face of its wall; the aangan face is T4 north
-const GFZ_XN0 = xStE1, GFZ_XN1 = xStE1 + T4;                  // the wall under the north-south beam (small and big plans)
-const GFZ_COLE = xStE1 + GF_BEAM / 2 + GF_COL / 2, GFZ_COLN = zStN1 - GF_COL;   // the column's east and north faces
-const GFZ_DOOR = { small: [-17.75, -14.25], big: [kDb, kDa] };
-const GFZ_SCREEN = [-26.3, -17.9, -19.35, -19.1];             // open plan: the screen (x0, x1, z0, z1); the walk in stays open by the shop wall
-const GFZ_SLOTS = {                                           // scooter spots [x, z, facing]: nose to the gate, or nose to the beam wall
-  small: [[-24.5, -22.7, FACE.n], [-21.7, -22.7, FACE.n], [-18.9, -22.7, FACE.n]],
-  open: [[-24.5, -22.75, FACE.n], [-21.7, -22.75, FACE.n], [-18.9, -22.75, FACE.n]],
-  big: [[-23.6, -24.1, FACE.w], [-23.6, -21.3, FACE.w], [-23.6, -18.5, FACE.w], [-23.6, -15.7, FACE.w]],
-};
+/* ---------------- the front of the ground floor ----------------
+   In through the gate is an entry court where the dust stays: a coir mat, a shoe bench with hooks and a helmet shelf
+   on the north wall (clear of the WC door), and the DB, the pump and a wash tap over a floor trap by the shop wall.
+   The scooters park nose-in along the shop wall, about 2'-9" apiece, with a 6'-8" aisle behind them that is also the
+   way on to the stair, the kitchenette and the guest room. A light green screen stands under the north-south beam,
+   from the column to about 7' inside the gate, so the gate opens onto the court and the aisle, never onto the seats;
+   the guest baithak is behind it, round the nook by the stair (layouts A/B/C). A brass strip in the floor marks where
+   the court's Kota ends and the baithak begins. Ground floor › Aangan: the screen (five planted designs or none), the
+   number of scooters and the court's floor. Every screen is built once at load and switched by visibility, with its
+   walk collision. */
+const GFZ = { div: 'trellis', n: 'three', parts: {}, collOn: [], scoot: { quads: [], g: {} }, lbl: {}, zone: null };
+const GFZ_XS0 = xStE1, GFZ_XS1 = xStE1 + GF_BEAM;            // the screen's planter, under the north-south beam (x)
+const GFZ_ZS0 = -19.0;                                       // it starts 6'-9" to 7'-3" inside the gate...
+const GFZ_COLN = zStN1 - GF_COL;                             // ...and ends at the column's north face
+const GFZ_SLOTS = [[-16.4, -20.0, FACE.e], [-16.4, -17.25, FACE.e], [-16.4, -14.5, FACE.e], [-16.4, -11.75, FACE.e]];   // [x, z, facing]: nose to the shop wall
 const GFZ_NUM = { none: 0, two: 2, three: 3, four: 4 };
-const GFZ_PLANS = { small: 'Small aangan', big: 'Big aangan', open: 'Open' };
-const GFZ_DIVS = { glass: 'low wall + glass', jaali: 'jaali', louvre: 'pivot louvres', wall: 'wall + window', none: 'no divider' };
-const GFZ_SCREENS = { glass: 'frosted glass screen', jaali: 'jaali screen', louvre: 'pivot louvres', wall: 'low planter wall', none: 'no screen' };
-// walls (and so a main door) only with the small or big plan and a divider; the electrical points follow (gfzLayOn)
-const gfzWalled = () => GFZ.v !== 'open' && GFZ.div !== 'none';
-const gfzLayOn = k => (k === 'small' || k === 'big' ? GFZ.v === k && gfzWalled() : k === 'open' ? !gfzWalled() : k === 'openfront' ? !gfzWalled() && GFZ.v !== 'big' : k === 'bigopen' ? GFZ.v === 'big' && !gfzWalled() : false);
+const GFZ_DIVS = { trellis: 'planter + trellis, money plant', palms: 'planter + areca palms', slats: 'oak slats over a planter', hanging: 'hanging garden from the beam', vgarden: 'vertical garden, both faces', none: 'no screen' };
 const FL_AANGAN = std({ map: t.kota, roughness: 0.6 });
-const GFZ_PICK = { div: [], scoot: [] };                         // what a tap in Design picks: the dividers, the scooters
-const gfzMatch = z => z === GFZ.v || (z === 'front' && GFZ.v !== 'big') || (z === 'nook' && GFZ.v === 'big');
-function gfzBuild() {
-  const y0 = H.gf, yC = H.ff - H.slab, bm = H.gf + 10.0, WI = A.wallGF, gl = A.glass, mk = F.mblack;
-  let fins = [];
-  for (const pl of ['small', 'big', 'open']) {
-    const zg = new THREE.Group(); zg.name = 'aangan ' + pl; G.gf.add(zg); GFZ.zone[pl] = zg;
-    for (const dv of ['glass', 'jaali', 'louvre', 'wall', 'none']) {
-      const g = new THREE.Group(); g.name = 'aangan ' + pl + ' ' + dv; G.gf.add(g); GFZ_PICK.div.push(g);
-      const caps = [], c0 = COLL.length, d0 = DOORS.length;
-      const Wc = (x0, x1, z0, z1, ya, yb, m = WI) => { W(x0, x1, z0, z1, ya, yb, m); caps.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1)]); };
-      const block = (x0, x1, z0, z1, ya, yb) => { coll([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], ya, yb); caps.push([x0, x1, z0, z1]); };
-      // one run of the divider between x0 and x1 (z0..z1 thick), up to top; the door's run gets the lintel
-      // win: [x0, x1] of the window in the 'wall' divider: 5'-0" sill, head with the door's (8'-0"), clear of the console,
-      // the showcase and the gaddi below it and of the cupboard on the aangan side
-      const run = (x0, x1, z0, z1, top, win) => {
-        const zc = (z0 + z1) / 2, n = Math.max(1, Math.round((x1 - x0) / 3.0));
-        if (dv === 'wall') {
-          if (win) {
-            const [wa, wb] = win;
-            Wc(x0, wa, z0, z1, y0, top); Wc(wb, x1, z0, z1, y0, top);
-            sillW(wa, wb, z0, z1, y0, y0 + 5.0, WI); lintel(wa, wb, z0, z1, y0 + DH, top, WI); caps.push([wa, wb, z0, z1]);
-            windowAt((wa + wb) / 2, zc, 0, wb - wa, y0 + 5.0, y0 + DH, z1 - z0, { panes: 3 });
-          } else Wc(x0, x1, z0, z1, y0, top);
-          return;
-        }
-        if (dv === 'glass') {
-          Wc(x0, x1, z0, z1, y0, y0 + 3.0);
-          bxr(x0, x1, y0 + 3.0, top, zc - 0.02, zc + 0.02, gl); block(x0, x1, z0, z1, y0 + 3.0, top);
-          for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; bxr(Math.max(x0, x - 0.05), Math.min(x1, x + 0.05), y0 + 3.0, top, zc - 0.07, zc + 0.07, mk); }
-          bxr(x0, x1, y0 + 3.0, y0 + 3.12, zc - 0.08, zc + 0.08, mk); bxr(x0, x1, top - 0.12, top, zc - 0.08, zc + 0.08, mk);
-          return;
-        }
-        if (dv === 'jaali') {
-          Wc(x0, x1, z0, z1, y0, y0 + 0.3);
-          bxr(x0, x1, y0 + 0.3, top, zc - 0.02, zc + 0.02, EX.jaali); block(x0, x1, z0, z1, y0 + 0.3, top);
-          for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; bxr(Math.max(x0, x - 0.06), Math.min(x1, x + 0.06), y0 + 0.3, top, zc - 0.07, zc + 0.07, mk); }
-          bxr(x0, x1, top - 0.14, top, zc - 0.08, zc + 0.08, mk);
-          return;
-        }
-        // pivot louvres up to a timber head at 8'-4", plastered wall above it
-        const lt = Math.min(top, y0 + 8.6);
-        bxr(x0, x1, y0 + 8.25, lt, z0 - 0.06, z1 + 0.06, FIN.woodMain); bxr(x0, x1, y0, y0 + 0.05, zc - 0.12, zc + 0.12, mk);
-        if (top > lt + 0.05) Wc(x0, x1, z0, z1, lt, top);
-        block(x0, x1, z0, z1, y0, lt);
-        const m = Math.max(1, Math.round((x1 - x0 - 0.5) / 0.55));
-        for (let i = 0; i <= m; i++) { const x = x0 + 0.25 + (x1 - x0 - 0.5) * i / m; cyl(0.05, 0.05, 0.08, x, y0 + 8.17, zc, F.brass, 8); cyl(0.06, 0.06, 0.05, x, y0 + 0.03, zc, F.brass, 8); }
-        fins = fins.concat(louvreScreen(g, [x0 + 0.25, zc], [x1 - 0.25, zc], y0 + 0.05, 8.2));
-      };
-      withBatch(g, () => {
-        FY = y0;
-        if (dv === 'none') return;                                            // no divider: the aangan stays open to the house
-        if (pl === 'small') {
-          const z0 = GFZ_ZP - T4, z1 = GFZ_ZP, [da, db] = GFZ_DOOR.small;
-          Wc(GFZ_XN0, GFZ_XN1, zNi(GFZ_XN1), z0, y0, bm);                       // under the north-south beam, gate pier to the cross wall
-          run(GFZ_XN0, da, z0, z1, yC, [-22.6, -18.6]); run(db, xShB1, z0, z1, yC, null);
-          if (dv === 'glass') { bxr(da, db, y0 + DH, yC, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, gl); bxr(da, db, y0 + DH, y0 + DH + 0.12, z0, z1, mk); block(da, db, z0, z1, y0 + DH, yC); }
-          else { lintel(da, db, z0, z1, y0 + DH, yC, WI); caps.push([da, db, z0, z1]); }
-          doorway('x', (z0 + z1) / 2, da, db, T4, y0, dv === 'jaali' ? { side: 1, open: 85, m: EX.jaali, fm: mk, pattern: false } : { side: 1, open: 85 });
-          place(GFZ_XN1, -20.3, FACE.e, () => dcUtilityCupboard(2.0));          // on the beam wall, behind the first scooter
-        } else if (pl === 'big') {
-          const z0 = zShP1, z1 = zShP1 + T4, [da, db] = GFZ_DOOR.big;
-          Wc(GFZ_XN0, GFZ_XN1, zNi(GFZ_XN1), GFZ_COLN, y0, bm);                 // under the north-south beam, gate pier to the column
-          run(GFZ_COLE, da, z0, z1, bm, [-25.4, -22.4]); run(db, xShB1, z0, z1, bm, null);
-          if (dv === 'glass') { bxr(da, db, y0 + DH, bm, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, gl); bxr(da, db, y0 + DH, y0 + DH + 0.12, z0, z1, mk); block(da, db, z0, z1, y0 + DH, bm); }
-          else { lintel(da, db, z0, z1, y0 + DH, bm, WI); caps.push([da, db, z0, z1]); }
-          doorway('x', (z0 + z1) / 2, da, db, T4, y0, dv === 'jaali' ? { side: 1, open: 85, m: EX.jaali, fm: mk, pattern: false } : { side: 1, open: 85 });
-          place(-20.9, zShP1, FACE.n, () => dcUtilityCupboard(2.4));             // on the cross wall, beside the door
-        } else {
-          const [x0, x1, z0, z1] = GFZ_SCREEN, zc = (z0 + z1) / 2;
-          if (dv === 'glass') {
-            bxr(x0, x1, y0, y0 + 0.25, z0, z1, A.charcoal); bxr(x0 + 0.1, x1 - 0.1, y0 + 0.25, y0 + 7.4, zc - 0.02, zc + 0.02, CU_FROST);
-            for (const x of [x0, (x0 + x1) / 2, x1]) bxr(x - 0.06 + (x === x0 ? 0.06 : x === x1 ? -0.06 : 0), x + 0.06 + (x === x0 ? 0.06 : x === x1 ? -0.06 : 0), y0 + 0.25, y0 + 7.5, zc - 0.07, zc + 0.07, mk);
-            bxr(x0, x1, y0 + 7.4, y0 + 7.52, zc - 0.08, zc + 0.08, mk); block(x0, x1, z0, z1, y0, y0 + 7.5);
-          } else if (dv === 'jaali') {
-            bxr(x0, x1, y0, y0 + 0.25, z0, z1, A.charcoal); bxr(x0 + 0.1, x1 - 0.1, y0 + 0.25, y0 + 7.4, zc - 0.02, zc + 0.02, EX.jaali);
-            for (let i = 0; i <= 3; i++) { const x = x0 + 0.06 + (x1 - x0 - 0.12) * i / 3; bxr(x - 0.06, x + 0.06, y0 + 0.25, y0 + 7.5, zc - 0.07, zc + 0.07, mk); }
-            bxr(x0, x1, y0 + 7.4, y0 + 7.52, zc - 0.08, zc + 0.08, mk); block(x0, x1, z0, z1, y0, y0 + 7.5);
-          } else if (dv === 'louvre') {
-            bxr(x0 - 0.12, x0 + 0.12, y0, y0 + 8.6, zc - 0.12, zc + 0.12, FIN.woodMain); bxr(x1 - 0.12, x1 + 0.12, y0, y0 + 8.6, zc - 0.12, zc + 0.12, FIN.woodMain);
-            bxr(x0, x1, y0 + 8.25, y0 + 8.6, zc - 0.25, zc + 0.25, FIN.woodMain); bxr(x0, x1, y0, y0 + 0.05, zc - 0.12, zc + 0.12, mk);
-            const m = Math.round((x1 - x0 - 0.6) / 0.55);
-            for (let i = 0; i <= m; i++) { const x = x0 + 0.3 + (x1 - x0 - 0.6) * i / m; cyl(0.05, 0.05, 0.08, x, y0 + 8.17, zc, F.brass, 8); cyl(0.06, 0.06, 0.05, x, y0 + 0.03, zc, F.brass, 8); }
-            fins = fins.concat(louvreScreen(g, [x0 + 0.3, zc], [x1 - 0.3, zc], y0 + 0.05, 8.2)); block(x0, x1, z0, z1, y0, y0 + 8.6);
-          } else {
-            Wc(x0, x1, z0 - 0.35, z1 + 0.35, y0, y0 + 2.6, WI); bxr(x0 + 0.12, x1 - 0.12, y0 + 2.6, y0 + 2.62, z0 - 0.23, z1 + 0.23, F.soil);
-            bxr(x0 - 0.02, x1 + 0.02, y0 + 2.6, y0 + 2.7, z0 - 0.37, z0 - 0.23, A.cap); bxr(x0 - 0.02, x1 + 0.02, y0 + 2.6, y0 + 2.7, z1 + 0.23, z1 + 0.37, A.cap);
-            let i = 0; for (let x = x0 + 0.8; x < x1 - 0.4; x += 1.3, i++) at(x, y0 + 2.55, zc, 0, () => plant(i % 3 === 1 ? 1 : 0, 0.7, null));
-          }
-        }
-      });
-      const coll2 = COLL.splice(c0);
-      const cg = withBatch(new THREE.Group(), () => { for (const [a, b, z0, z1] of caps) bxr(a, b, 0, 0.04, z0, z1, A.cap); }, { cast: false, receive: false });
-      G.gfCaps.add(cg); g.visible = cg.visible = false;
-      GFZ.parts[pl + '|' + dv] = { g, cg, coll: coll2, doors: DOORS.slice(d0) };
+const DC_COIR = DCM.coir, DC_COIR_EDGE = DCM.coirEdge;
+const GFZ_PICK = { div: [], scoot: [] };                         // what a tap in Design picks: the screens, the scooters
+// one planted screen between x0..x1 (under the beam) and z0..z1 (from inside the gate to the column)
+function gfzScreen(dv, x0, x1, z0, z1) {
+  const y0 = H.gf, xc = (x0 + x1) / 2, L = z1 - z0, bm = H.gf + 10.0, r = rng(dv.length * 31 + 7);
+  const trough = h => { bxr(x0, x1, y0, y0 + h, z0, z1, A.charcoal); bxr(x0 + 0.1, x1 - 0.1, y0 + h, y0 + h + 0.02, z0 + 0.1, z1 - 0.1, F.soil); };
+  const leaf = (x, y, z, s, m) => add(new THREE.OctahedronGeometry(1, 0), m, x, y, z, r() * 0.8, r() * 6.28, r() * 0.5, 0.13 * s, 0.03 * s, 0.16 * s);
+  if (dv === 'trellis') {
+    trough(1.6);
+    const top = y0 + 7.8, n = Math.max(2, Math.round(L / 2.7));
+    for (let i = 0; i <= n; i++) { const z = z0 + 0.08 + (L - 0.16) * i / n; bxr(xc - 0.05, xc + 0.05, y0 + 1.6, top, z - 0.05, z + 0.05, F.mblack); }
+    bxr(xc - 0.06, xc + 0.06, top - 0.1, top, z0 + 0.03, z1 - 0.03, F.mblack);
+    for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.42) rod([xc, y0 + 1.62, z], [xc, top - 0.1, z], 0.012, A.steel, 4);
+    for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.42) { const hh = 3.0 + r() * 3.4; for (let y = y0 + 1.75; y < y0 + 1.6 + hh; y += 0.28 + r() * 0.12) leaf(xc + (r() - 0.5) * 0.28, y, z + (r() - 0.5) * 0.3, 1 + r() * 0.4, r() < 0.6 ? DCM.leafBig : DCM.leafLt); }
+    for (let z = z0 + 0.7; z < z1 - 0.5; z += 1.4) at(xc, y0 + 0.55, z, 0, () => plant(1, 0.7, null));
+  } else if (dv === 'palms') {
+    trough(1.8);
+    let i = 0; for (let z = z0 + 0.9; z < z1 - 0.6; z += 1.55, i++) at(xc, y0 + 0.7, z, r() * 6, () => plant(i % 2 ? 1 : 2, i % 2 ? 0.85 : 1.25, null));
+  } else if (dv === 'slats') {
+    dcPlanterScreen(xc, z1, z0);
+  } else if (dv === 'hanging') {
+    trough(1.3);
+    let i = 0; for (let z = z0 + 0.6; z < z1 - 0.4; z += 1.2, i++) at(xc, y0 + 0.3, z, 0, () => plant(1, 0.62, null));
+    // pothos in pots hung from the beam on three cords each, at staggered heights, trailing strands below
+    for (let z = z0 + 0.7, k = 0; z < z1 - 0.5; z += 1.15, k++) {
+      const yp = y0 + 6.7 + (k % 3) * 0.7, xp = xc + (k % 2 ? 0.16 : -0.16);
+      lathe([[0, 0], [0.26, 0], [0.36, 0.42], [0.38, 0.46], [0, 0.46]], xp, yp, z, k % 2 ? DCM.terracotta : F.potW, 12);
+      for (let a = 0; a < 3; a++) rod([xp + Math.cos(a * 2.09) * 0.33, yp + 0.44, z + Math.sin(a * 2.09) * 0.33], [xp, bm - 0.02, z], 0.008, F.mblack, 3);
+      for (let s = 0; s < 5; s++) { const ax = xp + Math.cos(s * 1.3) * 0.3, az = z + Math.sin(s * 1.3) * 0.3, len = 1.0 + r() * 1.5; for (let y = yp + 0.45; y > yp + 0.45 - len; y -= 0.22) leaf(ax + (r() - 0.5) * 0.1, y, az + (r() - 0.5) * 0.1, 0.9, r() < 0.5 ? F.leaf : DCM.leafLt); }
     }
-    // what every divider of this plan shares: the aangan's floor (with a floor trap by the tap), the shoe rack,
-    // the scooter spots (each its own group, so the count can show the first few) and the labels
-    const zA = pl === 'small' ? GFZ_ZP - T4 : pl === 'big' ? zShP1 : GFZ_SCREEN[2] - 0.3, xA = pl === 'open' ? xStE1 + 0.75 : GFZ_XN1;
-    withBatch(zg, () => {
-      FY = y0;
-      prism([[xA, zNi(xA)], [xShB1, zNi(xShB1)], [xShB1, zA], [xA, zA]], y0 + 0.031, y0 + 0.043, FL_AANGAN);
-      bxr(-14.65, -14.15, y0 + 0.043, y0 + 0.05, -23.05, -22.55, mk);                                   // floor trap by the tap
-      place(xShB1, -20.45, FACE.w, () => shoeCabinet(2.3));                                              // by the walk in, under the bell board
-    });
-    // scooters: one group per count (2, 3, 4), so the ones on show draw together; one walk footprint per spot
-    const S = GFZ_SLOTS[pl]; GFZ.scoot[pl] = { quads: [], g: {} };
-    S.forEach(([x, z, ry]) => {
-      const c = 0.36, cs = Math.cos(ry), sn = Math.sin(ry), hw = 0.6, hl = 2.98;
-      const P = [[-hw + c, -hl], [hw - c, -hl], [hw, -hl + c], [hw, hl - c], [hw - c, hl], [-hw + c, hl], [-hw, hl - c], [-hw, -hl + c]];
-      GFZ.scoot[pl].quads.push({ poly: P.map(([px, pz]) => [x + px * cs + pz * sn, z - px * sn + pz * cs]), y0, y1: y0 + 3.6 });
-    });
-    for (let n = 2; n <= S.length; n++) {
-      const sg = new THREE.Group(); sg.name = 'scooters ' + pl + ' x' + n; zg.add(sg); GFZ.scoot[pl].g[n] = sg; GFZ_PICK.scoot.push(sg);
-      withBatch(sg, () => { FY = y0; for (let i = 0; i < n; i++) { const [x, z, ry] = S[i]; place(x, z, ry, () => scooter(F.scoot)); } });
-    }
+  } else if (dv === 'vgarden') {
+    bxr(x0, x1, y0, y0 + 0.5, z0, z1, A.charcoal);
+    bxr(xc - 0.22, xc + 0.22, y0 + 0.5, y0 + 7.6, z0 + 0.05, z1 - 0.05, DCM.leafD);
+    bxr(xc - 0.3, xc + 0.3, y0 + 7.6, y0 + 7.75, z0, z1, F.mblack);
+    for (const sx of [-1, 1]) for (let z = z0 + 0.25; z < z1 - 0.15; z += 0.32) for (let y = y0 + 0.7; y < y0 + 7.5; y += 0.34) leaf(xc + sx * (0.26 + r() * 0.08), y + (r() - 0.5) * 0.15, z + (r() - 0.5) * 0.15, 1.1 + r() * 0.5, r() < 0.45 ? F.leaf : r() < 0.7 ? DCM.leafLt : F.leaf2);
   }
-  for (const k of ['small', 'big', 'open', 'openfront', 'bigopen']) { const g = new THREE.Group(); g.name = 'aangan points ' + k; G.gf.add(g); GFZ.el[k] = g; }   // electrical plates (lay 'zone:<k>', p7b)
-  LOUVRES = fins;
-  const ly = H.gf + 4.5;
-  GFZ.lbl.aangan = label('gf', 'Aangan', '', -20.6, ly + 1.4, -22.6);
-  GFZ.lbl.door = label('gf', 'Main door', '', -16.0, ly + 3.8, GFZ_ZP);
 }
-// tall utility cupboard for brooms, buckets, tools and the stuff an aangan collects; back at z = 0, facing +z
-function dcUtilityCupboard(w) {
-  const h = 6.8, d = 1.2;
-  bx(w, h, d, 0, 0, d / 2, FIN.lacquer); bx(w - 0.06, 0.02, 0.02, 0, h * 0.62, d + 0.005, F.mblack);
-  bx(0.02, h - 0.4, 0.02, 0, 0.2, d + 0.005, F.mblack);
-  for (const sx of [-1, 1]) bx(0.04, 0.5, 0.05, sx * 0.12, 3.3, d + 0.02, FIN.metal);
-  for (let i = 0; i < 6; i++) bx(0.12, 0.04, 0.02, -w / 2 + 0.25 + i * 0.16, h - 0.5, d + 0.005, F.mblack);   // vents
+function gfzBuild() {
+  const y0 = H.gf, x0 = GFZ_XS0 + 0.01, x1 = GFZ_XS1 - 0.01, z0 = GFZ_ZS0, z1 = GFZ_COLN - 0.02;
+  for (const dv of Object.keys(GFZ_DIVS)) {
+    const g = new THREE.Group(); g.name = 'aangan screen ' + dv; G.gf.add(g); GFZ_PICK.div.push(g);
+    const c0 = COLL.length;
+    if (dv !== 'none') { dcBatch(g, () => { FY = y0; gfzScreen(dv, x0, x1, z0, z1); }); coll([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y0, y0 + 7.8); }
+    g.visible = false;
+    GFZ.parts[dv] = { g, coll: COLL.splice(c0) };
+  }
+  // what every screen shares: the court's and the aisle's floor, the threshold strip, the floor trap, the mat, the bench
+  const zg = new THREE.Group(); zg.name = 'aangan'; G.gf.add(zg); GFZ.zone = zg;
+  dcBatch(zg, () => {
+    FY = y0;
+    prism([[tE2, zNi(tE2)], [xShB1, zNi(xShB1)], [xShB1, zShP1], [GFZ_XS1, zShP1], [GFZ_XS1, GFZ_ZS0], [tE2, GFZ_ZS0]], y0 + 0.031, y0 + 0.043, FL_AANGAN);
+    bxr(tE2, GFZ_XS0, y0 + 0.031, y0 + 0.05, GFZ_ZS0 - 0.04, GFZ_ZS0 + 0.04, F.brass);
+    bxr(-14.65, -14.15, y0 + 0.043, y0 + 0.05, -23.05, -22.55, F.mblack);
+    { const xm = -23.2; at(xm, y0 + 0.043, zNi(xm) + 1.55, ANG, () => { bx(4.2, 0.02, 2.3, 0, 0, 0, DC_COIR_EDGE); bx(3.9, 0.03, 2.0, 0, 0, 0, DC_COIR); }); }
+    { const xb = -28.7; at(xb, y0, zNi(xb), ANG, () => dcShoeBench(3.3)); }
+  });
+  // scooters: one group per count (2, 3, 4), so the ones on show draw together; one walk footprint per spot
+  GFZ_SLOTS.forEach(([x, z, ry]) => {
+    const c = 0.36, cs = Math.cos(ry), sn = Math.sin(ry), hw = 0.6, hl = 2.98;
+    const P = [[-hw + c, -hl], [hw - c, -hl], [hw, -hl + c], [hw, hl - c], [hw - c, hl], [-hw + c, hl], [-hw, hl - c], [-hw, -hl + c]];
+    GFZ.scoot.quads.push({ poly: P.map(([px, pz]) => [x + px * cs + pz * sn, z - px * sn + pz * cs]), y0, y1: y0 + 3.6 });
+  });
+  for (let n = 2; n <= GFZ_SLOTS.length; n++) {
+    const sg = new THREE.Group(); sg.name = 'scooters x' + n; zg.add(sg); GFZ.scoot.g[n] = sg; GFZ_PICK.scoot.push(sg);
+    withBatch(sg, () => { FY = y0; for (let i = 0; i < n; i++) { const [x, z, ry] = GFZ_SLOTS[i]; place(x, z, ry, () => scooter(F.scoot)); } });
+  }
+  const ly = H.gf + 4.5;
+  GFZ.lbl.court = label('gf', 'Entry court', 'shoe bench · DB, pump, wash tap', -23.0, ly + 1.4, -22.7);
+  GFZ.lbl.scoot = label('gf', 'Scooters', '', -16.4, ly + 0.4, -15.8); GFZ.lbl.scoot.userData.show = () => (GFZ_NUM[GFZ.n] || 0) > 0;
+  GFZ.lbl.screen = label('gf', 'Green screen', '', (x0 + x1) / 2, ly + 2.8, -17.4); GFZ.lbl.screen.userData.show = () => GFZ.div !== 'none';
 }
 function gfzShow() {
-  const v = GFZ_PLANS[GFZ.v] ? GFZ.v : 'small', d = GFZ_DIVS[GFZ.div] ? GFZ.div : 'glass', key = v + '|' + d, n = Math.min(GFZ_NUM[GFZ.n] ?? 3, GFZ_SLOTS[v].length);
-  for (const [k, e] of Object.entries(GFZ.parts)) e.g.visible = e.cg.visible = k === key;
-  for (const [k, g] of Object.entries(GFZ.zone)) g.visible = k === v;
-  for (const [k, g] of Object.entries(GFZ.el)) g.visible = gfzLayOn(k);
-  for (const L of ['A', 'B', 'C']) { const u = G.gfo[L] && G.gfo[L].userData; if (u && u.front) { u.front.visible = v !== 'big'; u.nook.visible = v === 'big'; } }
+  const d = GFZ_DIVS[GFZ.div] ? GFZ.div : 'trellis', n = Math.min(GFZ_NUM[GFZ.n] ?? 3, GFZ_SLOTS.length);
+  for (const [k, e] of Object.entries(GFZ.parts)) e.g.visible = k === d;
   for (const c of GFZ.collOn) { const i = COLL.indexOf(c); if (i >= 0) COLL.splice(i, 1); }
-  GFZ.collOn = (GFZ.parts[key] ? GFZ.parts[key].coll.slice() : []);
-  for (const [k, o] of Object.entries(GFZ.scoot)) { for (const [m, g] of Object.entries(o.g)) g.visible = k === v && +m === n; if (k === v) o.quads.forEach((c, i) => { if (i < n) GFZ.collOn.push(c); }); }
+  GFZ.collOn = GFZ.parts[d] ? GFZ.parts[d].coll.slice() : [];
+  for (const [m, g] of Object.entries(GFZ.scoot.g)) g.visible = +m === n;
+  GFZ.scoot.quads.forEach((c, i) => { if (i < n) GFZ.collOn.push(c); });
   for (const c of GFZ.collOn) COLL.push(c);
-  try { state.louvres = d === 'louvre'; } catch (e) { /* state not ready */ }
   gfzLabels();
-  try { doorsColl(); } catch (e) { /* doors not built yet */ }
-  try { if (typeof elSync === 'function' && EL.tags.length) elSync(); } catch (e) { /* electrical not built yet */ }
   try { if (typeof rqShadowDirty === 'function') rqShadowDirty(); } catch (e) { /* optional */ }
   try { if (typeof wake === 'function') wake(1500); } catch (e) { /* optional */ }
 }
-// the main door of the plan on show (the tour opens it as it passes through)
-function gfzDoors() { const e = GFZ.parts[GFZ.v + '|' + GFZ.div]; return e ? e.doors : []; }
-function gfzDoorOpen() { try { return gfzDoors().some(d => doorIsOpen(d)); } catch (e) { return false; } }
-function gfzDoor(open) { try { for (const e of Object.values(GFZ.parts)) for (const d of e.doors) doorSet(d, open); doorsColl(); if (typeof wake === 'function') wake(1500); } catch (e) { /* doors not built yet */ } }
-// labels that belong to one plan show only with it (applyView decides the rest, then runs the view hooks)
 function gfzLabels() {
-  const v = GFZ.v, n = Math.min(GFZ_NUM[GFZ.n] ?? 3, (GFZ_SLOTS[v] || []).length), L = GFZ.lbl;
-  try {
-    if (L.aangan) {
-      L.aangan.position.set(v === 'big' ? -18.4 : -20.6, H.gf + 5.9, v === 'big' ? -21.8 : -22.6);
-      const s = L.aangan.element.querySelector('small') || L.aangan.element.appendChild(document.createElement('small'));
-      s.textContent = (n ? n + (n === 1 ? ' scooter' : ' scooters') : 'no scooters') + ' · DB, pump, tap';
-    }
-    if (L.door) {
-      const none = GFZ.div === 'none';
-      L.door.userData.zone = none ? 'never' : '';
-      if (!none) L.door.visible = !!state.labels && state.view === 'gf';
-      L.door.position.set(v === 'open' ? -22.1 : v === 'big' ? (kDa + kDb) / 2 : -16.0, H.gf + 8.3, v === 'open' ? -19.2 : v === 'big' ? zShP1 : GFZ_ZP);
-      const e = L.door.element, s = e.querySelector('small') || e.appendChild(document.createElement('small'));
-      if (e.firstChild && e.firstChild.nodeType === 3) e.firstChild.textContent = v === 'open' ? 'Screen' : 'Main door';
-      s.textContent = (v === 'open' ? GFZ_SCREENS : GFZ_DIVS)[GFZ.div] || '';
-    }
-  } catch (e) { /* labels are cosmetic */ }
-  try { for (const o of LBL.gf) if (o.userData.zone && o.visible && !gfzMatch(o.userData.zone)) o.visible = false; } catch (e) { /* cosmetic */ }
+  const L = GFZ.lbl, n = Math.min(GFZ_NUM[GFZ.n] ?? 3, GFZ_SLOTS.length);
+  const sub = (o, s) => { try { const e = o.element, q = e.querySelector('small') || e.appendChild(document.createElement('small')); q.textContent = s; } catch (e) { /* cosmetic */ } };
+  if (L.scoot) sub(L.scoot, n + ' nose-in along the shop wall · charging points');
+  if (L.screen) sub(L.screen, GFZ_DIVS[GFZ.div] || '');
+  try { lblSync(); } catch (e) { /* labels not shown yet */ }
 }
-hook('view', () => gfzLabels());
 hook('boot', () => gfzShow());
-custOption({ id: 'gf.aangan', group: 'Walls', label: 'Plan', type: 'choice', def: 'open', order: 0, place: 'gf', sub: 'Aangan',
-  note: 'Inside the gate: the scooters, the DB, the pump and a tap. The divider decides whether walls (or a screen) keep it apart from the guests.',
-  choices: [{ v: 'open', label: 'Open', note: 'the aangan just inside the gate, open to the lounge behind it (or behind a screen)' },
-    { v: 'small', label: 'Small aangan', note: '14′ × 7′-6″ inside the gate for 3 scooters; with a divider, a wall with the main door and the lounge behind it' },
-    { v: 'big', label: 'Big aangan', note: 'the whole old parking, 14′ × 15′, for 4 scooters; guests sit in the nook by the stair; with a divider, walls under both beams' }],
-  apply: v => { GFZ.v = GFZ_PLANS[v] ? v : 'open'; gfzShow(); } });
-custOption({ id: 'gf.divider', group: 'Walls', label: 'Divider', type: 'choice', def: 'none', order: 1, place: 'gf', sub: 'Aangan', pick: GFZ_PICK.div,
-  note: 'Between the aangan and the house: walls with a main door in the small and big plans, a screen in the open plan, or nothing.',
-  choices: [{ v: 'none', label: 'None', note: 'no wall or screen: the aangan stays open to the house' },
-    { v: 'glass', label: 'Low wall + glass', note: 'a 3′ wall with toughened glass above (a frosted screen in the open plan)', cost: 2 },
-    { v: 'jaali', label: 'Jaali', note: 'laser-cut MS jaali: light and air come through', cost: 2 },
-    { v: 'louvre', label: 'Pivot louvres', note: 'oak fins that open: tap them', cost: 2 },
-    { v: 'wall', label: 'Wall + window', note: 'plain brick wall with a window (a low planter wall in the open plan)', cost: 1 }],
-  apply: v => { GFZ.div = GFZ_DIVS[v] ? v : 'none'; gfzShow(); } });
+custOption({ id: 'gf.divider', group: 'Walls', label: 'Green screen', type: 'choice', def: 'trellis', order: 1, place: 'gf', sub: 'Aangan', pick: GFZ_PICK.div,
+  note: 'Under the north-south beam, between the scooter aisle and the baithak. It starts about 7′ inside the gate, so the gate opens onto the entry court and the aisle, not onto the seats.',
+  choices: [{ v: 'trellis', label: 'Planter + trellis', note: 'a 1′-2″ planter, a slim black frame and cables; money plant climbs it', cost: 2 },
+    { v: 'palms', label: 'Planter + palms', note: 'areca palms and snake plants: airy, 6–7′ of green', cost: 1 },
+    { v: 'slats', label: 'Oak slats + planter', note: 'vertical slats over a planter, a climber woven through', cost: 2 },
+    { v: 'hanging', label: 'Hanging garden', note: 'pothos in pots hung from the beam over a low planter', cost: 1 },
+    { v: 'vgarden', label: 'Vertical garden', note: 'a green wall of pocket planters on both faces; give it a grow light', cost: 3 },
+    { v: 'none', label: 'None', note: 'no screen: the baithak opens onto the aisle' }],
+  apply: v => { GFZ.div = GFZ_DIVS[v] ? v : 'trellis'; gfzShow(); } });
 custOption({ id: 'gf.scooters', group: 'Decor', label: 'Scooters', type: 'choice', def: 'three', order: 2, place: 'gf', sub: 'Aangan', pick: GFZ_PICK.scoot,
-  choices: [{ v: 'none', label: 'None' }, { v: 'two', label: '2' }, { v: 'three', label: '3' }, { v: 'four', label: '4', note: 'room for 4 in the big aangan; the others take 3' }],
+  note: 'Nose-in along the shop wall, about 2′-9″ apiece, with a 6′-8″ aisle behind them.',
+  choices: [{ v: 'none', label: 'None' }, { v: 'two', label: '2' }, { v: 'three', label: '3' }, { v: 'four', label: '4' }],
   apply: v => { GFZ.n = GFZ_NUM[v] !== undefined ? v : 'three'; gfzShow(); } });
 custOption({ id: 'gf.aanganFloor', group: 'Floors', label: 'Floor', type: 'choice', def: 'kota', order: 3, place: 'gf', sub: 'Aangan', pick: [FL_AANGAN],
-  note: 'Washable, and falls to the floor trap by the tap.',
+  note: 'The entry court and the scooter aisle: washable, and falls to the floor trap by the tap.',
   choices: [{ v: 'kota', label: 'Kota stone', note: '2′×2′', cost: 1, bg: 'linear-gradient(135deg,#7f8c86,#6c7872)' },
     { v: 'parking', label: 'Parking tiles', note: 'heavy duty, studded', cost: 1, bg: 'radial-gradient(circle,#a9abaa 0 22%,transparent 25%) 0 0/9px 9px,#8e908f' },
     { v: 'gGrey', label: 'Grey granite', note: 'flamed, not slippery', cost: 2, bg: 'radial-gradient(circle,#2a2a2c 0 16%,transparent 19%) 0 0/7px 7px,#8e8e8c' },
@@ -6052,6 +5902,361 @@ function buildFFOptions() {
     dcFFCurtains('C');
   });
 }
+
+/* ---------------- moving water, the Buddha and the family wall ----------------
+   Three things the family asked for, each bought rather than built in, each with a place on its floor:
+   - a little body of moving water (Decor › Water feature, one choice per floor): a stacked-pot cascade, a bubbling urn
+     or a slate water wall in the pebble corner beside the Buddha, or a bubbling stone bowl in the stair-well garden;
+     a cascade or an urn on the balcony outside the living room; a lotus pond tub with a floating solar fountain, or a
+     cascade, in the terrace garden. Each runs on a small plug-in (or solar) pump that recirculates its own water: top
+     it up every few days. The streaming texture scrolls whenever the view is drawn (all the time in Walk).
+   - a place for the large Buddha statue they were given: a niche under the second landing at the end of the baithak
+     (the owner moved it towards the stair to free the nook's west wall for seats), on a plinth against the accent wall,
+     a spot under the landing, white pebbles round it and the water corner beside it, its face about at a seated
+     guest's eye level; or the terrace garden by the pond.
+   - a family wall for medals and photos: in the baithak on the toilet wall, or up the stair over the first landing. */
+const WTR = { t: 0, on: 0, flow: null, rip: null, sheet: null, pool: null };
+function wtrInit() {
+  if (WTR.sheet) return;
+  // falling water: soft light streaks on a clear ground, tiling top to bottom
+  const [c, x] = cv(64, 256), r = rng(907);
+  x.clearRect(0, 0, 64, 256);
+  for (let i = 0; i < 110; i++) {
+    const px = r() * 64, len = 28 + r() * 150, py = r() * 256, a = 0.14 + r() * 0.5, w = 1 + r() * 2.6;
+    const g = x.createLinearGradient(0, 0, 0, len); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(236,248,255,' + a.toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    for (const oy of [-256, 0, 256]) { x.save(); x.translate(0, py + oy); x.fillRect(px, 0, w, len); x.restore(); }
+  }
+  WTR.flow = TX(c, 1, true);
+  // still water: faint rings and glints on a dark green-blue ground, tiling both ways
+  const [c2, x2] = cv(128, 128), r2 = rng(911);
+  x2.fillStyle = '#35606a'; x2.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 28; i++) {
+    const px = r2() * 128, py = r2() * 128, rad = 4 + r2() * 26;
+    x2.strokeStyle = 'rgba(205,238,244,' + (0.05 + r2() * 0.15).toFixed(2) + ')'; x2.lineWidth = 1 + r2();
+    for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) { x2.beginPath(); x2.arc(px + ox, py + oy, rad, 0, 6.283); x2.stroke(); }
+  }
+  WTR.rip = TX(c2, 1, true); WTR.rip.repeat.set(1.5, 1.5);
+  WTR.sheet = std({ color: 0xe8f6fa, map: WTR.flow, transparent: true, opacity: 0.9, roughness: 0.06, metalness: 0.1, emissive: 0x7898a0, emissiveIntensity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  WTR.pool = std({ color: 0xa6cbd3, map: WTR.rip, roughness: 0.03, metalness: 0.35, transparent: true, opacity: 0.95 });
+}
+hook('frame', dt => {
+  if (!WTR.sheet || !WTR.on) return;
+  WTR.t += Math.min(Number(dt) || 0, 0.1);
+  WTR.flow.offset.y = (WTR.t * 1.1) % 1;
+  WTR.rip.offset.set(Math.sin(WTR.t * 0.37) * 0.05, (WTR.t * 0.025) % 1);
+});
+// a stream of water as a thin tube along pts (top first), v running up the stream so the streaks fall
+function wtrStreamGeo(pts, r, seg = 6) {
+  const n = pts.length, P = [], U = [], I = [], len = [0];
+  for (let i = 1; i < n; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+  const L = len[n - 1] || 1;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+    // a side vector: across the stream and level, then the one at right angles to both
+    let sx = -tz, sz = tx; const sl = Math.hypot(sx, sz); if (sl < 1e-4) { sx = 1; sz = 0; } else { sx /= sl; sz /= sl; }
+    const ux = ty * sz, uy = tz * sx - tx * sz, uz = -ty * sx;
+    for (let k = 0; k <= seg; k++) {
+      const q = k / seg * 6.2832, cq = Math.cos(q) * r, sq = Math.sin(q) * r;
+      P.push(pts[i][0] + sx * cq + ux * sq, pts[i][1] + uy * sq, pts[i][2] + sz * cq + uz * sq);
+      U.push(k / seg * 0.25, (1 - len[i] / L) * L * 0.8);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = i * (seg + 1) + k, b = a + seg + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  try { g.computeVertexNormals(); } catch (e) { /* lit flat */ }
+  return g;
+}
+// a pour from a lip point p0 out by dx (along x), dropping to y1: a short arc
+function wtrPour(p0, dx, y1, r) {
+  const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([p0[0] + dx * Math.sqrt(t), p0[1] + (y1 - p0[1]) * t * t, p0[2]]); }
+  add(wtrStreamGeo(pts, r, 6), WTR.sheet);
+}
+const WTR_M = { stone: DCM.wStone, slate: DCM.wSlate, steel: mat(0xc9ccce, 0.25, 0.9), glaze: DCM.wGlaze, terra: DCM.wTerra, frp: DCM.wFrp, pad: DCM.wPad, deck: DCM.wDeck, petal: DCM.wPetal, seed: DCM.wSeed, solar: DCM.wSolar, gravel: DCM.wGravel, pale: DCM.wPale, grey: DCM.wGrey, back: DCM.famBack };
+// the pebble basin most bought fountains stand in (the pump and the sump hide under the pebbles); centre-anchored
+function wtrBasin(rad, h) {
+  lathe([[0, 0], [rad * 0.92, 0], [rad, h * 0.25], [rad, h], [rad * 0.9, h], [rad * 0.88, h * 0.4], [0, h * 0.4]], 0, 0, 0, WTR_M.stone, 22);
+  cyl(rad * 0.88, rad * 0.88, 0.01, 0, h * 0.78, 0, WTR.pool, 22);
+  const r = rng(Math.round(rad * 97)); for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = rad * (0.35 + r() * 0.5); sph(0.06 + r() * 0.05, Math.cos(a) * d, h * 0.8, Math.sin(a) * d, r() < 0.6 ? DCM.pebble : DCM.pebbleG, 1, 0.55, 1, 5); }
+}
+// stacked pots: four glazed pots on a hidden copper pipe, each tipped to pour into the one below, the last into the basin
+function wtrPots(s = 1) {
+  wtrBasin(1.0 * s, 0.42 * s);
+  const prof = [[0, 0], [0.2, 0], [0.33, 0.1], [0.4, 0.28], [0.38, 0.45], [0.27, 0.58], [0.25, 0.6], [0.28, 0.64], [0.25, 0.655], [0.22, 0.6], [0, 0.57]];
+  // [base x, base y, tilt (+ tips the mouth towards -x), scale]: each mouth sits under the lip of the pot above
+  const P = [[-0.15, 2.0, -0.6, 0.62], [0.513, 1.56, 0.5, 0.74], [-0.2, 1.111, -0.45, 0.86], [0.57, 0.649, 0.4, 1.0]];
+  const W = (b, th, k, px, py) => [b[0] + (px * Math.cos(th) - py * Math.sin(th)) * k, b[1] + (px * Math.sin(th) + py * Math.cos(th)) * k];
+  P.forEach(([bx0, by0, th, k], i) => {
+    add(new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a * k * s, b * k * s)), 16), i % 2 ? WTR_M.glaze : WTR_M.terra, bx0 * s, by0 * s, 0, 0, 0, th);
+    const m = W([bx0 * s, by0 * s], th, k * s, 0, 0.6); cyl(0.23 * k * s, 0.23 * k * s, 0.01, m[0], m[1] - 0.01, 0, WTR.pool, 12);
+    const lip = W([bx0 * s, by0 * s], th, k * s, th > 0 ? -0.28 : 0.28, 0.645), next = P[i + 1];
+    const yTo = next ? W([next[0] * s, next[1] * s], next[2], next[3] * s, 0, 0.6)[1] : 0.36 * s;
+    wtrPour([lip[0], lip[1], 0], (th > 0 ? -0.08 : 0.08) * s, yTo, 0.045 * s);
+  });
+  rod([0.15 * s, 0.3 * s, -0.22 * s], [0.15 * s, 2.25 * s, -0.22 * s], 0.035 * s, F.brass, 6);   // the support and riser pipe, behind
+}
+// bubbling urn: water wells over the mouth and runs down the glazed shoulder into a pebble basin
+function wtrUrn(s = 1) {
+  wtrBasin(1.05 * s, 0.3 * s);
+  const y = 0.24 * s, U = [[0, 0], [0.32, 0], [0.55, 0.25], [0.68, 0.6], [0.66, 0.95], [0.5, 1.3], [0.3, 1.52], [0.24, 1.62], [0.27, 1.68], [0.22, 1.7], [0, 1.68]];
+  lathe(U.map(([a, b]) => [a * s, b * s]), 0, y, 0, WTR_M.glaze, 22);
+  lathe([[0.692, 0.55], [0.672, 0.95], [0.512, 1.3], [0.312, 1.52], [0.252, 1.62], [0.282, 1.69]].map(([a, b]) => [a * s, b * s]), 0, y, 0, WTR.sheet, 22);   // the film of water
+  sph(0.2 * s, 0, y + 1.7 * s, 0, WTR.sheet, 1, 0.42, 1, 12);
+}
+// slate water wall: a sheet of water down a slate panel into a trough; back on the wall at z = 0, facing +z
+function wtrWall(w = 2.4, h = 4.2) {
+  bxr(-w / 2 - 0.15, w / 2 + 0.15, 0, 0.85, 0.08, 1.05, WTR_M.stone);
+  bxr(-w / 2 - 0.05, w / 2 + 0.05, 0.8, 0.82, 0.18, 0.95, WTR.pool);
+  bx(w, h, 0.12, 0, 0.85, 0.22, WTR_M.slate);
+  bx(w + 0.12, 0.14, 0.34, 0, 0.85 + h, 0.25, WTR_M.steel);
+  add(new THREE.PlaneGeometry(w - 0.16, h - 0.02), WTR.sheet, 0, 0.85 + h / 2, 0.3);
+  const r = rng(311); for (let i = 0; i < 9; i++) sph(0.07 + r() * 0.04, -w / 2 + r() * w, 0.84, 0.3 + r() * 0.6, DCM.pebble, 1, 0.5, 1, 5);
+}
+// bubbling stone bowl: a low dome of water in a carved bowl, spilling all round its rim into the pebbles below
+function wtrBowl(s = 1) {
+  lathe([[0, 0], [0.3, 0], [0.62, 0.2], [0.78, 0.44], [0.8, 0.52], [0.72, 0.52], [0.6, 0.32], [0, 0.27]].map(([a, b]) => [a * s, b * s]), 0, 0, 0, WTR_M.stone, 22);
+  cyl(0.73 * s, 0.73 * s, 0.01, 0, 0.49 * s, 0, WTR.pool, 22);
+  sph(0.16 * s, 0, 0.5 * s, 0, WTR.sheet, 1, 0.45, 1, 12);
+  lathe([[0.86, 0.0], [0.83, 0.25], [0.805, 0.52]].map(([a, b]) => [a * s, b * s]), 0, 0, 0, WTR.sheet, 24);
+}
+// lotus pond tub (FRP): lily pads, two lotus flowers and a bud, a floating solar fountain playing in the middle
+function wtrLotus(rad = 1.75) {
+  const h = 1.55;
+  lathe([[0, 0], [rad - 0.15, 0], [rad, 0.12], [rad, h - 0.1], [rad + 0.08, h - 0.05], [rad + 0.08, h + 0.03], [rad - 0.08, h + 0.03], [rad - 0.08, 0.2], [0, 0.2]], 0, 0, 0, WTR_M.frp, 28);
+  const yw = h - 0.18; cyl(rad - 0.09, rad - 0.09, 0.01, 0, yw, 0, WTR.pool, 28);
+  const r = rng(523);
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + r() * 0.4, d = rad * (0.45 + r() * 0.35), pr = 0.2 + r() * 0.12; cyl(pr, pr, 0.015, Math.cos(a) * d, yw + 0.012, Math.sin(a) * d, WTR_M.pad, 14); }
+  for (const [fx, fz, fy] of [[0.75, -0.55, 0.12], [-0.85, 0.35, 0.18]]) {
+    cyl(0.03, 0.03, fy, fx, yw, fz, WTR_M.pad, 5);
+    for (let k = 0; k < 9; k++) { const a = k * 0.698; add(new THREE.SphereGeometry(1, 8, 6), WTR_M.petal, fx + Math.cos(a) * 0.12, yw + fy + 0.08, fz + Math.sin(a) * 0.12, 0, -a, 0.75, 0.06, 0.035, 0.17); }
+    cyl(0.07, 0.06, 0.06, fx, yw + fy + 0.05, fz, WTR_M.seed, 10);
+  }
+  cyl(0.025, 0.025, 0.45, -0.2, yw, -0.9, WTR_M.pad, 5); sph(0.08, -0.2, yw + 0.5, -0.9, WTR_M.petal, 1, 1.7, 1, 8);
+  // the floating solar fountain: a black disc with a jet and six arcs falling back
+  cyl(0.34, 0.36, 0.06, 0, yw - 0.01, 0, F.mblack, 16); cyl(0.28, 0.28, 0.005, 0, yw + 0.05, 0, WTR_M.solar, 16);
+  add(wtrStreamGeo([[0, yw + 1.05, 0], [0, yw + 0.55, 0], [0, yw + 0.06, 0]], 0.035, 6), WTR.sheet);
+  for (let k = 0; k < 6; k++) { const a = k * 1.047, pts = []; for (let j = 0; j <= 7; j++) { const t = j / 7; pts.push([Math.cos(a) * 0.55 * t, yw + 1.05 - 0.98 * t * t + 0.25 * t * (1 - t), Math.sin(a) * 0.55 * t]); } add(wtrStreamGeo(pts, 0.018, 5), WTR.sheet); }
+}
+
+/* the Buddha: seated in meditation (hands in the lap), on a lotus base; h overall, facing +z, origin at the base */
+const BUD = { mat: std({ color: 0xc8a15a, roughness: 0.3, metalness: 0.88 }), v: 'gf', size: 'l', finish: 'brass', g: {}, sz: {}, lbl: {} };
+const BUD_FIN = { brass: [0xc8a15a, 0.3, 0.88], bronze: [0x6f5233, 0.42, 0.75], stone: [0xb8aa90, 0.9, 0], black: [0x2b2b2d, 0.32, 0.1], white: [0xeeeae2, 0.35, 0] };
+const BUD_SIZE = { m: 2.0, l: 3.0, xl: 4.0 };
+function dcBuddha(h, m) {
+  const u = h, zs = 0.72;                       // depth of the base and body against their width
+  const L = (pts, seg, sx = 1, sz = zs) => add(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a * u, b * u)), seg), m, 0, 0, 0, 0, 0, 0, sx, 1, sz);
+  // lotus base with a ring of petals
+  L([[0, 0], [0.42, 0], [0.44, 0.04], [0.4, 0.1], [0.33, 0.12], [0, 0.12]], 24);
+  for (let k = 0; k < 14; k++) { const a = k / 14 * 6.2832; add(new THREE.SphereGeometry(1, 8, 6), m, Math.cos(a) * 0.38 * u, 0.08 * u, Math.sin(a) * 0.38 * u * zs, 0, -a, 0.5, 0.05 * u, 0.025 * u, 0.09 * u); }
+  // crossed legs, soles up, hands resting in the lap
+  sph(0.4 * u, 0, 0.2 * u, 0.04 * u, m, 1, 0.22, 0.5, 20);
+  for (const sx of [-1, 1]) sph(0.07 * u, sx * 0.16 * u, 0.27 * u, 0.15 * u, m, 1.4, 0.5, 0.8, 10);
+  sph(0.11 * u, 0, 0.31 * u, 0.12 * u, m, 1, 0.38, 0.6, 12);
+  // the body, broader than deep; a robe's edge from the left shoulder to the right hip; arms down to the lap
+  L([[0, 0.26], [0.17, 0.26], [0.19, 0.34], [0.205, 0.46], [0.2, 0.55], [0.165, 0.605], [0.07, 0.645], [0, 0.65]], 20, 1.08, 0.7);
+  rod([0.18 * u, 0.59 * u, 0.03 * u], [-0.13 * u, 0.33 * u, 0.11 * u], 0.028 * u, m, 6);
+  for (const sx of [-1, 1]) {
+    sph(0.058 * u, sx * 0.2 * u, 0.575 * u, 0, m, 1, 1, 1, 10);
+    rod([sx * 0.215 * u, 0.57 * u, 0], [sx * 0.27 * u, 0.39 * u, 0.05 * u], 0.055 * u, m, 8);
+    sph(0.055 * u, sx * 0.27 * u, 0.39 * u, 0.05 * u, m, 1, 1, 1, 8);
+    rod([sx * 0.27 * u, 0.39 * u, 0.05 * u], [sx * 0.08 * u, 0.32 * u, 0.13 * u], 0.048 * u, m, 8);
+  }
+  // neck, head, the hair and the topknot (ushnisha), the long ears, the nose
+  cyl(0.06 * u, 0.07 * u, 0.07 * u, 0, 0.632 * u, 0, m, 12);
+  sph(0.105 * u, 0, 0.775 * u, 0.01 * u, m, 0.92, 1.1, 0.98, 18);
+  sph(0.108 * u, 0, 0.8 * u, -0.008 * u, m, 0.94, 0.86, 0.96, 14);
+  sph(0.05 * u, 0, 0.895 * u, -0.005 * u, m, 1, 0.9, 1, 12);
+  for (const sx of [-1, 1]) sph(0.023 * u, sx * 0.1 * u, 0.742 * u, -0.005 * u, m, 0.7, 2.6, 1.1, 8);
+  sph(0.019 * u, 0, 0.762 * u, 0.104 * u, m, 0.8, 1, 0.8, 6);
+}
+// the plinth for the statue against a wall: back at z = 0, facing +z; a brass diya in front of the statue
+function dcBuddhaPlinth(w, d, h) {
+  bx(w, h - 0.12, d, 0, 0, d / 2, FIN.woodMain);
+  bx(w + 0.12, 0.12, d + 0.08, 0, h - 0.12, d / 2 + 0.04, DCM.plinth);
+  bx(w - 0.3, 0.04, 0.05, 0, h * 0.45, d + 0.01, F.brass);
+  lathe([[0, 0], [0.12, 0.02], [0.16, 0.07], [0.15, 0.08], [0, 0.05]], 0, h, d - 0.18, F.brass, 12);
+  sph(0.018, 0, h + 0.12, d - 0.18, DCM.flame, 0.7, 1.6, 0.7, 5);
+}
+
+/* the family wall: a family portrait, framed photos, medals in a shadow box and on a hanger, trophies on a ledge;
+   back on the wall at z = 0, facing +z, from y up about 3'-4" */
+const FAM_RIB = [DCM.rib0, DCM.rib1, DCM.rib2, DCM.rib3];
+const FAM_MED = [F.brass, DCM.medS, DCM.medB];
+function famPhoto(w, cell, x, y, fm) {         // a framed photo, bottom-centre at (x, y)
+  const h = w / DC_ART_ASPECT[cell % 9];
+  at(x, 0, 0, 0, () => { dcFrame(w, h, 0.07, 0.09, y, 0, fm); bx(w - 0.12, h - 0.12, 0.02, 0, y + 0.06, 0.04, F.white); add(dcCellGeo((w - 0.14) * 0.8, (h - 0.14) * 0.8, cell), DCM.art.photo, 0, y + h / 2, 0.062); });
+  return h;
+}
+function famMedal(x, yTop, len, i) {           // a medal on a V of ribbon, hanging from yTop
+  const rb = FAM_RIB[i % 4], yd = yTop - len;
+  for (const s of [-1, 1]) at(x + s * 0.045, yTop - len / 2, 0.035, 0, () => add(boxGeo(0.07, len, 0.01), rb, 0, 0, 0, 0, 0, s * 0.18));
+  cyl(0.085, 0.085, 0.02, x, yd - 0.08, 0.04, FAM_MED[i % 3], 14, HP, 0);
+}
+function dcFamilyWall(w, y) {
+  const fm = FIN.woodAccent;
+  // the portrait in the middle, photos either side
+  const ph = famPhoto(1.9, 2, 0, y + 1.0, fm);
+  famPhoto(0.75, 0, -1.45, y + 1.65, F.mblack); famPhoto(0.8, 5, -1.45, y + 0.75, fm);
+  famPhoto(0.75, 8, 1.45, y + 0.75, F.mblack);
+  // a shadow box with three medals
+  { const bw = 0.95, bh = 0.85, by = y + 1.8; at(1.45, 0, 0, 0, () => dcFrame(bw, bh, 0.07, 0.3, by, 0, fm)); bx(bw - 0.1, bh - 0.1, 0.02, 1.45, by + 0.05, 0.02, WTR_M.back); for (let i = 0; i < 3; i++) famMedal(1.45 - 0.27 + i * 0.27, by + bh - 0.1, 0.32, i); }
+  // the medal hanger over the portrait
+  { const yh = y + 1.0 + ph + 0.75; rod([-1.05, yh, 0.06], [1.05, yh, 0.06], 0.035, F.brass, 8); for (const s of [-1, 1]) cyl(0.05, 0.05, 0.12, s * 1.1, yh, 0.0, F.brass, 8, HP, 0); for (let i = 0; i < 7; i++) famMedal(-0.9 + i * 0.3, yh - 0.04, 0.42 + (i % 2) * 0.06, i + 1); }
+  // a ledge under it all: two trophies and a small standing photo
+  bx(w, 0.08, 0.4, 0, y + 0.42, 0.2, fm);
+  for (const [tx, k] of [[-1.3, 1], [1.2, 0.8]]) lathe([[0, 0], [0.12 * k, 0], [0.12 * k, 0.06], [0.04 * k, 0.1], [0.04 * k, 0.32 * k], [0.16 * k, 0.4 * k], [0.18 * k, 0.62 * k], [0, 0.6 * k]], tx, y + 0.5, 0.2, F.brass, 14);
+  dcPhoto(0.5, 0.62, 4, 0.2, y + 0.5, 0.2, 0, fm);
+}
+
+/* ---------------- placement, options ---------------- */
+const FEAT = { wGF: 'pots', wFF: 'none', wRF: 'lotus', fam: 'gf', g: { gf: {}, ff: {}, rf: {} }, lbl: {}, wellPlant: null, deck: null, budAlt: null, famG: {}, stairArt: null };
+const FEAT_SPOT = {
+  gf: [-36.9, -5.35],                           // the pebble corner under the second flight, beside the Buddha's niche
+  well: [-30.7, -5.2],                          // the stair-well garden, under the skylight
+  ffBal: () => { const x = -17.4; return [x, zPo(x) + 0.25 + 1.2]; },   // the balcony outside the living room's glazing
+  rf: [-33.6, -20.3],                           // the terrace garden, over the master bedroom
+};
+const FEAT_BUD_Z = -8.15;                       // the Buddha's niche under the second landing (z of its centre line)
+const FEAT_NICHE_Y = 13 * FTF / RISERS - ST_LT;   // the landing's soffit over the niche, above the floor
+function buildFeatures() {
+  wtrInit();
+  const yg = H.gf, yf = H.ff, yr = H.rf;
+  const grp = (f, k, name) => { const g = new THREE.Group(); g.name = name; G[f].add(g); FEAT.g[f][k] = g; return g; };
+  /* ground floor: the pebble corner (always), its plants, and the water choices */
+  FEAT.corner = new THREE.Group(); FEAT.corner.name = 'pebble corner under the landing'; G.gf.add(FEAT.corner);
+  dcBatch(FEAT.corner, () => {
+    FY = yg;
+    bxr(xWi + 0.05, -34.25, yg, yg + 0.2, -9.66, -4.3, WTR_M.stone);
+    bxr(xWi + 0.15, -34.35, yg + 0.2, yg + 0.21, -9.56, -4.4, WTR_M.gravel);
+    const r = rng(613), pc = [DCM.pebble, DCM.pebbleG, WTR_M.pale, WTR_M.grey];
+    for (let i = 0; i < 110; i++) sph(0.04 + r() * 0.06, -38.3 + r() * 3.85, yg + 0.215, -9.45 + r() * 5.0, pc[i % 4], 1, 0.5, 0.9 + r() * 0.3, 5);
+    dcIn('B|plant', () => at(-35.15, yg + 0.2, -4.65, 0, () => plant(1, 0.55, DCM.matteW)));
+  });
+  { const [x, z] = FEAT_SPOT.gf;
+    let g = grp('gf', 'pots', 'water: stacked pots'); dcBatch(g, () => { FY = yg; at(x, yg + 0.2, z, HP * 0.3, () => wtrPots(1.0)); });
+    g = grp('gf', 'urn', 'water: bubbling urn'); dcBatch(g, () => { FY = yg; at(x, yg + 0.2, z, 0, () => wtrUrn(1.1)); });
+    g = grp('gf', 'wall', 'water: slate water wall'); dcBatch(g, () => { FY = yg; at(xWi, yg + 0.2, z - 0.25, FACE.e, () => wtrWall(2.2, 3.4)); });
+  }
+  { const [x, z] = FEAT_SPOT.well;
+    const g = grp('gf', 'well', 'water: bubbling bowl in the stair-well garden'); dcBatch(g, () => { at(x, yg + 0.5, z, 0, () => { cyl(0.42, 0.5, 0.35, 0, 0, 0, WTR_M.stone, 14); at(0, 0.35, 0, 0, () => wtrBowl(0.9)); }); });
+    FEAT.wellPlant = new THREE.Group(); FEAT.wellPlant.name = 'stair-well garden: centre plant'; G.gf.add(FEAT.wellPlant);
+    dcBatch(FEAT.wellPlant, () => at(x, yg + 0.5, z, 0, () => plant(3, 0.95, null)));
+  }
+  /* first floor: on the balcony outside the living room's glazing */
+  { const [x, z] = FEAT_SPOT.ffBal();
+    let g = grp('ff', 'pots', 'water: balcony stacked pots'); dcBatch(g, () => at(x, yf, z, 0, () => wtrPots(0.9)));
+    g = grp('ff', 'urn', 'water: balcony urn'); dcBatch(g, () => at(x, yf, z, 0, () => wtrUrn(0.95)));
+  }
+  /* terrace: a garden on a deck of WPC tiles, the pond or a cascade, big pots round it */
+  { const [x, z] = FEAT_SPOT.rf;
+    FEAT.deck = new THREE.Group(); FEAT.deck.name = 'terrace garden deck'; G.rf.add(FEAT.deck);
+    dcBatch(FEAT.deck, () => {
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) bxr(-38.3 + i, -38.3 + i + 0.97, yr, yr + 0.07, -24.4 + j, -24.4 + j + 0.97, (i + j) % 2 ? FIN.woodMain : WTR_M.deck);
+      at(-37.6, yr + 0.07, -23.7, 0.6, () => plant(3, 1.15, DCM.terracotta)); at(-31.0, yr + 0.07, -23.8, 0, () => plant(1, 1.0, DCM.matteW));
+      at(-31.0, yr + 0.07, -17.0, 2.1, () => plant(3, 0.95, DCM.terracotta)); at(-37.6, yr + 0.07, -17.0, 0, () => plant(1, 0.9, DCM.matteB));
+    });
+    let g = grp('rf', 'lotus', 'water: lotus pond tub'); dcBatch(g, () => at(x, yr + 0.07, z, 0, () => wtrLotus(1.75)));
+    g = grp('rf', 'pots', 'water: terrace stacked pots'); dcBatch(g, () => at(x, yr + 0.07, z, 0, () => wtrPots(1.3)));
+    g = grp('rf', 'urn', 'water: terrace urn'); dcBatch(g, () => at(x, yr + 0.07, z, 0, () => wtrUrn(1.25)));
+  }
+  /* the Buddha: built at each size for each place (one material for every finish) */
+  for (const [pl, f] of [['gf', 'gf'], ['terrace', 'rf']]) for (const sz of Object.keys(BUD_SIZE)) {
+    const g = new THREE.Group(); g.name = 'Buddha ' + pl + ' ' + sz; G[f].add(g); BUD.g[pl + '|' + sz] = g;
+    const h = BUD_SIZE[sz], ph = pl === 'gf' ? { m: 2.0, l: 1.5, xl: 1.05 }[sz] : { m: 1.6, l: 1.2, xl: 0.9 }[sz], pw = Math.min(3.2, h * 0.8 + 0.3), pd = h * 0.6 + 0.15;
+    dcBatch(g, () => {
+      if (pl === 'gf') at(xWi, yg, FEAT_BUD_Z, FACE.e, () => { dcBuddhaPlinth(pw, pd, ph); at(0, ph, pd / 2 - 0.05, 0, () => dcBuddha(h, BUD.mat)); });
+      else at(xWi, yr + 0.07, FEAT_SPOT.rf[1], FACE.e, () => { bx(pw, ph, pd, 0, 0, pd / 2, WTR_M.stone); at(0, ph, pd / 2, 0, () => dcBuddha(h, BUD.mat)); });
+    });
+  }
+  // the niche's plant and the spot under the landing (with the statue there), or big plants in the pebbles (without it)
+  FEAT.budPlants = new THREE.Group(); FEAT.budPlants.name = 'Buddha niche: plant + spot'; G.gf.add(FEAT.budPlants);
+  dcBatch(FEAT.budPlants, () => {
+    at(-34.8, yg + 0.2, -7.3, 0.4, () => plant(3, 0.82, DCM.terracotta));
+    const ys = yg + FEAT_NICHE_Y; cyl(0.15, 0.18, 0.22, -36.75, ys - 0.22, FEAT_BUD_Z, F.mblack, 12); cyl(0.12, 0.12, 0.02, -36.75, ys - 0.23, FEAT_BUD_Z, A.light, 12);
+  });
+  FEAT.budAlt = new THREE.Group(); FEAT.budAlt.name = 'Buddha niche: plants'; G.gf.add(FEAT.budAlt);
+  dcBatch(FEAT.budAlt, () => { at(-37.3, yg + 0.2, FEAT_BUD_Z, 0.5, () => plant(3, 1.05, DCM.terracotta)); at(-35.4, yg + 0.2, -8.9, 0, () => plant(1, 0.8, DCM.matteB)); });
+  /* the family wall */
+  FEAT.famG.gf = new THREE.Group(); FEAT.famG.gf.name = 'family wall: baithak'; G.gf.add(FEAT.famG.gf);
+  dcBatch(FEAT.famG.gf, () => at(-35.15, 0, tS2, 0, () => dcFamilyWall(4.3, yg + 3.9)));
+  FEAT.famG.stair = new THREE.Group(); FEAT.famG.stair.name = 'family wall: stair'; G.gf.add(FEAT.famG.stair);
+  dcBatch(FEAT.famG.stair, () => at(-35.75, 0, zS, FACE.n, () => dcFamilyWall(4.3, yg + 8.5)));
+  /* labels */
+  const ly = H.gf + 4.5;
+  FEAT.lbl.bud = label('gf', 'Buddha niche', 'under the second landing · a spot above', -37.0, ly + 0.4, FEAT_BUD_Z); FEAT.lbl.bud.userData.show = () => BUD.v === 'gf';
+  FEAT.lbl.wGF = label('gf', 'Water corner', '', -36.9, ly - 1.4, -4.9); FEAT.lbl.wGF.userData.show = () => ['pots', 'urn', 'wall'].includes(FEAT.wGF);
+  FEAT.lbl.wWell = label('gf', 'Bubbling bowl', 'in the stair-well garden, under the skylight', -30.7, ly - 1.0, -5.2); FEAT.lbl.wWell.userData.show = () => FEAT.wGF === 'well';
+  FEAT.lbl.famGF = label('gf', 'Family wall', 'medals + photos', -35.4, ly + 2.6, tS2 + 0.4); FEAT.lbl.famGF.userData.show = () => FEAT.fam === 'gf';
+  FEAT.lbl.famSt = label('gf', 'Family gallery', 'medals + photos over the first landing', -35.75, H.gf + 10.6, zS - 0.8); FEAT.lbl.famSt.userData.show = () => FEAT.fam === 'stair';
+  { const [x, z] = FEAT_SPOT.ffBal(); FEAT.lbl.wFF = label('ff', 'Balcony fountain', '', x, H.ff + 4.2, z); FEAT.lbl.wFF.userData.show = () => FEAT.wFF !== 'none'; }
+  FEAT.lbl.rf = label('rf', 'Terrace garden', '', -34.3, H.rf + 4.6, -20.3); FEAT.lbl.rf.userData.show = () => FEAT.wRF !== 'none' || BUD.v === 'terrace';
+  // water never casts a shadow
+  const noCast = o => { try { o.traverse(q => { if (q.isMesh && (q.material === WTR.sheet || q.material === WTR.pool)) q.castShadow = false; }); } catch (e) { /* cosmetic */ } };
+  for (const f of ['gf', 'ff', 'rf']) for (const g of Object.values(FEAT.g[f])) noCast(g);
+  featShow();
+}
+const WTR_NAMES = { pots: 'stacked-pot cascade', urn: 'bubbling urn', wall: 'slate water wall', well: 'bubbling stone bowl', lotus: 'lotus pond, solar fountain', none: '' };
+function featShow() {
+  try {
+    const set = (f, v) => { for (const [k, g] of Object.entries(FEAT.g[f] || {})) g.visible = k === v; };
+    set('gf', FEAT.wGF); set('ff', FEAT.wFF); set('rf', FEAT.wRF);
+    if (FEAT.wellPlant) FEAT.wellPlant.visible = FEAT.wGF !== 'well';
+    if (FEAT.deck) FEAT.deck.visible = FEAT.wRF !== 'none' || BUD.v === 'terrace';
+    for (const [k, g] of Object.entries(BUD.g)) g.visible = k === BUD.v + '|' + BUD.size;
+    if (FEAT.budPlants) FEAT.budPlants.visible = BUD.v === 'gf';
+    if (FEAT.budAlt) FEAT.budAlt.visible = BUD.v !== 'gf';
+    for (const [k, g] of Object.entries(FEAT.famG)) g.visible = k === FEAT.fam;
+    if (FEAT.stairArt) FEAT.stairArt.visible = FEAT.fam !== 'stair';
+    WTR.on = (FEAT.wGF !== 'none') + (FEAT.wFF !== 'none') + (FEAT.wRF !== 'none');
+    const sub = (o, s) => { if (!o) return; const e = o.element, q = e.querySelector('small') || e.appendChild(document.createElement('small')); q.textContent = s; };
+    sub(FEAT.lbl.wGF, WTR_NAMES[FEAT.wGF] + ', beside the Buddha'); sub(FEAT.lbl.wFF, WTR_NAMES[FEAT.wFF] + ', seen from the living room');
+    sub(FEAT.lbl.rf, [FEAT.wRF !== 'none' ? WTR_NAMES[FEAT.wRF] : '', BUD.v === 'terrace' ? 'the Buddha' : ''].filter(Boolean).join(' · ') + ' · big pots on a deck');
+    lblSync();
+  } catch (e) { /* before the build */ }
+  try { if (typeof rqShadowDirty === 'function') rqShadowDirty(); } catch (e) { /* optional */ }
+  try { if (typeof wake === 'function') wake(1500); } catch (e) { /* optional */ }
+}
+function budFinish() {
+  const f = BUD_FIN[BUD.finish] || BUD_FIN.brass;
+  try { BUD.mat.color.setHex(f[0]); BUD.mat.roughness = f[1]; BUD.mat.metalness = f[2]; BUD.mat.needsUpdate = true; } catch (e) { /* cosmetic */ }
+  try { if (typeof wake === 'function') wake(800); } catch (e) { /* optional */ }
+}
+const WTR_NOTE = 'Bought, not built in: a small pump recirculates the water (top it up every few days), on a 6A socket beside it.';
+custOption({ id: 'decor.waterGF', group: 'Decor', label: 'Water feature', type: 'choice', def: 'pots', order: 5, place: 'gf', sub: 'Baithak', note: WTR_NOTE,
+  choices: [{ v: 'pots', label: 'Stacked pots', note: 'four pots pouring one into the next, in the pebbles beside the Buddha\'s niche; ₹8,500–11,500', cost: 1 },
+    { v: 'urn', label: 'Bubbling urn', note: 'water wells over a glazed urn into pebbles, in the same corner', cost: 1 },
+    { v: 'wall', label: 'Slate water wall', note: 'a sheet of water down a slate panel into a trough, on the wall beside the niche', cost: 2 },
+    { v: 'well', label: 'Stair-well bowl', note: 'a bubbling stone bowl in the stair-well garden, under the skylight', cost: 1 },
+    { v: 'none', label: 'None', note: 'plants and pebbles only' }],
+  apply: v => { FEAT.wGF = WTR_NAMES[v] !== undefined && v !== 'lotus' ? v : 'pots'; featShow(); } });
+custOption({ id: 'decor.waterFF', group: 'Decor', label: 'Water feature', type: 'choice', def: 'none', order: 5, place: 'ff', sub: 'Living + dining', note: WTR_NOTE,
+  choices: [{ v: 'none', label: 'None' }, { v: 'pots', label: 'Stacked pots', note: 'on the balcony, just outside the living room\'s glazing', cost: 1 },
+    { v: 'urn', label: 'Bubbling urn', note: 'on the balcony, just outside the living room\'s glazing', cost: 1 }],
+  apply: v => { FEAT.wFF = ['pots', 'urn'].includes(v) ? v : 'none'; featShow(); } });
+custOption({ id: 'decor.waterRF', group: 'Decor', label: 'Water feature', type: 'choice', def: 'lotus', order: 5, place: 'rf', sub: 'Terrace garden', note: WTR_NOTE + ' Full of water these weigh 200–400 kg: stand them over a wall or a beam (ask the engineer).',
+  choices: [{ v: 'lotus', label: 'Lotus pond', note: 'a 3′-6″ FRP tub with lilies and a floating solar fountain (no wiring)', cost: 1 },
+    { v: 'pots', label: 'Stacked pots', note: 'a bigger weatherproof cascade', cost: 1 }, { v: 'urn', label: 'Bubbling urn', note: 'a large glazed urn over a pebble basin', cost: 1 },
+    { v: 'none', label: 'None' }],
+  apply: v => { FEAT.wRF = ['lotus', 'pots', 'urn', 'none'].includes(v) ? v : 'lotus'; featShow(); } });
+custOption({ id: 'decor.buddha', group: 'Decor', label: 'Buddha statue', type: 'choice', def: 'gf', order: 6, place: 'gf', sub: 'Baithak',
+  note: 'Where the large Buddha sits: on a plinth at the end of the baithak, its face about at a seated guest\'s eye level, a spot above it.',
+  choices: [{ v: 'gf', label: 'Baithak niche', note: 'under the second landing, in white pebbles, the water corner beside it; the nook\'s west wall stays free for seats' },
+    { v: 'terrace', label: 'Terrace garden', note: 'on a stone plinth by the pond, against the parapet' }, { v: 'none', label: 'Not shown' }],
+  apply: v => { BUD.v = ['gf', 'terrace', 'none'].includes(v) ? v : 'gf'; featShow(); } });
+custOption({ id: 'decor.buddhaSize', group: 'Decor', label: 'Statue height', type: 'choice', def: 'l', order: 6.1, place: 'gf', sub: 'Baithak',
+  choices: [{ v: 'm', label: '2′', note: 'on a 2′ plinth' }, { v: 'l', label: '3′', note: 'on an 18″ plinth' }, { v: 'xl', label: '4′', note: 'on a 13″ plinth' }],
+  apply: v => { BUD.size = BUD_SIZE[v] ? v : 'l'; featShow(); } });
+custOption({ id: 'decor.buddhaFinish', group: 'Decor', label: 'Statue finish', type: 'choice', def: 'brass', order: 6.2, place: 'gf', sub: 'Baithak', pick: [BUD.mat],
+  choices: [{ v: 'brass', label: 'Brass', bg: '#c8a15a' }, { v: 'bronze', label: 'Bronze', bg: '#6f5233' }, { v: 'stone', label: 'Sandstone', bg: '#b8aa90' },
+    { v: 'black', label: 'Black stone', bg: '#2b2b2d' }, { v: 'white', label: 'White marble', bg: '#eeeae2' }],
+  apply: v => { BUD.finish = BUD_FIN[v] ? v : 'brass'; budFinish(); } });
+custOption({ id: 'decor.familyWall', group: 'Decor', label: 'Medals + photos', type: 'choice', def: 'gf', order: 7, place: 'gf', sub: 'Baithak',
+  note: 'A family portrait and photos, medals in a shadow box and on a hanger, trophies on a ledge.',
+  choices: [{ v: 'gf', label: 'Baithak', note: 'on the toilet wall, between the two seats' },
+    { v: 'stair', label: 'Up the stair', note: 'over the first landing, at eye level as you climb' }, { v: 'none', label: 'Not shown' }],
+  apply: v => { FEAT.fam = ['gf', 'stair', 'none'].includes(v) ? v : 'gf'; featShow(); } });
 
 /* ---------------- terrace: parapet, mumty, tanks, solar, vents ---------------- */
 A.pvc = arch({ color: 0x8f9295, roughness: 0.5 });
@@ -6692,30 +6897,22 @@ const EL_BED = 'bedside: 2-way light, fan, 6A + USB';
 function elData() {
   const gf = 'gf', ff = 'ff', rf = 'rf', xKw = kW - T4, B = {};
   /* ground floor */
-  // the aangan inside the gate (all three plans keep its shop-wall end), then the lounge; points that depend on the
-  // aangan's plan and divider carry lay 'zone:<k>' (see gfzLayOn, p6): small / big with walls, open (no walls),
-  // openfront (no walls, lounge in front), bigopen (big plan, no walls)
+  // the entry court and the scooters inside the gate, then the baithak behind the green screen
   let r = 'Aangan';
   elP(gf, r, 'db', xShB1, 5.0, -22.4, 'w', 1, 'MCBs for both floors, with the changeover for the inverter (in the mumty); meter at the gate');
-  B.porch = elP(gf, r, 'sb', xShB1, 4.0, -21.3, 'w', 6, 'gate + aangan lights, lounge fan, bell, 6A');
-  elP(gf, r, 's16', xShB1, 3.0, -23.0, 'w', 1, 'wash area: pressure washer, tools');                     // by the tap and the pump
-  elP(gf, r, 's16', GFZ_XN1, 3.0, -22.4, 'e', 2, 'scooter charging, beside the scooters', { lay: 'zone:small' });
-  elP(gf, r, 's16', GFZ_XN1, 3.0, -19.9, 'e', 2, 'scooter charging, at the scooters\' noses', { lay: 'zone:big' });
-  elP(gf, r, 's16', xShB1, 3.0, -18.95, 'w', 2, 'scooter charging', { lay: 'zone:open' });
+  B.porch = elP(gf, r, 'sb', xShB1, 4.0, -23.55, 'w', 6, 'gate, court, scooter + aisle lights, bell, 6A');
+  elP(gf, r, 's16', xShB1, 2.2, -24.25, 'w', 1, 'wash area: pressure washer, tools');                    // over the pump, by the tap
+  elP(gf, r, 's16', xShB1, 3.0, -18.62, 'w', 2, 'scooter charging, at the noses of the first two spots');
+  elP(gf, r, 's16', xShB1, 3.0, -13.12, 'w', 2, 'scooter charging, at the noses of the last two spots');
   r = 'Guest lounge';
-  elP(gf, r, 's6', xShB1, 1.3, -15.0, 'w', 2, 'lamps or the showcase lights, plus a LAN outlet', { acc: 'lounge' });   // on the lounge's shop wall
-  elP(gf, r, 's6', -22.6, 1.3, GFZ_ZP, 's', 2, 'console: lamps, phone charging', { lay: 'zone:small' });
-  elP(gf, r, 's6', -22.6, 0.05, GFZ_ZP + 0.75, 'up', 2, 'floor box behind the console: lamps, charging', { lay: 'zone:openfront' });
-  elP(gf, r, 's6', GFZ_XN0 - 1.0, 0.05, gfLz - 0.4, 'up', 2, 'floor box by the side table: lamp, charging', { lay: 'zone:bigopen' });
-  elP(gf, r, 's6', GFZ_XN0, 1.3, gfLz - 0.4, 'w', 2, 'side-table lamp, phone charging, for the nook', { lay: 'zone:big' });
-  elP(gf, r, 'sb', -13.7, 4.0, GFZ_ZP, 's', 4, 'inside the main door: lounge lights, 6A', { lay: 'zone:small' });
-  elP(gf, r, 'sb', kDa + 0.5, 4.0, zShP1 + T4, 's', 4, 'inside the main door: hall + lounge lights, 6A', { lay: 'zone:big' });
-  elP(gf, r, 's6', xStE1 + GF_BEAM / 2 + GF_COL / 2, 1.2, zStN1 - GF_COL / 2, 'e', 2, 'on the column: lamp, phone charging');
+  elP(gf, r, 's6', xStE1 + GF_BEAM / 2 - GF_COL / 2, 1.2, zStN1 - GF_COL / 2, 'w', 2, 'on the column, behind the sofa: lamp, phone charging');
   elP(gf, r, 's6', tE2, 3.0, tS2 - 1.3, 'e', 1, 'cleaning, phone');                                  // on the bath's hall wall, south of its door
-  B.lounge = elP(gf, r, 'sb', -32.5, 4.0, tS2, 's', 6, 'nook by the stair: light, fan, 6A');
+  B.lounge = elP(gf, r, 'sb', -32.62, 4.0, tS2, 's', 6, 'baithak: lights, the Buddha spot, fan, 6A');
   elP(gf, r, 'ht', -33.6, 1.0, tS2, 's', 1, '');
-  elP(gf, r, 's6', -35.1, 1.2, tS2, 's', 2, 'nook: lamp, USB');
-  elP(gf, r, 's6', xWi, 1.0, zStN1 - 0.15, 'e', 1, 'nook: sofa end, lamp');
+  elP(gf, r, 's6', -35.1, 1.2, tS2, 's', 2, 'sofa end: lamp, USB');
+  elP(gf, r, 's6', xWi, 1.0, -4.9, 'e', 1, 'water corner: the fountain\'s pump (on the RCCB), or a lamp');
+  elP(gf, r, 's6', xWi, 1.0, -6.68, 'e', 1, 'Buddha niche: a diya lamp, or an uplight for the statue', { acc: 'lounge' });
+  elP(gf, r, 's6', xWi, 1.0, -14.3, 'e', 1, 'behind the west sofa: lamp, phone charging');
   r = 'Hall';
   B.hall = elP(gf, r, 'sb', xKw, 4.0, -2.0, 'w', 6, 'hall + stair lights (2-way), 6A');
   elP(gf, r, 's6', xKw, 1.0, -2.0, 'w', 1, 'cleaning, phone');
@@ -6821,6 +7018,7 @@ function elData() {
   r = 'Balconies';
   elP(ff, r, 's16', 1.3, 4.0, zK2, 'n', 1, 'washing machine, in the nook');
   elP(ff, r, 's6', -8.0, 1.5, zNo(-8.0), PI + ANG, 1, 'weatherproof 6A');
+  elP(ff, r, 's6', -19.2, 1.5, zNo(-19.2), PI + ANG, 1, 'weatherproof 6A: the balcony fountain\'s pump, fairy lights');
   /* terrace and mumty */
   r = 'Sitting + exercise';
   B.mumty = elP(rf, r, 'sb', xSEei, 4.0, -5.2, 'w', 8, 'by the terrace door: lights, fan, stair (2-way), 6A');   // south of the door, north of the inverter
@@ -6835,6 +7033,7 @@ function elData() {
   B.terrace = elP(rf, r, 'sb', xSEei, 4.0, -5.6, 'w', 6, 'by the terrace door: terrace + mumty lights, 6A');
   elP(rf, r, 's16', xSEeo, 1.5, -4.5, 'e', 1, 'weatherproof 16A: pump, tools, string lights');
   elP(rf, r, 's6', xSEeo, 1.5, -5.4, 'e', 1, 'weatherproof 6A');
+  elP(rf, r, 's6', xWi, 1.5, -22.6, 'e', 1, 'weatherproof 6A, terrace garden: the fountain\'s pump, garden lights');
   elLights(B);
 }
 // an up-and-down wall light (outside and on the balconies): dark aluminium body, glowing slots top and bottom
@@ -6856,19 +7055,19 @@ function elFan(c, hug) {
    flush lights already in the rooms; fans are the ceiling fans in the model (EL_FANS); exhausts the fans in the
    toilets. Main room lights are 2-way with the bedside boards where a layout has them. Heights above the floor. */
 const EL_FANS = () => [   // floor, x, z, hugger (no downrod) for the low mumty ceiling
-  ['gf', -33.2, gfLz], ['gf', -19.4, -16.2], ['gf', -30.3, 7.2], ['gf', -6.4, -3.4], ['gf', -6.4, -19.8],
+  ['gf', -33.2, gfLz], ['gf', -30.3, 7.2], ['gf', -6.4, -3.4], ['gf', -6.4, -19.8],
   ['ff', -20.0, -17.0], ['ff', -20.0, -8.0], ['ff', -30.3, 7.2], ['ff', -33.0, -20.4], ['ff', -6.8, -14.4],
   ['rf', -33.2, 6.4, true],
 ];
 function elLights(B) {
   const CG = H.ff - H.slab - H.gf, CF = H.rf - H.slab - H.ff, CM = H.mumty - H.slab - H.rf, fan = (b, x, z, f, o) => elL(b, 'fan', x, f === 'rf' ? CM : f === 'gf' ? CG : CF, z, 'ceil', 1, 'ceiling fan, with regulator', o);
   /* ground floor */
-  elL(B.porch, 'lt', -21.0, CG, -22.6, 'ceil', 1, 'aangan light, inside the gate'); elL(B.porch, 'lt', -16.0, CG, -11.8, 'ceil', 1, 'lounge light, by the shop wall');
-  elL(B.porch, 'lt', -24.0, CG, -14.6, 'ceil', 1, 'lounge light'); elL(B.porch, 'lt', -29.4, CG, -22.5, 'ceil', 1, 'light by the toilet doors'); fan(B.porch, -19.4, -16.2, 'gf');
+  elL(B.porch, 'lt', -21.0, CG, -22.6, 'ceil', 1, 'court light, inside the gate'); elL(B.porch, 'lt', -16.4, CG, -16.0, 'ceil', 1, 'scooter light, over the spots');
+  elL(B.porch, 'lt', -23.0, CG, -14.6, 'ceil', 1, 'aisle light'); elL(B.porch, 'lt', -29.4, CG, -22.5, 'ceil', 1, 'light by the toilet doors');
   elL(B.porch, 'ol', -19.8, 10.4, zNo(-19.8), PI + ANG, 1, 'gate light, over the gate beam');
   elL(B.hall, 'lt', -24.6, CG, -4.6, 'ceil', 1, 'hall light');   // east of the north-south beam
   STAIR_WL.forEach(([x, z, k, f], i) => elL(B.hall, 'wl', x, k * FTF / RISERS + 5.3 - 0.35, z, f, 1, `stair light, ${['first', 'second', 'third'][i]} landing: 2-way with the first floor`, { drawn: true }));
-  { const zL = gfLz; elL(B.lounge, 'lt', -36.6, CG, zL, 'ceil', 1, 'nook light'); fan(B.lounge, -33.2, zL, 'gf'); }
+  { const zL = gfLz; elL(B.lounge, 'lt', -36.75, FEAT_NICHE_Y, FEAT_BUD_Z, 'ceil', 1, 'spot over the Buddha, under the landing; dimmable'); elL(B.lounge, 'lt', -29.6, CG, -16.0, 'ceil', 1, 'light at the baithak\'s way in'); fan(B.lounge, -33.2, zL, 'gf'); }
   elL(B.gb, 'lt', -30.3, CG, 4.8, 'ceil', 1, 'ceiling light, 2-way with the bedside'); fan(B.gb, -30.3, 7.2, 'gf');
   elL(B.toilet, 'lt', tXc, CG, tZw, 'ceil', 1, 'light, WC end', { lay: 'bath:one' }); elL(B.toilet, 'lt', tXc, CG, tZb, 'ceil', 1, 'light, bath end', { lay: 'bath:one' });
   elL(B.toilet, 'lt', tXc, CG, tZw, 'ceil', 1, 'WC light', { lay: 'bath:two' }); elL(B.toilet, 'lt', tXc, CG, tZb, 'ceil', 1, 'bath light', { lay: 'bath:two' });
@@ -6958,11 +7157,11 @@ function elInverter(top) {
   bx(0.09, top - yb - 1.07, 0.09, -1.2, yb + 1.07, 0.05, EL_M.plate); bx(0.3, 0.09, 0.09, -0.8, yb + 0.68, 0.05, EL_M.plate);
   bx(0.09, yb - 0.02, 0.09, -0.3, 0.02, 0.05, EL_M.plate);
 }
-const elActive = p => !p.lay || (p.lay.startsWith('bath:') ? CU_BATH.v === p.lay.slice(5) : p.lay.startsWith('zone:') ? gfzLayOn(p.lay.slice(5)) : p.lay === p.f + (p.f === 'gf' ? state.gf : state.ff));
+const elActive = p => !p.lay || (p.lay.startsWith('bath:') ? CU_BATH.v === p.lay.slice(5) : p.lay === p.f + (p.f === 'gf' ? state.gf : state.ff));
 // what a tag shows: its layer is on (a board that runs lights also shows with Lights + fans)
 const elLayerOn = p => (p.layer === 'pl' ? EL.plon : p.layer === 'lt' ? EL.lton : EL.on || (EL.lton && !!p.runs));
 const elAny = () => EL.on || EL.lton || EL.plon;
-const elGroup = (f, lay) => (lay ? (lay.startsWith('zone:') ? GFZ.el[lay.slice(5)] || G[f] : (lay[0] === 'g' ? G.gfo : G.ffo)[lay[2]]) : G[f]);
+const elGroup = (f, lay) => (lay ? (lay[0] === 'g' ? G.gfo : G.ffo)[lay[2]] : G[f]);
 function buildElectrical() {
   EL.pts.length = 0; elData(); if (typeof plData === 'function') plData();
   // plates, by the group they show with (a floor, or one of its furniture layouts)
@@ -8561,7 +8760,7 @@ function cuAccOpt(id, key, label, def, order, note) {
 cuAccOpt('wall.accTv', 'tv', 'TV wall, living room', 'fluted', 10, 'Follows the TV in each first-floor furniture option.');
 cuAccOpt('wall.accMaster', 'master', 'Master bed wall', 'p-sage', 11);
 cuAccOpt('wall.accGuest', 'guest', 'Guest bed wall', 'none', 12);
-cuAccOpt('wall.accLounge', 'lounge', 'Guest lounge wall', 'tx-sand', 13, 'The lounge\'s shop-side wall, from the aangan\'s wall to the door into shop 1.');
+cuAccOpt('wall.accLounge', 'lounge', 'Buddha niche', 'tx-sand', 13, 'The back of the niche under the second landing, behind the Buddha.');
 cuAccOpt('wall.accStair', 'stair', 'Stair wall', 'lime-white', 14, 'Full height, lit by the skylight.');
 function cuFloorOpt(id, label, m, list, def, order, note) {
   cuOpt({ id, group: 'Floors', label, type: 'choice', def, order, note,
@@ -8703,7 +8902,7 @@ function cuActivePreset() {
 const CU_PLACES = ['out', 'gf', 'ff', 'rf', 'look'];
 const CU_WHERE = {
   'wall.gf': ['gf', 'Walls', 'Hall + shops'], 'wall.guest': ['gf', 'Walls', 'Guest room'], 'wall.accGuest': ['gf', 'Walls', 'Guest bed wall'],
-  'wall.accLounge': ['gf', 'Walls', 'Lounge wall'],
+  'wall.accLounge': ['gf', 'Walls', 'Buddha niche'],
   'wall.living': ['ff', 'Walls', 'Living + dining'], 'wall.accTv': ['ff', 'Walls', 'TV wall'], 'wall.master': ['ff', 'Walls', 'Master bedroom'],
   'wall.accMaster': ['ff', 'Walls', 'Master bed wall'], 'wall.bed1': ['ff', 'Walls', 'Bedroom 1'], 'wall.bed3': ['ff', 'Walls', 'Bedroom 3'],
   'wall.ff': ['ff', 'Walls', 'Kitchen, stair + toilets'],
@@ -8926,8 +9125,8 @@ function cuRemapSet(kind, on) {
   for (const [o, orig] of CU.remap[kind] || []) o.material = on ? slot : orig;
 }
 // defaults that changed: [defaults version, option id, the old default]. Bump CU_DEFS_V with each new row.
-const CU_DEF_MOVES = [[2, 'wall.kitchenette', 'half'], [2, 'wall.kitchenetteEntry', 'middle'], [3, 'gf.aangan', 'small'], [3, 'gf.divider', 'glass']];
-const CU_DEFS_V = 3;
+const CU_DEF_MOVES = [[2, 'wall.kitchenette', 'half'], [2, 'wall.kitchenetteEntry', 'middle'], [3, 'gf.aangan', 'small'], [3, 'gf.divider', 'glass'], [4, 'gf.divider', 'none']];
+const CU_DEFS_V = 4;
 // the saved finishes, checked against this build: unknown ids are kept (for other builds), bad values fall back to the
 // default, and a saved choice that equals a default we have since changed (most likely never chosen) takes the new one
 function cuRestore(saved) {
@@ -10544,16 +10743,17 @@ function trKeys(o) {
   K(13.3, 16, 6.0, -7, -1, 8.5, -10, 52);
   K(15.4, 13.0, 5.7, -20, -2, 8.2, -18.5, 54);
   K(17, 9.5, 5.5, -36.5, -16, 7, -27.5, 56);
-  // 3 · along the lane, up the ramp through the gate at its east end (where it opens first) into the aangan, through the
-  //     main door into the lounge, on through the hall to the shop door, the kitchenette and the guest room. The line
-  //     x -16 to -16.6 passes the small aangan's door, the big aangan's door and the open plan's way past the screen.
+  // 3 · along the lane, up the ramp through the gate into the entry court; round the end of the green screen into the
+  //     baithak (the Buddha wall, the water corner), back out and down the scooter aisle to the shop door, the
+  //     kitchenette and the guest room
   K(19.7, -12, 5.4, -35, -24.5, 6.6, -24.5, 60);
-  K(21.8, -17.0, 5.3, -33.4, -17.5, 6.8, -20, 64);
-  K(24, -16.4, g, -24.2, -24.6, 5.6, -21.6, 70);                     // just inside the gate: the scooters
-  K(26.2, -16.2, g, -22.6, -13.2, 5.4, -21.6, 70);                   // the shop wall: DB, pump, tap, shoe rack
-  K(28.4, -16.1, g, -20.0, -16.0, 6.0, -12.0, 70);                   // to the main door
-  K(30.2, -16.2, g, -16.6, -24.0, 5.8, -14.2, 70);                   // through it: the lounge (or the big aangan)
-  K(32.0, -16.4, g, -12.9, -31.0, 6.0, -15.5, 70);                   // towards the toilet lobby and the nook
+  K(21.8, -18.6, 5.3, -33.4, -20.5, 6.8, -20, 64);
+  K(24, -21.6, g, -24.2, -14.5, 5.0, -15.0, 70);                     // just inside the gate: the scooters on the shop wall, the screen
+  K(25.8, -24.4, g, -21.4, -33.5, 4.8, -14.5, 70);                   // the court: the shoe bench, the toilet doors, past the screen's end
+  K(27.6, -29.4, g, -18.4, -37.4, 4.0, -8.6, 70);                    // into the baithak: the Buddha's niche at its end
+  K(29.3, -29.8, g, -16.4, -36.9, 2.8, -5.6, 70);                    // the water corner beside it
+  K(30.9, -25.2, g, -20.6, -22.0, 4.8, -10.0, 70);                   // back round the screen's end
+  K(32.3, -22.4, g, -13.8, -15.0, 5.8, -8.4, 70);                    // down the aisle beside the scooters
   K(33.5, -16.2, g, -8.6, -13, 6.5, -8.25, 70);                      // into the hall: the door into shop 1
   K(35.1, -19.6, g, -7.7, -12.9, 6.6, -9.6, 70);
   K(36.5, -18.0, g, -7.6, -12.9, 6.6, -8.4, 70);
@@ -10610,16 +10810,17 @@ function trChapters(o, gold) {
   const fac = { 1: stone ? 'Facade 1: white texture paint, with ' + stone + ' only in two framed panels.' : 'Facade 1: white texture paint and two framed panels, with no stone.',
     2: stone ? 'Facade 2: ' + stone + ' only on the piers, where walls get knocked.' : 'Facade 2: painted piers and wood-look fins, with no stone.',
     3: 'Facade 3: two-tone paint, RCC chajjas and an MS railing, the lowest cost.' }[o.fa] || 'The facade keeps stone to a few panels, to suit the budget.';
-  const zp = o.zone || 'small', nsc = o.scoot || 0;
-  const park = (zp === 'big' ? 'The whole old parking is the aangan: ' : o.screen ? 'The aangan stays open, behind a screen: ' : zp === 'open' || !o.walled ? 'The aangan, open to the house: ' : 'A small aangan just inside the gate: ') + (nsc ? nsc + ' scooters' : 'room for the scooters') + ', the DB, the pump and a tap, apart from the guests.';
-  const behind = o.walled ? 'Behind the main door' : o.screen ? 'Behind the screen' : 'Past the aangan';
-  const lounge = zp === 'big' ? ({ B: 'Guests sit by the stair: a 4-seat dining in the nook, a chai corner under the flight.', C: 'Guests sit by the stair: the day-bed corner, floor cushions under the flight.' }[o.gf] || 'Guests sit by the stair: a sofa and an armchair in the nook.')
-    : ({ B: behind + ': a 6-seat dining, a lit showcase, and a sitting nook by the stair.', C: behind + ': a teak jhoola beside a low gaddi; a day-bed corner by the stair.' }[o.gf] || behind + ': a sofa set round a coffee table, and a 4-seat dining nook by the stair.');
+  const nsc = o.scoot || 0;
+  const park = 'Inside the gate, an entry court where the dust stays: a shoe bench, the DB, the pump and a tap. ' + (nsc ? nsc + ' scooters park' : 'Scooters park') + ' nose-in along the shop wall.';
+  const behind = o.screen ? 'Behind the green screen' : 'Beside the scooter aisle';
+  const seats = { B: 'a diwan, two cane chairs and a chowki', C: 'a teak jhoola facing a low gaddi' }[o.gf] || 'two sofas facing each other and a bench under the stair';
+  const lounge = behind + ', the baithak round the nook by the stair: ' + seats + (o.bud === 'gf' ? '; the Buddha sits in a niche under the landing.' : '.');
+  const water = { pots: 'Beside the niche, moving water: a stacked-pot cascade in the pebbles.', urn: 'Beside the niche, moving water: a bubbling urn in the pebbles.', wall: 'Beside the niche, moving water: a slate water wall.', well: 'A bubbling stone bowl plays in the stair-well garden.' }[o.wGF] || 'Plants and pebbles fill the corner under the landing.';
   const ffo = { A: 'smart-storage (white + oak)', B: 'entertainer (walnut + brass)', C: 'library & calm (ash wood)' }[o.ff] || '';
   return [
     { title: 'Your corner plot', t0: 0, caps: [[0.4, 'Your 24′ × 39′-9″ corner plot: two shops and a guest area below, a 3 BHK above, a terrace on top.']] },
     { title: 'Panjabi Colony Rd', t0: 6.5, caps: [[6.8, fac], [11.2, 'Two shops face the road: 10′-1½″ × 12′-0″ and 12′-9″ × 12′-0″.'], [14.3, 'A 2′ plinth, and 12′-6″ walls on every floor.']] },
-    { title: 'Guest area', t0: 17, caps: [[17.3, 'Round the corner into the lane, in through the gate.'], [21.6, park], [27.4, lounge], [31.0, 'Toilet + bath on the lane-side wall, 11′-0″ × 6′-0″: a 4′-0″ WC and the bath, a door each.'], [32.6, 'One door from the hall opens into shop 1, right beside the kitchenette.'], [37.43, 'The kitchenette, 7′-4″ × 5′-3″, sits behind the smaller shop.'], [41.6, 'Guest room, 10′-3″ × 13′-6″.']] },
+    { title: 'Guest area', t0: 17, caps: [[17.3, 'Round the corner into the lane, in through the gate.'], [21.6, park], [26.4, lounge], [28.9, water], [31.0, 'Toilet + bath on the lane-side wall, 11′-0″ × 6′-0″: a 4′-0″ WC and the bath, a door each.'], [32.6, 'One door from the hall opens into shop 1, right beside the kitchenette.'], [37.43, 'The kitchenette, 7′-4″ × 5′-3″, sits behind the smaller shop.'], [41.6, 'Guest room, 10′-3″ × 13′-6″.']] },
     { title: 'The open stair', t0: 43.5, caps: [[43.7, 'The open stair starts right beside the guest room door: three flights, two turns, 22 risers of about 7″ on 10″ treads, plain painted concrete underneath.'], [47.4, 'Look up: this skylight is the only daylight inside, apart from the street-side windows and balconies.']] },
     { title: 'First floor · 3 BHK', t0: 52.5, caps: [[52.9, 'Up the stair to the first floor, shown with the ' + ffo + ' interiors.'], [64.6, 'It arrives by the living room; bedroom 1 (10′-3″ × 13′-6″) is a few steps along, where the terrace flight starts.'], [67.5, 'Living + dining, 19′-3″ × 13′-9″, with the mandir and the kitchen (9′-0″ × 15′-5″).'], [71.6, 'Bedroom 3, 13′-9″ × 12′-0″, opens onto the balcony.'], [74.3, 'A 3′-0″ balcony wraps round the lane and road sides.'], [77.2, 'Master bedroom, 14′-0″ × 11′-3″, with its own toilet.']] },
     { title: 'Terrace', t0: 80.7, caps: [[81.1, 'China mosaic on the terrace reflects the heat.'], [83.5, npan ? 'Over bedroom 1, the mumty room: sitting and exercise. Solar on its roof: ' + npan + ' × ' + SOLAR.watt + ' W ≈ ' + kw + ' kW.' : 'Over bedroom 1, the mumty room: sitting and exercise.'], [88.5, 'From above: the skylight, about 5′ × 7′, and two 1000 L tanks on the mumty.']] },
@@ -10627,7 +10828,7 @@ function trChapters(o, gold) {
   ];
 }
 function trBuild() {
-  const o = { gf: state.gf, ff: state.ff, fa: state.fa, zone: GFZ.v, walled: gfzWalled(), screen: GFZ.v === 'open' && GFZ.div !== 'none', scoot: GFZ.v === 'big' ? Math.min(GFZ_NUM[GFZ.n] || 0, 4) : Math.min(GFZ_NUM[GFZ.n] || 0, 3) };
+  const o = { gf: state.gf, ff: state.ff, fa: state.fa, screen: GFZ.div !== 'none', scoot: Math.min(GFZ_NUM[GFZ.n] || 0, GFZ_SLOTS.length), wGF: FEAT.wGF, bud: BUD.v };
   const keys = trKeys(o), segs = [];
   let cur = null;
   for (const kk of keys) { if (!cur || kk.cut) { cur = { keys: [] }; segs.push(cur); } cur.keys.push(kk); }
@@ -10715,7 +10916,7 @@ function trBegin() {
     TR.save = {
       px: camera.position.x, py: camera.position.y, pz: camera.position.z, fov: camera.fov, near: camera.near,
       tx: controls.target.x, ty: controls.target.y, tz: controls.target.z, ctl: controls.enabled,
-      view: state.view, time: state.time, gate: state.gate, screen: state.screen, shutter: state.shutter, playing, lbl: ld.visibility, mdoor: gfzDoorOpen(),
+      view: state.view, time: state.time, gate: state.gate, screen: state.screen, shutter: state.shutter, playing, lbl: ld.visibility,
     };
     TR.path = P; TR.t = 0; TR.paused = false; TR.ch = -1; TR.cap = -1; TR.op = -1; TR.dip = null; TR.inside = false;
     TR.day = trSunEl(state.time) >= 12 ? state.time : 10.5;
@@ -10757,9 +10958,7 @@ function trEvents(t, dt) {
   const P = TR.path, sv = TR.save, o = P.o;
   const gate = t > 16.5 && t < 48.4 ? true : sv.gate;
   if (state.gate !== gate) state.gate = gate;
-  const scr = GFZ.div === 'louvre' && t > 22.0 && t < 38.83 ? true : sv.screen;   // the louvres open as the camera comes in
-  const md = t > 26.5 && t < 36.5;                                  // and the main door, while the camera passes through it
-  if (md !== !!TR.mdoor) { TR.mdoor = md; gfzDoor(md || !!sv.mdoor); }
+  const scr = sv.screen;
   if (state.screen !== scr) state.screen = scr;
   const tm = t < P.gold0 ? TR.day : TR.day + (TR.gold - TR.day) * trEase((t - P.gold0) / 5.5);
   if (Math.abs(state.time - tm) > 1e-4) { state.time = tm; applySun(); }
@@ -10835,7 +11034,6 @@ function trRestore(keepFade) {
   });
   step('state', () => {
     state.view = sv.view; state.gate = sv.gate; state.screen = sv.screen; state.shutter = sv.shutter; state.time = sv.time; playing = sv.playing;
-    TR.mdoor = false; gfzDoor(!!sv.mdoor);
     walk.on = false; walk.keys.clear(); walk.drag = null; walk.vy = 0;
     interiorK = 0; applyView(); applySun(true); applyAmbient();
     if (typeof RQ === 'object' && RQ) RQ.expo = NaN;           // eye adaptation re-seeds at the restored view's exposure
@@ -10971,7 +11169,7 @@ function trInput() {
 const TRM = { el: null, cv: null, ctx: null, floorEl: null, sel: null, base: {}, fl: '', lx: 1e9, lz: 1e9, lyaw: 1e9, acc: 0, pos: 0, flash: null, css: 164, dpr: 1, X0: -41.5, Z0: -33.5, W: 47, dark: false };
 const TRM_ROOMS = [
   ['Ground floor', [
-    ['Aangan', -16.2, -23.6, 'gf', 135], ['Guest lounge', () => (GFZ.v === 'big' ? -29.9 : -16.6), () => (GFZ.v === 'big' ? -13.4 : -15.6), 'gf', 90], ['Guest room', -25.2, -1.9, 'gf', 180],
+    ['Entry court', -22.0, -23.4, 'gf', 145], ['Guest lounge', -29.6, -17.2, 'gf', 105], ['Guest room', -25.2, -1.9, 'gf', 180],
     ['Kitchenette', -16.8, -4.4, 'gf', 180], ['Toilet', -34.4, -20.4, 'gf', 110], ['Open stair', -26.2, -2.4, 'gf', 90],
     ['Shop 1', -8.5, -6.0, 'gf', -90], ['Shop 2', -8.5, -17.0, 'gf', -90]]],
   ['First floor', [
@@ -11029,7 +11227,7 @@ function trmBase(fl) {
     poly(q.poly, q.y1 < y + 4.2 ? (dk ? '#7d838c' : '#a8a196') : (dk ? '#e4e6ea' : '#33302c'));
   }
   // a few room names
-  const names = fl === 'gf' ? [['Shop 1', -6.4, -5.8], ['Shop 2', -6.4, -17.8], ['Guest', -30.3, 4.6], [(GFZ.v === 'big' ? { A: 'Baithak', B: 'Dining', C: 'Day-bed' } : { A: 'Dining', B: 'Sitting', C: 'Day-bed' })[state.gf] || 'Nook', -34.6, -12.6], ['Aangan', -20, GFZ.v === 'big' ? -18.0 : -22.6], ...(GFZ.v === 'big' ? [] : [[{ A: 'Lounge', B: 'Dining', C: 'Baithak' }[state.gf] || 'Lounge', -21, -14.2]])]
+  const names = fl === 'gf' ? [['Shop 1', -6.4, -5.8], ['Shop 2', -6.4, -17.8], ['Guest', -30.3, 4.6], ['Baithak', -33.4, -12.4], ['Court', -21.5, -22.8], ...(GFZ_NUM[GFZ.n] ? [['Scooters', -16.4, -15.8]] : [])]
     : fl === 'ff' ? [['Living', -20, -12], ['Kitchen', -5.2, -5.2], ['Bed 1', -30.3, 4.6], ['Master', -33, -23.5], ['Bed 3', -6.8, -16.5]]
       : [['Terrace', -12, -15], ['Mumty', -33, -12.2], ['Solar', -30.3, 4.8]];
   g.font = '600 8.5px Manrope,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = dk ? '#9aa0a8' : '#8a8378';
@@ -12040,19 +12238,17 @@ const clEl = (tag, cls, text) => { const e = document.createElement(tag); if (cl
 // rooms for the summaries: floor, name, outline. The first room that holds a spot gets it, so the small ones come first.
 let CL_ROOMS = null;
 function clRooms() {
-  const plan = typeof GFZ !== 'undefined' ? GFZ.v : 'small';
-  if (CL_ROOMS && CL_ROOMS.plan === plan) return CL_ROOMS;
+  if (CL_ROOMS) return CL_ROOMS;
   const R = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-  // the aangan and the lounge follow the aangan plan (Ground floor › Aangan): same rooms, different outlines
-  const xa = plan === 'open' ? xStE1 + 0.75 : GFZ_XN1, za = plan === 'small' ? GFZ_ZP - T4 : plan === 'big' ? zShP1 : GFZ_SCREEN[2];
-  const xl = plan === 'open' ? xa : GFZ_XN0, zl = plan === 'big' ? zStN1 : plan === 'small' ? GFZ_ZP : za;
-  const lounge = plan === 'big' ? [[xWi, zStN1], [xWi, tS2], [tE2, tS2], [tE2, zNi(tE2)], [xl, zNi(xl)], [xl, zStN1]]
-    : [[xWi, zStN1], [xWi, tS2], [tE2, tS2], [tE2, zNi(tE2)], [xl, zNi(xl)], [xl, zl], [xShB1, zl], [xShB1, zStN1]];
+  // the court + scooter aisle east of the green screen (to the beam line), the baithak west of it (Ground floor › Aangan)
+  const xs = GFZ_XS0, xa = GFZ_XS1;
+  const court = [[tE2, zNi(tE2)], [xShB1, zNi(xShB1)], [xShB1, zShP1], [xa, zShP1], [xa, GFZ_ZS0], [tE2, GFZ_ZS0]];
+  const lounge = [[xWi, zStN1], [xWi, tS2], [tE2, tS2], [tE2, GFZ_ZS0], [xs, GFZ_ZS0], [xs, zStN1]];
   CL_ROOMS = [
     ['gf', 'Toilet', [[xWi, tS1], [tE1, tS1], [tE1, zNi(tE1)], [xWi, zNi(xWi)]]],
     ['gf', 'Kitchenette', R(kW, xShB1, kNz, zS)],
     ['gf', 'Guest bedroom', R(xSEi, xSEei, zBw, zSEi)],
-    ['gf', 'Aangan', [[xa, zNi(xa)], [xShB1, zNi(xShB1)], [xShB1, za], [xa, za]]],
+    ['gf', 'Aangan', court],
     ['gf', 'Guest lounge', lounge],
     ['gf', 'Hall', [[xWi, zS], [kW - T4, zS], [kW - T4, kNz - T4], [xShB1, kNz - T4], [xShB1, zStN1], [xWi, zStN1]]],
     ['gf', 'Shop 1', R(xShB2, -0.05, zShP1, zS)],
@@ -12068,7 +12264,6 @@ function clRooms() {
     ['rf', 'Mumty room', [[xSEi, zSEi], [xSEei, zSEi], [xSEei, zStN1], [xStE1, zStN1], [xStE1, zS], [xSEi, zS]]],
     ['rf', 'Open terrace', [[xWo, zPo(xWo)], [EAST_FF, zPo(EAST_FF)], [EAST_FF, 0], [xSEeo, 0], [xSEeo, zStN2], [xWo, zStN2]]],
   ];
-  CL_ROOMS.plan = plan;
   return CL_ROOMS;
 }
 function clCellRooms(f, x0, z0, s, nx, nz) {
@@ -13631,7 +13826,7 @@ const DZ_MATS = [
 ];
 // Panel-only on purpose: overlays and readings with nothing of their own to tap in the 3D view (ids, or prefixes
 // ending in '.'). The smoke test fails for any other option that changes a finish material but cannot be picked.
-const DZ_PANEL_ONLY = ['elec.', 'plumb.', 'climate.', 'gf.aangan'];   // the aangan's plan is a layout choice (Furnish), like A/B/C
+const DZ_PANEL_ONLY = ['elec.', 'plumb.', 'climate.'];
 const dzPanelOnly = id => DZ_PANEL_ONLY.some(k => (k.endsWith('.') ? String(id).startsWith(k) : id === k));
 // facade features (p4/p7 EX.parts) by name: the option that shows each one
 const DZ_EXPART = [[/^stoneGate/, 'ext.stoneGate'], [/^stoneFF/, 'ext.stoneFF'], [/^stonePiers/, 'ext.stonePiers'], [/^(stoneName|nameOn)/, 'ext.stoneName'],
@@ -14151,6 +14346,10 @@ const VIEWS = {
 };
 let tween = null;
 function flyTo(v) { const V = VIEWS[v]; if (!V) return; tween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...V.pos), t1: new THREE.Vector3(...V.tgt) }; }
+// labels: those of the view on show, of the layout or facade on show, and (userData.show) those whose option is on
+function lblSync(v = state.view) {
+  for (const [view, arr] of Object.entries(LBL)) for (const o of arr) { const opt = o.userData.opt, sh = o.userData.show; let on = state.labels && view === v && (!opt || opt === 'gf' + state.gf || opt === 'fa' + state.fa); if (on && sh) { try { on = !!sh(); } catch (e) { on = false; } } o.visible = on; }
+}
 function applyView() {
   const v = state.view, cutaway = v === 'gf' || v === 'ff', showFF = v !== 'gf', showRF = !(v === 'gf' || v === 'ff');
   G.ff.visible = showFF; G.rf.visible = showRF;
@@ -14160,7 +14359,7 @@ function applyView() {
   G.gfCaps.visible = v === 'gf'; G.ffCaps.visible = v === 'ff';
   cutPlane.constant = v === 'gf' ? H.gf + state.cut : v === 'ff' ? H.ff + state.cut : 1e5;
   G.gfCaps.position.y = H.gf + state.cut - 0.05; G.ffCaps.position.y = H.ff + state.cut - 0.05;
-  for (const [view, arr] of Object.entries(LBL)) for (const o of arr) { const opt = o.userData.opt; o.visible = state.labels && view === v && (!opt || opt === 'gf' + state.gf || opt === 'fa' + state.fa); }
+  lblSync(v);
   { const A0 = G.gfo.A && G.gfo.A.userData; if (A0 && A0.louv) A0.louv.visible = state.louvres !== false; if (A0 && A0.louvLbl && state.louvres === false) A0.louvLbl.visible = false; }
   for (const m of SHUT) m.visible = state.shutter;
   $('cutrow').style.display = cutaway ? '' : 'none';
@@ -14281,7 +14480,7 @@ function walkPlace(inside) {
 function enterWalk() {
   walk.on = true; controls.enabled = false; tween = null;
   camera.fov = 70; camera.near = 0.15; camera.updateProjectionMatrix();
-  Object.assign(walk, { x: -16.2, z: -23.6, feet: H.gf, vy: 0, yaw: PI - 0.5, pitch: -0.07, tyaw: PI - 0.5, tpitch: -0.07, turnV: 0, vx: 0, vz: 0, bobA: 0, eye: state.sit ? EYE_SIT : psEyeH() });
+  Object.assign(walk, { x: -22.0, z: -23.4, feet: H.gf, vy: 0, yaw: PI - 0.62, pitch: -0.07, tyaw: PI - 0.62, tpitch: -0.07, turnV: 0, vx: 0, vz: 0, bobA: 0, eye: state.sit ? EYE_SIT : psEyeH() });
   PS.len = 1;
   { let k = 1; try { k = rqInsideK(walk.x, walk.z, walk.feet); } catch (e) { k = 1; } walk.place = walkPlace(k); }
   uiSitSync(); uiSection('walk');
@@ -14707,7 +14906,7 @@ async function boot(saved) {
     lstep('Terrace, mumty, skylight and solar'); await tick(); buildTerrace();
     railBuildAll();                                  // stair railings in every style, once all the floors are in
     lstep('Facade styles'); await tick(); buildFacades();
-    lstep('Furniture options'); await tick(); buildFixedInteriors(); buildGFOptions(); buildFFOptions(); buildElectrical();
+    lstep('Furniture options'); await tick(); buildFixedInteriors(); buildGFOptions(); buildFFOptions(); buildFeatures(); buildElectrical();
     lstep('Street and neighbours'); await tick(); buildSite();
     lstep('Lighting'); RQ.mods = await mods;         // never rejects; null after a 9 s timeout
     setupDynamic(); setupUI();                       // the light count is fixed from here on

@@ -3719,10 +3719,10 @@ const kitBox = c => kitV(c) !== 'balcony';                // the kitchen still f
 EX.CHOICES.kitchen = [['box', 'Today’s window', '2′-10″ over the sink', 1], ['wide', 'Wide window', '6′-11″, sill at counter height', 1],
   ['french', 'Glass doors', 'floor to 8′, Juliet rail', 2], ['balcony', 'Kitchen balcony', 'kitchen 12′ long + 3′ balcony', 2]];
 EX.CHOICES.kitDiv = [['louvre', 'Louvred screen', 'closes it off from bedroom 3'], ['planter', 'Planter', 'waist-high, plants on top'], ['none', 'Open', 'one long balcony']];
-EX.CHOICES.laundry = [['none', 'No', 'washing stays on the first floor'], ['room', 'Laundry room', 'enclosed, beside the mumty', 2]];
+EX.CHOICES.laundry = [['none', 'No', 'washing stays on the first floor'], ['room', 'Laundry room', 'the mumty carried on to the lane, one block', 2]];
 exChoOpt('kitchen', 'Kitchen opening', 'Kitchen opening', 35, 'More daylight and a view down the kitchen from the stair. The balcony version moves the kitchen wall back onto the beam line of the shops below.');
 exChoOpt('kitDiv', 'Kitchen balcony divider', 'Kitchen opening', 36, 'Only with the kitchen balcony: between it and bedroom 3’s balcony.');
-exChoOpt('laundry', 'Laundry on the terrace', EXS_TER, 73, 'An enclosed washing room built onto the mumty’s east wall, with a canopy over both doors. The washing machine moves up from the first floor.');
+exChoOpt('laundry', 'Laundry on the terrace', EXS_TER, 73, 'The mumty carried on north to the lane parapet, so it stays one rectangular block: washing, drying racks under a skylight, ironing and storage, with doors from the stair and from the terrace. The terrace garden gives way and the washing machine moves up from the first floor.');
 
 // a part (exPart, p4) whose walls' walk collision, windows' daylight and wall caps (floor views) follow its visibility
 function exVarPart(name, floor, vis, fn, opts) {
@@ -6995,7 +6995,7 @@ function buildFeatures() {
   FEAT.lbl.famGF = label('gf', 'Family wall', 'medals + photos', -35.4, ly + 2.6, tS2 + 0.4); FEAT.lbl.famGF.userData.show = () => FEAT.fam === 'gf';
   FEAT.lbl.famSt = label('gf', 'Family gallery', 'medals + photos over the first landing', -35.75, H.gf + 10.6, zS - 0.8); FEAT.lbl.famSt.userData.show = () => FEAT.fam === 'stair';
   { const [x, z] = FEAT_SPOT.ffBal(); FEAT.lbl.wFF = label('ff', 'Balcony fountain', '', x, H.ff + 4.2, z); FEAT.lbl.wFF.userData.show = () => FEAT.wFF !== 'none'; }
-  FEAT.lbl.rf = label('rf', 'Terrace garden', '', -34.3, H.rf + 4.6, -20.3); FEAT.lbl.rf.userData.show = () => FEAT.wRF !== 'none' || BUD.v === 'terrace';
+  FEAT.lbl.rf = label('rf', 'Terrace garden', '', -34.3, H.rf + 4.6, -20.3); FEAT.lbl.rf.userData.show = () => !(EX.feat && EX.feat.laundry === 'room') && (FEAT.wRF !== 'none' || BUD.v === 'terrace');
   // water never casts a shadow
   const noCast = o => { try { o.traverse(q => { if (q.isMesh && (q.material === WTR.sheet || q.material === WTR.pool)) q.castShadow = false; }); } catch (e) { /* cosmetic */ } };
   for (const f of ['gf', 'ff', 'rf']) for (const g of Object.values(FEAT.g[f])) noCast(g);
@@ -7005,15 +7005,17 @@ const WTR_NAMES = { pots: 'stacked-pot cascade', urn: 'bubbling urn', wall: 'sla
 function featShow() {
   try {
     const set = (f, v) => { for (const [k, g] of Object.entries(FEAT.g[f] || {})) g.visible = k === v; };
-    set('gf', FEAT.wGF); set('ff', FEAT.wFF); set('rf', FEAT.wRF);
+    // the terrace laundry room (p7d) covers the terrace garden's corner: its deck, pond and Buddha give way
+    let lau = false; try { lau = EX.feat.laundry === 'room'; } catch (e) { /* before p2b2 */ }
+    set('gf', FEAT.wGF); set('ff', FEAT.wFF); set('rf', lau ? 'none' : FEAT.wRF);
     if (FEAT.wellPlant) FEAT.wellPlant.visible = FEAT.wGF !== 'well';
-    if (FEAT.deck) FEAT.deck.visible = FEAT.wRF !== 'none' || BUD.v === 'terrace';
-    for (const [k, g] of Object.entries(BUD.g)) g.visible = k === BUD.v + '|' + BUD.size;
+    if (FEAT.deck) FEAT.deck.visible = !lau && (FEAT.wRF !== 'none' || BUD.v === 'terrace');
+    for (const [k, g] of Object.entries(BUD.g)) g.visible = k === BUD.v + '|' + BUD.size && !(lau && BUD.v === 'terrace');
     if (FEAT.budPlants) FEAT.budPlants.visible = BUD.v === 'gf';
     if (FEAT.budAlt) FEAT.budAlt.visible = BUD.v !== 'gf';
     for (const [k, g] of Object.entries(FEAT.famG)) g.visible = k === FEAT.fam;
     if (FEAT.stairArt) FEAT.stairArt.visible = FEAT.fam !== 'stair';
-    WTR.on = (FEAT.wGF !== 'none') + (FEAT.wFF !== 'none') + (FEAT.wRF !== 'none');
+    WTR.on = (FEAT.wGF !== 'none') + (FEAT.wFF !== 'none') + (FEAT.wRF !== 'none' && !lau);
     const sub = (o, s) => { if (!o) return; const e = o.element, q = e.querySelector('small') || e.appendChild(document.createElement('small')); q.textContent = s; };
     sub(FEAT.lbl.wGF, WTR_NAMES[FEAT.wGF] + ', beside the Buddha'); sub(FEAT.lbl.wFF, WTR_NAMES[FEAT.wFF] + ', seen from the living room');
     sub(FEAT.lbl.rf, [FEAT.wRF !== 'none' ? WTR_NAMES[FEAT.wRF] : '', BUD.v === 'terrace' ? 'the Buddha' : ''].filter(Boolean).join(' · ') + ' · big pots on a deck');
@@ -7069,13 +7071,26 @@ const SOLAR = { panels: 0, watt: 545, tilt: 27, mumtyN: 0, terraceN: 0 };
 function solarCount() { let f = {}; try { f = EX.feat || {}; } catch (e) { /* before p2b2 */ } return (f.solar ? SOLAR.mumtyN : 0) + (f.solarMore ? SOLAR.terraceN : 0); }
 function solarKw() { return solarCount() * SOLAR.watt / 1000; }
 // walk mode (p8): the mumty roof is the tank level, reached by the steel stair that leans on the mumty's north wall
-let MUMTY_TOP = [];                                   // walkable roof inside its parapet (set in buildTerrace)
+// (with the laundry room, p7d, the mumty reaches the lane parapet: the stair leans on its east wall and climbs west)
+let MUMTY_TOP = [], MUMTY_TOP_X = [];                 // walkable roof inside its parapet, without / with the laundry (set in buildTerrace)
 const CTX_SOLIDS = [];                                // the neighbours' building masses in plan, with heights, for the breeze (p18)
 const LADDER = { x0: -26.45, x1: -24.05, z0: -15.33, z1: -10.43, z2: -10.08 };   // steel stair between its handrails x0..x1: foot z0, roof edge z1, on to z2
+const LADDER_X = { z0: -23.9, z1: -21.5, xE: xSEeo + 0.35, xF: xSEeo + 0.35 + 4.9, x2: xSEeo };   // laundry version: handrails z0..z1, foot xF, roof edge xE, on to x2
+const lauIsOn = () => { try { return EX.feat.laundry === 'room'; } catch (e) { return false; } };
+const mumtyTop = () => (lauIsOn() && MUMTY_TOP_X.length ? MUMTY_TOP_X : MUMTY_TOP);
 function ladderAt(x, z) {
+  if (lauIsOn()) {
+    const L = LADDER_X; if (!(z >= L.z0 && z <= L.z1 && x >= L.x2 && x <= L.xF)) return null;
+    return x <= L.xE ? H.mumty : H.rf + (H.mumty - H.rf) * (L.xF - x) / (L.xF - L.xE);
+  }
   const L = LADDER; if (!(x >= L.x0 && x <= L.x1 && z >= L.z0 && z <= L.z2)) return null;
   return z >= L.z1 ? H.mumty : H.rf + (H.mumty - H.rf) * (z - L.z0) / (L.z1 - L.z0);
 }
+// the mumty roof's outline (slab edges 0'-4" past the walls; t = its parapet), the north window over the stair's top flight
+// [x0, x1, sill, head above the floor], the door from the stair landing into the laundry (x, in the north wall), and the
+// two vent pipes that rise where the laundry stands (they go up through it when it is built)
+const MTR = { t: 0.25, mx0: xWo - 0.35, mz0: zStN2 - 0.35, mzs: 0.35, sx0: xSEo - 0.35, sx1: xSEeo + 0.35, sz1: zSEo + 0.35 };
+const MT_WIN = [-35.6, -31.6, 3.5, 7.0], LAU_DI = [-26.95, -24.45], LAU_VENTS = [[-38.15, -10.45], [-38.15, -30.3]];
 // generic transform (rx, ry, rz in 'YXZ' order: heading, then lean about the local long axis)
 function exAtR(x, y, z, rx, ry, rz, fn) {
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')); m.setPosition(x, y, z);
@@ -7186,16 +7201,19 @@ function buildTerrace() {
     // the room's east wall, so the floor beside the stair is as wide as the room; one door to the terrace, one roof, the
     // skylight over the well and a window in the north wall for more light down the stair. No inside walls: the stair's
     // railing is all there is where the floor meets the well. Plain plaster inside, outside paint skins.
-    const wx0 = -35.6, wx1 = -31.6, wS = y + 3.5, wH = y + 7.0;                    // north window, over the stair's top flight
+    const [wx0, wx1] = MT_WIN, wS = y + MT_WIN[2], wH = y + MT_WIN[3];             // north window, over the stair's top flight
     W(xWo, xWi, 0, zStN2, y, yM); W(xWo, xSEi, 0, zS, y, yM);                       // west wall; the corner by the south-west notch
-    W(xWo, wx0, zStN1, zStN2, y, yM); W(wx1, xSEeo, zStN1, zStN2, y, yM); sillW(wx0, wx1, zStN1, zStN2, y, wS); lintel(wx0, wx1, zStN1, zStN2, wH, yM);
+    // north wall; the stretch by the landing (LAU_DI) is p7d's: solid, or the door into the laundry room
+    W(xWo, wx0, zStN1, zStN2, y, yM); W(wx1, LAU_DI[0], zStN1, zStN2, y, yM); W(LAU_DI[1], xSEeo, zStN1, zStN2, y, yM);
+    sillW(wx0, wx1, zStN1, zStN2, y, wS); lintel(wx0, wx1, zStN1, zStN2, wH, yM);
     windowAt((wx0 + wx1) / 2, (zStN1 + zStN2) / 2, 0, wx1 - wx0, wS, wH, zStN1 - zStN2, { panes: 3 });
     W(xSEo, xSEi, zSEo, 0, y, yM); W(xSEo, xSEeo, zSEo, zSEi, y, yM);                // room part: west and south (party walls)
     W(xSEei, xSEeo, zSEo, zDr, y, yM); W(xSEei, xSEeo, zStN1, zStN2, y, yM); lintel(xSEei, xSEeo, zDr, zStN1, y + DH, yM);   // east wall + door
     railLine([xSEi + 0.1, y, zS + 0.08], [xStE1 + 0.06, y, zS + 0.08], 10);         // well edge, room side
     railLine([xStE1 + 0.06, y, zS + 0.08], [xStE1 + 0.06, y, zWellN], 4);           // east edge, open only where the stair arrives (north)
     bxr(xWo - o, xWo, yP, yM, zStN2, 0, E); bxr(xWo, xSEo, yP, yM, 0, o, E); bxr(xWo - o, xWo, yP, yM, zStN2 - o, zStN2, E);
-    bxr(xWo, wx0, y, yM, zStN2 - o, zStN2, E); bxr(wx1, xSEeo + o, y, yM, zStN2 - o, zStN2, E); bxr(wx0, wx1, y, wS, zStN2 - o, zStN2, E); bxr(wx0, wx1, wH, yM, zStN2 - o, zStN2, E);
+    bxr(xWo, wx0, y, yM, zStN2 - o, zStN2, E); bxr(wx1, LAU_DI[0], y, yM, zStN2 - o, zStN2, E); bxr(LAU_DI[1], xSEeo + o, y, yM, zStN2 - o, zStN2, E);
+    bxr(wx0, wx1, y, wS, zStN2 - o, zStN2, E); bxr(wx0, wx1, wH, yM, zStN2 - o, zStN2, E);
     bxr(xSEo - o, xSEo, y, yM, 0, zSEo + o, E); bxr(xSEo - o, xSEeo + o, y, yM, zSEo, zSEo + o, E);
     bxr(xSEeo, xSEeo + o, y, yM, zDr, zSEo + o, E); bxr(xSEeo, xSEeo + o, y, yM, zStN2 - o, zStN1, E); bxr(xSEeo, xSEeo + o, y + DH, yM, zStN1, zDr, E);
     floorR(xStE1, xSEei, zStN1, zS, y + 0.012, FL.vit); floorR(xSEi, xSEei, zS, zSEi, y + 0.012, FL.vit);
@@ -7203,10 +7221,11 @@ function buildTerrace() {
     ceilingLight(-30.3, 5.0, yM); ceilingLight(-26.2, -5.0, yM);
     // one roof over all of it: outside-paint fascia, then a 1'-6" parapet with a coping all round, open only where the
     // steel stair arrives, so the roof is a tank level you can walk on
-    const t = 0.25, mx0 = xWo - 0.35, mz0 = zStN2 - 0.35, mzs = 0.35, sx0 = xSEo - 0.35, sx1 = xSEeo + 0.35, sz1 = zSEo + 0.35;
+    const { t, mx0, mz0, mzs, sx0, sx1, sz1 } = MTR;
     const ROOF = [[sx0, sz1], [sx1, sz1], [sx1, mz0], [mx0, mz0], [mx0, mzs], [sx0, mzs]];
     prism(ROOF, yM, H.mumty, A.slab, [SK]);
     for (let k = 0; k < ROOF.length; k++) {
+      if (k === 2) continue;                                                        // the north edge is p7d's: it moves to the lane with the laundry
       const a = ROOF[k], b = ROOF[(k + 1) % ROOF.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
       if (Math.abs(nz) > 0.5) bxr(Math.min(a[0], b[0]) - o, Math.max(a[0], b[0]) + o, yM, H.mumty, a[1], a[1] + nz * o, E);
       else bxr(a[0], a[0] + nx * o, yM, H.mumty, Math.min(a[1], b[1]) - o, Math.max(a[1], b[1]) + o, E);
@@ -7215,10 +7234,11 @@ function buildTerrace() {
       bxr(x0, x1, H.mumty, hp, z0, z1, E); bxr(x0 - 0.05, x1 + 0.05, hp, hp + 0.1, z0 - 0.05, z1 + 0.05, EX.coping);
       coll([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], H.mumty, hp);
     };
-    par(sx0, sx1, sz1 - t, sz1); par(sx1 - t, sx1, mz0 + t, sz1 - t);                  // south, east
-    par(mx0, LADDER.x0 - 0.1, mz0, mz0 + t); par(LADDER.x1 + 0.1, sx1, mz0, mz0 + t);  // north, open at the steel stair
+    par(sx0, sx1, sz1 - t, sz1); par(sx1 - t, sx1, mz0 + t, sz1 - t);                  // south, east (the north side, open at the steel stair, is p7d's)
     par(mx0, mx0 + t, mz0 + t, mzs); par(mx0, sx0 + t, mzs - t, mzs); par(sx0, sx0 + t, mzs, sz1 - t);   // west side round the notch
     MUMTY_TOP = [[sx0 + t, sz1 - t], [sx1 - t, sz1 - t], [sx1 - t, mz0 + t], [mx0 + t, mz0 + t], [mx0 + t, mzs - t], [sx0 + t, mzs - t]];
+    { const zR = x => zPo(x) - 0.35, tn = t * nrm;                                    // with the laundry: the roof runs on to the lane parapet
+      MUMTY_TOP_X = [[sx0 + t, sz1 - t], [sx1 - t, sz1 - t], [sx1 - t, zR(sx1 - t) + tn], [mx0 + t, zR(mx0 + t) + tn], [mx0 + t, mzs - t], [sx0 + t, mzs - t]]; }
     // skylight: plastered curb with a coping, toughened glass on an MS frame, plus a sky-reflecting top pane
     bxr(-33.35, -27.65, H.mumty, H.mumty + 0.7, -1.15, -1.5, E); bxr(-33.35, -27.65, H.mumty, H.mumty + 0.7, -8.7, -9.05, E);
     bxr(-33.35, -33.0, H.mumty, H.mumty + 0.7, -1.5, -8.7, E); bxr(-28.0, -27.65, H.mumty, H.mumty + 0.7, -1.5, -8.7, E);
@@ -7229,25 +7249,14 @@ function buildTerrace() {
     bxr(-33.3, -33.18, H.mumty + 0.7, H.mumty + 0.8, -1.32, -8.88, A.frame); bxr(-27.82, -27.7, H.mumty + 0.7, H.mumty + 0.8, -1.32, -8.88, A.frame);
     exPH(5.6, 7.8, -30.5, H.mumty + 0.765, -5.1, EX.glass);
     coll([[-33.35, -9.05], [-27.65, -9.05], [-27.65, -1.15], [-33.35, -1.15]], H.mumty, H.mumty + 0.8);   // no walking on the glass
-    // mumty door in the east wall: MS frame, chajja with drip, porch light, wall light
-    // (its chajja and porch lights are lauPorch, p7d: the laundry room's canopy replaces them)
+    // mumty door in the east wall: MS frame, chajja with drip, porch light, wall light (with the laundry room, p7d, the
+    // chajja runs on over the laundry's door beside it)
     doorway('z', (xSEei + xSEeo) / 2, zStN1, zDr, T9, y, { side: 1, m: A.door, open: 0 });
-    // your steel stair to the tank level: it leans on the mumty's north wall like the hypotenuse of a right triangle
-    // (about 60 degrees), from the terrace up to the gap in the roof parapet. Ten risers of ~10", chequered-plate treads,
-    // handrails both sides that carry on over the roof edge; walk mode climbs it between the handrails (LADDER, p8).
-    { const L = LADDER, rise = H.mumty - y, n = 10, ms = F.mblack, hr = 3.0;
-      const at2 = f => [y + rise * f, L.z0 + (L.z1 - L.z0) * f];
-      for (const x of [L.x0 + 0.06, L.x1 - 0.06]) {
-        bar([x, y, L.z0], [x, H.mumty, L.z1], 0.14, ms);                                           // stringer
-        bar([x, y + hr, L.z0], [x, H.mumty + hr, L.z1], 0.09, ms);                                 // handrail
-        bar([x, H.mumty + hr, L.z1], [x, H.mumty + hr, L.z2 + 0.35], 0.09, ms);                    // ...on over the roof edge
-        for (const f of [0, 0.5, 1]) { const [yy, zz] = at2(f); bar([x, yy, zz], [x, yy + hr, zz], 0.06, ms); }   // posts
-        bar([x, H.mumty, L.z2 + 0.35], [x, H.mumty + hr, L.z2 + 0.35], 0.06, ms);
-        bx(0.3, 0.04, 0.4, x, y, L.z0, ms);                                                         // base plate
-        collLine([x, L.z0 - 0.05], [x, L.z2 + 0.35], y + 0.3, H.mumty + hr);
-      }
-      for (let k = 1; k < n; k++) { const [yy, zz] = at2(k / n); bxr(L.x0 + 0.13, L.x1 - 0.13, yy - 0.06, yy, zz - 0.05, zz + 0.5, EX.ms); }   // treads
-    }
+    { const yc = y + Math.min(DH + 0.3, H.mumty - H.rf - 0.25);
+      bxr(xSEeo, xSEeo + 2.0, yc, yc + 0.25, zDr + 0.4, zStN1 - 0.4, E); bxr(xSEeo + 1.86, xSEeo + 1.93, yc - 0.07, yc, zDr + 0.4, zStN1 - 0.4, E);
+      ceilingLight(xSEeo + 1.0, -8.1, y + DH + 0.3, 0.3);
+      at(xSEeo + o, y + DH - 0.2, zDr + 0.6, -HP, () => { bx(0.28, 0.42, 0.22, 0, 0, -0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, -0.11, EX.light, 10); }); }
+    // the steel stair to the tank level is p7d's: on the mumty's north wall, or on the laundry's east wall
     // tanks, lightning arrester, dish
     waterTank(-35.4, H.mumty, -2.9); waterTank(-35.4, H.mumty, -7.25);
     for (const tz of [-2.9, -7.25]) coll([[-37.35, tz - 1.95], [-33.45, tz - 1.95], [-33.45, tz + 1.95], [-37.35, tz + 1.95]], H.mumty, H.mumty + 4.8);
@@ -7263,18 +7272,18 @@ function buildTerrace() {
     exPart('solarTerrace', 'rf', c => c.solarMore, () => {
       const n0 = SOLAR.panels; solarArray(-5.06, -5.25, 4, 7.5); SOLAR.terraceN = SOLAR.panels - n0;
     });
-    exPart('solarInverter', 'rf', c => (c.solar || c.solarMore) && c.laundry !== 'room', () => {
+    exPart('solarInverter', 'rf', c => c.solar || c.solarMore, () => {
       bx(1.3, 1.8, 0.45, xSEeo + 0.23 + o, y + 3.6, -2.6, F.white, HP); bx(0.5, 0.3, 0.05, xSEeo + 0.47 + o, y + 4.6, -2.6, F.blackGlass, HP);
       rod([xSEeo + 0.25 + o, y + 5.4, -2.6], [xSEeo + 0.25 + o, yM, -2.6], 0.06, F.mblack);
     });
     // vent pipe terminals with cowls (the internal ventilation pipes)
-    for (const [vx, vz] of VENTS) { if (vx === LAU_VENT[0] && vz === LAU_VENT[1]) continue; ventCowl(vx, y, vz, 4.0); }   // the kitchenette's vent: p7d (it rises through the laundry)
+    for (const [vx, vz] of VENTS) { if (LAU_VENTS.some(([a, b]) => a === vx && b === vz)) continue; ventCowl(vx, y, vz, 4.0); }   // the two where the laundry stands: p7d
     // AC outdoor units for the five split ACs (electrical layout, p7b), rain-water outlets (khurra) at the parapet foot
-    elOutdoorUnits(y);
-    for (const [kx, kz] of [[xWi + 0.05, -29.0], [2.55, -0.85], [2.55, -25.8]]) bx(0.35, 0.3, 0.35, kx, y, kz, F.mblack);
+    elOutdoorUnits(y, EL_ODU().slice(1));                                           // the first (north-west corner) is p7d's: it goes up on the laundry roof
+    for (const [kx, kz] of [[2.55, -0.85], [2.55, -25.8]]) bx(0.35, 0.3, 0.35, kx, y, kz, F.mblack);   // (the north-west one is p7d's)
     // planters, drying stand (the mumty room's sitting + exercise furniture: mumtyLounge, below)
     // pots (the raised beds of Exterior › Terrace garden fit between the ones along the street parapets)
-    for (const [px, pz, k] of [[-1.0, -1.5, 2], [1.75, -14.0, 0], [1.85, -20.0, 1], [-24.0, zPi(-24) + 1.0, 0], [-12.0, zPi(-12) + 1.0, 2]]) at(px, y, pz, 0, () => plant(k, 0.9, k === 1 ? F.potW : F.pot));   // (the pot at -15.3 is p7d's: the laundry stands there)
+    for (const [px, pz, k] of [[-1.0, -1.5, 2], [1.75, -14.0, 0], [1.85, -20.0, 1], [-12.0, zPi(-12) + 1.0, 2], [-15.3, -1.6, 0]]) at(px, y, pz, 0, () => plant(k, 0.9, k === 1 ? F.potW : F.pot));   // (the one by the lane at -24 is p7d's)
     for (const lx of [-21.0, -15.0]) { bar([lx, y, -14.0], [lx, y + 5.5, -14.0], 0.1, F.chrome); bar([lx, y, -18.0], [lx, y + 5.5, -18.0], 0.1, F.chrome); }
     for (let k = 0; k < 5; k++) { const zz = -14.0 - k; rod([-21.0, y + 5.4, zz], [-15.0, y + 5.4, zz], 0.015, F.mblack); }
     bar([-21.0, y + 5.5, -14.0], [-21.0, y + 5.5, -18.0], 0.1, F.chrome); bar([-15.0, y + 5.5, -14.0], [-15.0, y + 5.5, -18.0], 0.1, F.chrome);
@@ -7288,14 +7297,15 @@ function buildTerrace() {
   // (in the dining corner and the master bedroom they run inside plastered ducts, p3; only the slab crossing is drawn)
   withBatch(G.ff, () => { for (const [vx, vz, y0] of [[-38.15, -10.45, H.ff], [-14.1, -1.3, H.rf - H.slab], [-19.15, zNi(-19.15) + 0.35, H.ff + 7.0], [-38.15, -30.3, H.rf - H.slab]]) cyl(0.17, 0.17, H.rf - y0, vx, y0, vz, A.pvc, 12); });
   exLabel('rf', c => c.laundry !== 'room', () => ['Mumty', 'stair + room, one door'], [-25.4, H.rf + 4.6, -12.2]); label('rf', '2 × 1000 L tanks', 'on the mumty roof', -35.4, H.mumty + 6.2, -5.0);
-  label('rf', 'Sitting + exercise', 'mumty room over bedroom 1', -30.6, H.rf + 5.6, 5.0); label('rf', 'Steel stair', 'up to the tanks', -25.25, H.rf + 3.4, -13.6);
+  label('rf', 'Sitting + exercise', 'mumty room over bedroom 1', -30.6, H.rf + 5.6, 5.0);
+  exLabel('rf', c => c.laundry !== 'room', () => ['Steel stair', 'up to the tanks'], [-25.25, H.rf + 3.4, -13.6]);
+  exLabel('rf', c => c.laundry === 'room', () => ['Steel stair', 'up to the tanks, on the laundry wall'], [-19.4, H.rf + 3.0, -21.6]);
   label('rf', 'Skylight', 'daylight down the stair well', -30.5, H.mumty + 3.2, -5.1);
   exLabel('rf', c => c.solar, () => [`Solar ${SOLAR.mumtyN} × ${SOLAR.watt} W ≈ ${(SOLAR.mumtyN * SOLAR.watt / 1000).toFixed(1)} kW`, `on the mumty roof, facing true south, ${SOLAR.tilt}° tilt`], [-30.34, H.mumty + 7.0, 7.14]);
   exLabel('rf', c => c.solarMore, () => [`Solar ${SOLAR.terraceN} × ${SOLAR.watt} W ≈ ${(SOLAR.terraceN * SOLAR.watt / 1000).toFixed(1)} kW`, 'raised 7′-6″ over the terrace'], [-5.06, H.rf + 13.6, -5.25]);
   label('rf', 'Vent pipes', 'internal toilet + kitchen ventilation', -19.15, H.rf + 6.0, -24.0); label('rf', 'China-mosaic terrace', 'reflects heat', -12.0, H.rf + 1.5, -19.0);
 }
 const VENTS = [[-38.15, -10.45], [-38.15, -30.3], [-19.15, -24.95], [-14.1, -1.3], [-4.0, -9.3]];
-const LAU_VENT = [-14.1, -1.3];                        // the kitchenette's vent: inside the laundry room's pipe duct when it is built
 // vent pipe terminal with a cowl, h ft above y
 function ventCowl(vx, y, vz, h) { cyl(0.17, 0.17, h, vx, y, vz, F.pvcG, 12); add(new THREE.ConeGeometry(0.42, 0.45, 14), F.pvcG, vx, y + h + 0.45, vz); cyl(0.2, 0.2, 0.25, vx, y + h - 0.05, vz, F.pvcG, 12); }
 /* ---- terrace extras (Exterior options): garden beds + tulsi, pergola with a jhoola, shade sail ----
@@ -7333,13 +7343,17 @@ function exTerraceExtras() {
     const ex = EAST_FF - T4, z0 = -19.0, z1 = -15.0;
     at(ex, y, (z0 + z1) / 2, -HP, () => exBed(z1 - z0, D, [-1, 2, 0], r));
     exColl([[ex - 0.05 - D, z0], [ex, z0], [ex, z1], [ex - 0.05 - D, z1]], y, y + 1.65, garden);
-    // tulsi vrindavan: terracotta pedestal with a white band, a diya niche facing the mumty door, the tulsi on top
-    const tx = -23.0, tz = -13.0;
-    bx(1.4, 0.25, 1.4, tx, y, tz, EX.coping); bx(1.15, 2.1, 1.15, tx, y + 0.25, tz, EX.clay); bx(1.4, 0.18, 1.4, tx, y + 2.35, tz, EX.white);
-    bx(0.4, 0.45, 0.06, tx - 0.56, y + 1.0, tz, F.soil, HP); bx(0.1, 0.1, 0.1, tx - 0.6, y + 1.02, tz, F.brass);
-    exBedPlant(0, 0.55, tx, y + 2.5, tz);
-    exColl([[tx - 0.7, tz - 0.7], [tx + 0.7, tz - 0.7], [tx + 0.7, tz + 0.7], [tx - 0.7, tz + 0.7]], y, y + 2.5, garden);
   }));
+  // tulsi vrindavan: terracotta pedestal with a white band, a diya niche facing the mumty door, the tulsi on top; with the
+  // laundry room (p7d) its wall and door stand where it was, so it moves out a few feet, still facing both doors
+  for (const [nm, tx, tz, vis] of [['terraceGarden.tulsi', -23.0, -13.0, c => c.terraceGarden && c.laundry !== 'room'], ['terraceGarden.tulsiL', -18.0, -11.4, c => c.terraceGarden && c.laundry === 'room']]) {
+    exPart(nm, 'rf', vis, () => exSeeded(7150, () => {
+      bx(1.4, 0.25, 1.4, tx, y, tz, EX.coping); bx(1.15, 2.1, 1.15, tx, y + 0.25, tz, EX.clay); bx(1.4, 0.18, 1.4, tx, y + 2.35, tz, EX.white);
+      bx(0.4, 0.45, 0.06, tx - 0.56, y + 1.0, tz, F.soil, HP); bx(0.1, 0.1, 0.1, tx - 0.6, y + 1.02, tz, F.brass);
+      exBedPlant(0, 0.55, tx, y + 2.5, tz);
+    }));
+    exColl([[tx - 0.7, tz - 0.7], [tx + 0.7, tz - 0.7], [tx + 0.7, tz + 0.7], [tx - 0.7, tz + 0.7]], y, y + 2.5, vis);
+  }
   // pergola: MS posts and beams, wood-look rafters (they follow Frames, slats and fins), a jhoola hung from two rafters
   const px = [-11.5, -5.45, 0.6], pz = [-25.0, -15.5], hB = y + 8.0;
   exPart('pergola', 'rf', perg, () => {
@@ -7840,15 +7854,14 @@ function elData() {
   elP(rf, r, 'inv', xSEei, 3.3, EL_INV_Z, 'w', 1, 'hybrid solar inverter, 2 × 150 Ah tubular batteries on a trolley, DC isolator for the mumty-roof panels; backup for both floors via the changeover at the main DB');
   r = 'Terrace';
   B.terrace = elP(rf, r, 'sb', xSEei, 4.0, -5.6, 'w', 6, 'by the terrace door: terrace + mumty lights, 6A');
-  elP(rf, r, 's16', xSEeo, 1.5, -4.5, 'e', 1, 'weatherproof 16A: pump, tools, string lights', 'v:laundry=none');
-  elP(rf, r, 's16', -19.0, 1.5, LAU.zn1, 'n', 1, 'weatherproof 16A: pump, tools, string lights', 'v:laundry=room');
-  r = 'Laundry';                                                                                  // the terrace laundry room (p7d)
-  B.lau = elP(rf, r, 'sb', xSEeo + 0.045, 4.0, -4.9, 'e', 4, 'inside by the door: lights, exhaust, LED shelf', 'v:laundry=room');
-  elP(rf, r, 's16', -19.37, 4.6, LAU.zs, 'n', 1, 'washing machine', 'v:laundry=room');
-  elP(rf, r, 's6', -17.9, 3.6, LAU.zn0, 's', 1, 'iron, by the ironing board', 'v:laundry=room');
-  elP(rf, r, 's6', -15.0, 4.5, LAU.zs, 'n', 1, 'spare: steamer, vacuum charger', 'v:laundry=room');
+  elP(rf, r, 's16', xSEeo, 1.5, -4.5, 'e', 1, 'weatherproof 16A: pump, tools, string lights');
+  r = 'Laundry';                                                                                  // the terrace laundry room: the mumty carried on to the lane (p7d)
+  B.lau = elP(rf, r, 'sb', xSEei, 4.0, -14.6, 'w', 5, 'inside, by the terrace door: lights, exhaust, LED shelf, sockets', 'v:laundry=room');
+  elP(rf, r, 's16', -36.25, 4.6, LAU.zt, 'n', 1, 'washing machine', 'v:laundry=room');
+  elP(rf, r, 's6', xSEei, 3.6, -17.15, 'w', 1, 'iron, by the ironing board', 'v:laundry=room');
+  elP(rf, r, 's6', -30.3, 4.4, LAU.zt, 'n', 1, 'spare: steamer, vacuum charger', 'v:laundry=room');
   elP(rf, r, 's6', xSEeo, 1.5, -5.4, 'e', 1, 'weatherproof 6A');
-  elP(rf, r, 's6', xWi, 1.5, -22.6, 'e', 1, 'weatherproof 6A, terrace garden: the fountain\'s pump, garden lights');
+  elP(rf, r, 's6', xWi, 1.5, -22.6, 'e', 1, 'weatherproof 6A, terrace garden: the fountain\'s pump, garden lights', 'v:laundry=none');
   elLights(B);
 }
 // an up-and-down wall light (outside and on the balconies): dark aluminium body, glowing slots top and bottom
@@ -7909,11 +7922,12 @@ function elLights(B) {
   elL(B.mumty, 'lt', -30.3, CM, 5.0, 'ceil', 1, 'sitting light'); elL(B.mumty, 'lt', -26.2, CM, -5.0, 'ceil', 1, 'light at the top of the stair');
   fan(B.mumty, -33.2, 6.4, 'rf');
   elL(B.mumty, 'pd', -34.3, CM, -5.2, 'ceil', 5, 'pendants down the stair well, 2-way with the first floor');
-  elL(B.terrace, 'ol', xSEeo + 1.0, DH + 0.3, -8.1, 'ceil', 1, 'light over the terrace door', { lay: 'v:laundry=none' });
-  elL(B.terrace, 'ol', -21.0, CM, -8.2, 'ceil', 1, 'light under the canopy, over both doors', { lay: 'v:laundry=room' });
-  elL(B.lau, 'lt', -19.2, CM, -3.0, 'ceil', 2, 'two ceiling lights', { lay: 'v:laundry=room' });
-  elL(B.lau, 'led', -17.5, 5.56, LAU.zs - 0.9, 'ceil', 1, 'LED strip under the cabinets', { lay: 'v:laundry=room' });
-  elL(B.lau, 'ex', LAU.x1, 7.1, -4.6, 'w', 1, 'exhaust fan', { lay: 'v:laundry=room', drawn: true });
+  elL(B.terrace, 'ol', xSEeo + 1.0, DH + 0.3, -8.1, 'ceil', 1, 'light over the terrace door');
+  elL(B.terrace, 'ol', xSEeo + 1.0, DH + 0.25, -12.5, 'ceil', 1, 'light over the laundry door', { lay: 'v:laundry=room' });
+  elL(B.lau, 'lt', -35.6, CM, -14.6, 'ceil', 2, 'ceiling lights, wet side', { lay: 'v:laundry=room' });
+  elL(B.lau, 'lt', -35.6, CM, -24.2, 'ceil', 2, 'ceiling lights, lane side', { lay: 'v:laundry=room' });
+  elL(B.lau, 'led', -30.5, 5.56, LAU.zs - 0.9, 'ceil', 1, 'LED strip under the shelf', { lay: 'v:laundry=room' });
+  elL(B.lau, 'ex', -37.2, 7.1, LAU.zn(-37.2), 's', 1, 'exhaust fan', { lay: 'v:laundry=room', drawn: true });
   elL(B.terrace, 'ol', xSEeo, 7.0, 3.0, 'e', 1, 'terrace wall light');
 }
 // split-AC indoor units: floor, room, x, z (wall face), facing, bottom height, width; outdoor units on the terrace
@@ -8543,21 +8557,22 @@ function plData() {
   plPipe('sup', [[-19.6, f(2.0), -24.7], [xStE2 + 0.18, f(2.0), -24.7], [xStE2 + 0.18, f(2.0), -24.0], [xStE2 + 0.18, f(3.6), -24.0]]);               // shower
   plPipe('sup', [[xStE2 + 0.18, f(2.0), -24.7], [xStE2 + 0.18, f(2.0), -23.6], [xStE2 + 0.18, f(8.1), -23.6]]);                                       // geyser
   plPipe('sup', [[xStE2 + 0.18, f(2.0), -24.7], [xStE2 + 0.18, f(2.0), zT2b - 0.18], [-25.6, f(2.3), zT2b - 0.18]]);    // basin
-  const LN = 'v:laundry=none', LR = 'v:laundry=room', KB = 'v:kitchen=box|wide|french', KBAL = 'v:kitchen=balcony';   // plan versions (p3b, p7d)
-  plPipe('sup', [[-21.0, r(0.3), -4.0], [-21.0, r(2.5), -4.0]], LN);
-  plP('rf', 'Terrace', 'sup', -21.0, 2.7, -4.0, 'Terrace tap', '', 'for the plants and cleaning; by the terrace door', LN);
-  plPipe('sup', [[-18.0, r(0.3), -4.0], [-18.0, r(0.3), -5.8], [-18.0, r(2.2), LAU.zn1 - 0.15]], LR);
-  plP('rf', 'Terrace', 'sup', -18.0, 2.4, LAU.zn1 - 0.15, 'Terrace tap', '', 'for the plants and cleaning; outside the laundry, under its window', LR);
-  // the laundry room: taps straight from the tanks above; one floor trap; its waste down the dining-corner duct
-  plPipe('sup', [[-22.55, r(0.3), -4.0], [-22.55, r(0.3), -1.1], [-21.75, r(0.3), -1.1], [-21.75, r(1.6), -1.0]], LR);
-  plPipe('sup', [[-21.75, r(0.3), -1.1], [-15.3, r(0.3), -1.1], [-15.3, r(3.35), -0.95]], LR);
-  plPipe('sup', [[-18.8, r(0.3), -1.1], [-18.8, r(3.9), -0.95]], LR); plPipe('sup', [[-17.2, r(0.3), -1.1], [-17.2, r(3.35), -0.95]], LR);
-  plPipe('waste', [[-15.0, r(0.0), -3.2], [-14.1, r(-0.3), -1.3]], LR);
-  plPipe('waste', [[-16.4, r(2.4), -1.4], [-16.4, r(-0.2), -1.4], [-14.1, r(-0.3), -1.3]], LR);
-  plPipe('waste', [[-14.1, r(-0.3), -1.3], [-14.1, g(-1.4), -1.3], [-17.0, g(-1.4), -1.5]], LR);
-  plP('rf', 'Laundry', 'sup', -19.4, 3.4, -1.0, 'Laundry taps', '', 'machine inlet, two sink taps and a low tap for buckets, by gravity from the tanks right above', LR);
-  plP('rf', 'Laundry', 'waste', -15.0, 0.3, -3.2, 'Floor trap', '3″', 'the machine, the double sink and the floor drain to one trap; the floor falls to it', LR);
-  plP('ff', 'Living + dining', 'waste', -14.1, 4.0, -1.3, 'Laundry stack', '3″', "down the dining-corner duct beside the kitchenette's vent, to the kitchenette's gully trap and the second chamber", LR);
+  const LR = 'v:laundry=room', KB = 'v:kitchen=box|wide|french', KBAL = 'v:kitchen=balcony';   // plan versions (p3b, p7d)
+  plPipe('sup', [[-21.0, r(0.3), -4.0], [-21.0, r(2.5), -4.0]]);
+  plP('rf', 'Terrace', 'sup', -21.0, 2.7, -4.0, 'Terrace tap', '', 'for the plants and cleaning; by the terrace door');
+  // the laundry room (the mumty carried on to the lane, p7d): taps by gravity from the tanks on the mumty roof, one floor
+  // trap, its waste into the attached toilet's stack in the corner duct right below (the toilet is under the wet run)
+  const S1v = [-38.15, -10.45];
+  plPipe('sup', [[-35.4, m(0.3), -7.25], [-35.4, m(0.3), -10.6], [-37.1, m(0.3), -10.6], [-37.1, r(2.2), -10.6], [-30.4, r(2.2), -10.6], [-30.4, r(3.2), -10.45]], LR);
+  plPipe('sup', [[-36.25, r(2.2), -10.6], [-36.25, r(3.9), -10.45]], LR); plPipe('sup', [[-34.1, r(2.2), -10.6], [-34.1, r(1.6), -10.45]], LR);
+  plPipe('sup', [[-32.2, r(2.2), -10.6], [-32.2, r(3.2), -10.45]], LR);
+  plPipe('waste', [[-36.25, r(0.6), -10.5], [-36.25, r(-0.25), -10.7], [-34.1, r(-0.3), -12.3]], LR);
+  plPipe('waste', [[-31.3, r(2.4), -10.6], [-31.3, r(-0.2), -10.7], [-34.1, r(-0.3), -12.3]], LR);
+  plPipe('waste', [[-34.1, r(0.0), -12.3], [-34.1, r(-0.35), -11.0], [S1v[0], r(-0.4), -11.0], [S1v[0], r(-0.4), S1v[1]]], LR);
+  plPipe('soil', [[S1v[0], r(4.0), S1v[1]], [S1v[0], m(3.0), S1v[1]]], LR);
+  plP('rf', 'Laundry', 'sup', -36.25, 3.9, -10.45, 'Laundry taps', '', 'machine inlet, a low tap for buckets and two sink taps, by gravity from the tanks on the mumty roof', LR);
+  plP('rf', 'Laundry', 'waste', -34.1, 0.3, -12.3, 'Floor trap', '3″', "the machine, the double sink and the floor drain to one trap; the floor falls to it", LR);
+  plP('rf', 'Laundry', 'soil', S1v[0] + 0.1, 3.0, S1v[1], 'Stack + vent', '4″', "the attached toilet's stack, in the tiled corner duct: it takes the laundry's trap, and its vent carries on through the new roof", LR);
   plPipe('sup', [[-19.6, r(0.3), -4.0], [2.4, r(0.3), -4.0], [2.4, r(0.3), -1.4], [2.4, f(2.2), -1.4]]);
   plPipe('sup', [[2.4, f(2.2), -1.4], [1.2, f(2.2), -1.4]], KB); plPipe('sup', [[2.4, f(2.2), -1.4], [-2.2, f(2.2), -1.4]], KBAL);
   plPipe('sup', [[2.4, r(0.3), -4.0], [1.3, r(0.3), -4.0], [1.3, r(0.3), zK2 - 0.45], [1.3, f(2.6), zK2 - 0.45]], 'v:kitchen=box|wide|french&laundry=none');
@@ -8618,7 +8633,11 @@ function plData() {
   IC.forEach(([x, z], i) => plP('gf', 'Guest lounge', 'soil', x, 0.15, z, 'Chamber', String(i + 1), i === 2 ? 'last inspection chamber: out under the gate to the sewer in the lane' : 'inspection chamber, 1′-6″ × 1′-6″, with a tiled cover in the lounge floor'));
   /* rainwater: the terrace outlets down to the drains */
   for (const [x, z, xo, zo, side] of [[xWi + 0.05, -29.0, -38.3, zPo(-38.3) - 0.35, 'lane'], [2.55, -0.85, 3.3, -0.85, 'road'], [2.55, -25.8, 3.3, -25.8, 'road']]) {
-    plPipe('rain', [[x, r(0.15), z], [xo, r(-0.2), zo], [xo, g(-1.4), zo], [xo + (side === 'road' ? 2.5 : 0), g(-1.6), zo - (side === 'lane' ? 2.5 : 0)]]);
+    // the north-west outlet is inside the laundry room when it is built: the laundry's roof drains to the same pipe instead
+    const nw = side === 'lane';
+    plPipe('rain', [[x, r(0.15), z], [xo, r(-0.2), zo]], nw ? 'v:laundry=none' : null);
+    if (nw) plPipe('rain', [[-38.9, m(0.15), zPo(-38.9) + 0.2], [xo, m(-0.2), zo], [xo, r(-0.2), zo]], 'v:laundry=room');
+    plPipe('rain', [[xo, r(-0.2), zo], [xo, g(-1.4), zo], [xo + (side === 'road' ? 2.5 : 0), g(-1.6), zo - (side === 'lane' ? 2.5 : 0)]]);
     plP('ff', 'Outside', 'rain', xo, 6.0, zo, 'Rain pipe', '4″', `terrace outlet down a 4" pipe to the ${side} drain (or a recharge pit)`);
   }
 }
@@ -8699,130 +8718,220 @@ function plPanelSync() {
 }
 
 /* ---------------- the terrace laundry room (Terrace › Laundry room) ----------------
-   An enclosed washing room built onto the mumty's east wall, along the south parapet (hidden from both streets, beside
-   the drying stand, right under the tanks so the water comes by gravity), 9'-8" x 4'-9" inside:
-   - along the south wall: a low tap over a washing stone (for buckets and hand washing), the top-loading machine on a
-     granite plinth, a terrazzo double sink (one basin with a scrubbing board) with open bays for the basket, bucket and
-     detergents; grey wall cabinets above with an open wooden shelf lit underneath; a tiled pipe duct in the corner
-     takes the kitchenette's vent up through the roof and the laundry's waste down the dining-corner duct below
-   - a skylight over the middle with a pulley drying rack under it: clothes dry indoors in the monsoon and in dust storms
-   - the door (8'-0" x 2'-6", like the toilet doors) in the north wall right beside the mumty door, a window, a fold-down
-     ironing board between them, brooms and mops on the east wall, an exhaust fan
-   - its roof carries on north as a canopy over both doors (in place of the mumty door's chajja)
-   With it, the washing machine leaves the first floor (the balcony nook goes; with the kitchen balcony, that corner
-   gets a utensil platform instead), the two AC units that stood here move east along the parapet, the inverter box
-   moves to the laundry's east wall. Tiles: the toilets' wall and floor tiles (Toilets › tiles), so wet areas match. */
-const LAU = { x0: xSEeo, x1: xShB1, x2: xShB2, zs: zS - 0.1, zn0: -5.63, zn1: -6.0, dA: -22.35, dB: -19.85, wA: -17.3, wB: -14.6, cx1: -18.8, cz: -10.3 };
+   The mumty carried on north to the lane parapet, so mumty + laundry stay one rectangular block (16'-5" wide over the
+   walls, the south-west notch as before), about 15' x 20' inside, over the attached toilet and the master bedroom. The
+   new east wall carries the mumty's east wall on over the living room: the slab needs a beam under it.
+   - the wet run along the mumty's north wall, right over the attached toilet: a tiled duct in the south-west corner (the
+     toilet's 4" soil + waste stack takes the laundry's floor trap; its vent carries on up through the new roof), the
+     top-loading machine on a granite plinth, a washing stone with a low tap and a terrazzo double sink under the stair
+     window (deck taps), wall cabinets either side of the window, a lit shelf, a tall cupboard for brooms and the vacuum
+   - two doors: from the stair landing (in the mumty's north wall, 8'-0" x 2'-6" like the toilet doors) and onto the
+     terrace beside the mumty door, under one chajja; a window on the east wall; on the lane side two windows and a
+     terracotta jaali for a through-breeze; a skylight over two pulley drying racks, so clothes dry indoors in the
+     monsoon and in dust storms
+   - storage along the west (party) wall: bedding, suitcases, seasonal clothes; a folding counter with baskets under the
+     lane windows; the ironing board folds against the east wall by its socket
+   - the steel stair to the tank level moves to the east wall (climbing west, LADDER_X in p7), the master bedroom's AC
+     unit goes up on the new roof, the two vent pipes rise through the corners; the terrace garden (deck + pond, p6c)
+     gives way and the tulsi moves out a few feet (p7)
+   Off, the mumty is as it was (mumtyBase: the roof's north edge, the steel stair on the north wall, the wall by the
+   landing, the north-west vents, outlet, pot and AC unit). Tiles: the toilets' wall and floor tiles (Toilets › tiles). */
+const LAU = {
+  x0: xWi + 0.12, x1: xSEei, zs: zStN2, zt: zStN2 - EXO - 0.016,   // inside faces: west (a lining over the coping's lip), east, south; the tiles on it
+  zn: x => zPi(x) + 0.1,                                       // inside face of the lane wall (a lining over the coping's inner lip)
+  di: LAU_DI, eA: -13.75, eB: -11.25, wA: -20.9, wB: -17.9,    // doors: from the landing (x, p7) and to the terrace (z); east window (z)
+  win: [[-36.6, -33.6], [-28.6, -25.6]], jl: [-32.6, -29.6],   // lane side: two windows and the jaali between them (x)
+  sill: 3.6, head: 7.0, sk: [-33.2, -28.6, -20.4, -16.6],      // their sill and head over the floor; skylight x0, x1, z0, z1
+};
 const lauOn = c => c.laundry === 'room', lauOff = c => c.laundry !== 'room';
 // a handful of shared colours for the plastic odds and ends (each distinct material costs a draw call)
 let LAU_P = null;
-function lauP() { return LAU_P || (LAU_P = { blue: mat(0x2f6fb5, 0.4), white: mat(0xf0ede6, 0.7), red: mat(0xc2643a, 0.6), yellow: mat(0xe8d23a, 0.45), metal: mat(0xa9acb0, 0.35, 0.6), cab: mat(0x8e9195, 0.45) }); }
+function lauP() { return LAU_P || (LAU_P = { blue: mat(0x2f6fb5, 0.4), white: mat(0xf0ede6, 0.7), red: mat(0xc2643a, 0.6), yellow: mat(0xe8d23a, 0.45), metal: mat(0xa9acb0, 0.35, 0.6), cab: mat(0x8e9195, 0.45), wicker: mat(0xb48c5c, 0.85) }); }
 function lauBuild() {
-  const y = H.rf, yP = H.rf + H.par, yM = H.mumty - H.slab, E = A.ext, L = LAU, o = EXO, T = A.bathW;
-  // what stands here without the laundry: the mumty door's chajja and porch lights, a pot, the kitchenette's vent, two AC units
-  const zDr = zStN1 + 3.5;
-  exVarPart('lauNo.porch', 'rf', lauOff, () => {
-    const yc = y + Math.min(DH + 0.3, H.mumty - H.rf - 0.25);
-    bxr(xSEeo, xSEeo + 2.0, yc, yc + 0.25, zDr + 0.4, zStN1 - 0.4, E); bxr(xSEeo + 1.86, xSEeo + 1.93, yc - 0.07, yc, zDr + 0.4, zStN1 - 0.4, E);
-    ceilingLight(xSEeo + 1.0, -8.1, y + DH + 0.3, 0.3);
-    at(xSEeo + o, y + DH - 0.2, zDr + 0.6, -HP, () => { bx(0.28, 0.42, 0.22, 0, 0, -0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, -0.11, EX.light, 10); });
-    at(-15.3, y, -1.6, 0, () => plant(0, 0.9, F.pot));
-    ventCowl(LAU_VENT[0], y, LAU_VENT[1], 4.0);
-    elOutdoorUnits(y, EL_ODU().slice(3));
+  const y = H.rf, yP = H.rf + H.par, yM = H.mumty - H.slab, E = A.ext, o = EXO, R = MTR, t = R.t, hp = H.mumty + 1.5;
+  const par = (x0, x1, z0, z1) => { bxr(x0, x1, H.mumty, hp, z0, z1, E); bxr(x0 - 0.05, x1 + 0.05, hp, hp + 0.1, z0 - 0.05, z1 + 0.05, EX.coping); coll([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], H.mumty, hp); };
+  /* the mumty as it was */
+  exVarPart('mumtyBase', 'rf', lauOff, () => {
+    // the wall by the landing, its outside paint and the mumty's skirting along it
+    W(LAU_DI[0], LAU_DI[1], zStN1, zStN2, y, yM); bxr(LAU_DI[0], LAU_DI[1], y, yM, zStN2 - o, zStN2, E);
+    bxr(LAU_DI[0], LAU_DI[1], y, y + SK_H, zStN1, zStN1 + SK_T, FL.vit);
+    // the roof's north fascia and parapet, open where the steel stair arrives
+    bxr(R.mx0 - o, R.sx1 + o, yM, H.mumty, R.mz0 - o, R.mz0, E);
+    par(R.mx0, LADDER.x0 - 0.1, R.mz0, R.mz0 + t); par(LADDER.x1 + 0.1, R.sx1, R.mz0, R.mz0 + t);
+    // the steel stair to the tank level: it leans on the mumty's north wall like the hypotenuse of a right triangle (about
+    // 60 degrees), from the terrace up to the gap in the roof parapet. Ten risers of ~10", chequered-plate treads, handrails
+    // both sides that carry on over the roof edge; walk mode climbs it between the handrails (ladderAt, p7)
+    { const L = LADDER, rise = H.mumty - y, n = 10, ms = F.mblack, hr = 3.0;
+      const at2 = f => [y + rise * f, L.z0 + (L.z1 - L.z0) * f];
+      for (const x of [L.x0 + 0.06, L.x1 - 0.06]) {
+        bar([x, y, L.z0], [x, H.mumty, L.z1], 0.14, ms);                                           // stringer
+        bar([x, y + hr, L.z0], [x, H.mumty + hr, L.z1], 0.09, ms);                                 // handrail
+        bar([x, H.mumty + hr, L.z1], [x, H.mumty + hr, L.z2 + 0.35], 0.09, ms);                    // ...on over the roof edge
+        for (const f of [0, 0.5, 1]) { const [yy, zz] = at2(f); bar([x, yy, zz], [x, yy + hr, zz], 0.06, ms); }   // posts
+        bar([x, H.mumty, L.z2 + 0.35], [x, H.mumty + hr, L.z2 + 0.35], 0.06, ms);
+        bx(0.3, 0.04, 0.4, x, y, L.z0, ms);                                                         // base plate
+        collLine([x, L.z0 - 0.05], [x, L.z2 + 0.35], y + 0.3, H.mumty + hr);
+      }
+      for (let k = 1; k < n; k++) { const [yy, zz] = at2(k / n); bxr(L.x0 + 0.13, L.x1 - 0.13, yy - 0.06, yy, zz - 0.05, zz + 0.5, EX.ms); }   // treads
+    }
+    // the vents, the outlet in the corner, a pot by the lane parapet, the master bedroom's AC unit
+    for (const [vx, vz] of LAU_VENTS) ventCowl(vx, y, vz, 4.0);
+    bx(0.35, 0.3, 0.35, xWi + 0.05, y, -29.0, F.mblack);
+    at(-24.0, y, zPi(-24) + 1.0, 0, () => plant(0, 0.9, F.pot));
+    elOutdoorUnits(y, EL_ODU().slice(0, 1));
   });
-  // the room
+  /* the room */
   exVarPart('lau.room', 'rf', lauOn, () => {
-    W(L.x0, L.x2, 0, L.zs, yP + 0.2, yM, E);                                                     // the parapet carries on up as its south wall (over the coping)
-    W(L.x1, L.x2, L.zn1, zS, y, yM, E);                                                         // east wall
-    W(L.x0, L.dA, L.zn1, L.zn0, y, yM, E); lintel(L.dA, L.dB, L.zn1, L.zn0, y + DH, yM, E);
-    W(L.dB, L.wA, L.zn1, L.zn0, y, yM, E); sillW(L.wA, L.wB, L.zn1, L.zn0, y, y + 4.0, E); lintel(L.wA, L.wB, L.zn1, L.zn0, y + 7.0, yM, E);
-    W(L.wB, L.x2, L.zn1, L.zn0, y, yM, E);
-    doorway('x', (L.zn0 + L.zn1) / 2, L.dA, L.dB, L.zn0 - L.zn1, y, { m: A.doorW, side: 1, open: 70 });
-    windowAt((L.wA + L.wB) / 2, (L.zn0 + L.zn1) / 2, 0, L.wB - L.wA, y + 4.0, y + 7.0, L.zn0 - L.zn1, { panes: 2 });
-    at((L.wA + L.wB) / 2, 0, L.zn1, PI, () => exGrill(L.wB - L.wA - 0.12, 2.94, y + 4.03, 0.05));
-    // tiles all round inside, the floor, the pipe duct in the south-east corner
-    cuSkin('x', L.zs, L.x0, L.x1, -1, y, yM, T);
-    cuSkin('x', L.zn0, L.x0, L.x1, 1, y, yM, T, [[L.dA, L.dB, y, y + DH], [L.wA, L.wB, y + 4.0, y + 7.0]]);
-    cuSkin('z', L.x0 + o, L.zn0, L.zs, 1, y, yM, T); cuSkin('z', L.x1, L.zn0, L.zs, -1, y, yM, T);
-    floorR(L.x0, L.x1, L.zs, L.zn0, y + 0.012, FL.bath);
-    bxr(-14.3, L.x1, y, yM, L.zs - 1.05, L.zs, T); coll([[-14.3, L.zs - 1.05], [L.x1, L.zs - 1.05], [L.x1, L.zs], [-14.3, L.zs]], y, yM);
-    bxr(-15.05, -14.85, y + 0.015, y + 0.03, -3.3, -3.1, A.steel);                               // floor trap
-    // roof slab + canopy over both doors, low upstand with a coping, skylight, spout
-    const xr0 = xSEeo + 0.39, SKY = [[-20.2, -2.0], [-16.2, -2.0], [-16.2, -4.4], [-20.2, -4.4]];
-    const R = [[xr0, 0], [L.x2 + 0.2, 0], [L.x2 + 0.2, L.zn1 - 0.2], [L.cx1, L.zn1 - 0.2], [L.cx1, L.cz], [xr0, L.cz]];
-    prism(R, yM, H.mumty, A.slab, [SKY]);
-    bxr(L.x2 + 0.2, L.x2 + 0.2 + o, yM, H.mumty, L.zn1 - 0.2, 0, E); bxr(L.cx1, L.x2 + 0.2 + o, yM, H.mumty, L.zn1 - 0.2 - o, L.zn1 - 0.2, E);
-    bxr(L.cx1 - o, L.cx1, yM, H.mumty, L.cz, L.zn1 - 0.2, E); bxr(xr0, L.cx1, yM, H.mumty, L.cz - o, L.cz, E);
-    bxr(xr0, L.cx1, yM - 0.07, yM, L.cz + 0.08, L.cz + 0.14, E);                                  // drip under the canopy edge
-    const up = (x0, x1, z0, z1) => { bxr(x0, x1, H.mumty, H.mumty + 0.5, z0, z1, E); bxr(x0 - 0.04, x1 + 0.04, H.mumty + 0.5, H.mumty + 0.58, z0 - 0.04, z1 + 0.04, EX.coping); };
-    up(L.x2 - 0.05, L.x2 + 0.2, L.zn1 - 0.2, 0); up(L.cx1, L.x2 + 0.2, L.zn1 - 0.2, L.zn1 + 0.05); up(L.cx1, L.cx1 + 0.25, L.cz, L.zn1 - 0.2); up(xr0, L.cx1 + 0.25, L.cz, L.cz + 0.25);
-    up(xr0, L.x2 - 0.05, -0.25, 0);                                                              // none of its water runs onto the neighbour
-    bxr(-20.25, -16.15, H.mumty, H.mumty + 0.55, -1.95, -2.05, E); bxr(-20.25, -16.15, H.mumty, H.mumty + 0.55, -4.35, -4.45, E);
-    bxr(-20.25, -20.15, H.mumty, H.mumty + 0.55, -2.05, -4.35, E); bxr(-16.25, -16.15, H.mumty, H.mumty + 0.55, -2.05, -4.35, E);
-    bxr(-20.2, -16.2, H.mumty + 0.55, H.mumty + 0.6, -2.0, -4.4, A.glass); bxr(-18.26, -18.14, H.mumty + 0.55, H.mumty + 0.65, -2.0, -4.4, A.frame);
-    exPH(3.9, 2.3, -18.2, H.mumty + 0.605, -3.2, EX.glass);
-    bar([L.x2 + 0.1, H.mumty + 0.1, L.zn1 - 0.1], [L.x2 + 0.9, H.mumty - 0.1, L.zn1 - 0.6], 0.12, F.pvcG);   // spout onto the terrace
-    // the kitchenette's vent rises in the duct and out through the roof
-    ventCowl(LAU_VENT[0], H.mumty, LAU_VENT[1], 3.0);
-    // canopy light, a wall light by the laundry door, the inverter box on the east wall, a tap outside
-    ceilingLight(-21.0, -8.2, yM, 0.3); ceilingLight(-19.2, -3.0, yM, 0.45); ceilingLight(-14.9, -3.0, yM, 0.45);
-    at(-19.5, y + DH - 0.2, L.zn1 - o, PI, () => { bx(0.28, 0.42, 0.22, 0, 0, 0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, 0.11, EX.light, 10); });
-    bx(1.3, 1.8, 0.45, L.x2 + 0.23 + o, y + 3.6, -3.0, F.white, HP); bx(0.5, 0.3, 0.05, L.x2 + 0.47 + o, y + 4.6, -3.0, F.blackGlass, HP);
-    rod([L.x2 + 0.25 + o, y + 5.4, -3.0], [L.x2 + 0.25 + o, yM, -3.0], 0.06, F.mblack);
-    cyl(0.04, 0.04, 0.3, -18.0, y + 2.2, L.zn1 - 0.15, F.chrome, 8, HP, 0);
-    // two AC units of the guest room and bedroom 1, moved east along the parapet (clear of the raised solar frame's legs)
-    elOutdoorUnits(y, [[-9.9, -1.7, PI], [-5.06, -1.7, PI]]);
+    const L = LAU, WL = A.wall, yW = yP + 0.2, ys = y + L.sill, yh = y + L.head, tn = t * nrm, zR = x => zPo(x) - 0.35;
+    // west: the party wall carries on up from the parapet (over its coping); a lining inside covers the coping's lip
+    W(xWo, xWi, zPo(xWo), zStN2, yW, yM, E); bxr(xWi, L.x0, y, yM, zPi(xWi), zStN2, WL);
+    // the lane side: the parapet carries on up as its wall (over the coping), two windows and a terracotta jaali
+    const NW = (a, b, y0, y1) => WN(zPo, a, b, 0, T4 * nrm, y0, y1, E);
+    const OPN = [[L.win[0][0], L.win[0][1], 'w'], [L.jl[0], L.jl[1], 'j'], [L.win[1][0], L.win[1][1], 'w']];
+    let xc = xWo;
+    for (const [a, b] of OPN) { NW(xc, a, yW, yM); NW(a, b, yW, ys); NW(a, b, yh, yM); xc = b; }
+    NW(xc, xSEeo, yW, yM);
+    for (const [a, b, k] of OPN) {
+      const cx = (a + b) / 2, zc = zPo(cx) + T4 * nrm / 2;
+      if (k === 'w') windowAt(cx, zc, ANG, b - a, ys, yh, T4 * nrm, { panes: 2 });
+      else at(cx, 0, zc, ANG, () => {
+        for (const dz of [-0.07, 0.07]) scrPlane(b - a - 0.04, yh - ys - 0.04, 0, ys + 0.02, dz, scrMat('jaaliClay'));
+        bx(b - a + 0.3, 0.1, T4 * nrm + 0.4, 0, ys - 0.1, 0, A.marble);
+      });
+    }
+    for (const [p, q, ya, yb] of cuRects(L.x0, L.x1, y, yM, OPN.map(([a, b]) => [a, b, ys, yh]))) slant(zPi, p, q, 0, 0.1, ya, yb, WL);
+    // east, onto the terrace: the door beside the mumty's, a window; the steel stair leans on it further north
+    const xa = xSEei, xb = xSEeo, zN = zPi(xSEeo);
+    W(xa, xb, L.eB, zStN2, y, yM, WL); lintel(xa, xb, L.eA, L.eB, y + DH, yM, WL);
+    W(xa, xb, L.wB, L.eA, y, yM, WL); sillW(xa, xb, L.wA, L.wB, y, y + 3.5, WL); lintel(xa, xb, L.wA, L.wB, y + 7.0, yM, WL);
+    W(xa, xb, zN, L.wA, y, yM, WL);
+    doorway('z', (xa + xb) / 2, L.eA, L.eB, T9, y, { m: A.doorW, side: 1, open: 0 });
+    windowAt((xa + xb) / 2, (L.wA + L.wB) / 2, HP, L.wB - L.wA, y + 3.5, y + 7.0, T9, { panes: 2 });
+    const sk = (z0, z1, y0, y1) => bxr(xb, xb + o, y0, y1, z0, z1, E);
+    sk(L.eB, zStN2 - o, y, yM); sk(L.eA, L.eB, y + DH, yM); sk(L.wB, L.eA, y, yM); sk(L.wA, L.wB, y, y + 3.5); sk(L.wA, L.wB, y + 7.0, yM); sk(zN, L.wA, y, yM);
+    // the door from the stair landing, in the mumty's north wall, opening into the laundry
+    doorway('x', (zStN1 + zStN2) / 2, L.di[0], L.di[1], zStN1 - zStN2, y, { m: A.doorW, side: -1, open: 70 });
+    lintel(L.di[0], L.di[1], zStN1, zStN2, y + DH, yM);
+    // tiles on the wet wall (round the stair window and the door), the toilets' floor tiles
+    cuSkin('x', zStN2 - o, L.x0, L.x1, -1, y, yM, A.bathW, [[MT_WIN[0], MT_WIN[1], y + MT_WIN[2], y + MT_WIN[3]], [L.di[0], L.di[1], y, y + DH]]);
+    floorP([[L.x0, zStN2], [L.x1, zStN2], [L.x1, L.zn(L.x1)], [L.x0, L.zn(L.x0)]], y + 0.012, FL.bath);
+    // roof: one slab with the mumty's, a skylight over the drying racks, fascia, a 1'-6" parapet with a coping, open where
+    // the steel stair arrives (walk mode: MUMTY_TOP_X, p7)
+    const [k0, k1, k2, k3] = L.sk;
+    prism([[R.mx0, R.mz0], [R.sx1, R.mz0], [R.sx1, zR(R.sx1)], [R.mx0, zR(R.mx0)]], yM, H.mumty, A.slab, [[[k0, k3], [k1, k3], [k1, k2], [k0, k2]]]);
+    bxr(R.sx1, R.sx1 + o, yM, H.mumty, zR(R.sx1) - o, R.mz0 + o, E); bxr(R.mx0 - o, R.mx0, yM, H.mumty, zR(R.mx0) - o, R.mz0 + o, E);
+    slant(zR, R.mx0 - o, R.sx1 + o, -o, 0, yM, H.mumty, E);
+    par(R.sx1 - t, R.sx1, LADDER_X.z1 + 0.1, R.mz0 + t); par(R.sx1 - t, R.sx1, zR(R.sx1) + tn, LADDER_X.z0 - 0.1); par(R.mx0, R.mx0 + t, zR(R.mx0) + tn, R.mz0 + t);
+    slant(zR, R.mx0, R.sx1, 0, tn, H.mumty, hp, E); slant(zR, R.mx0 - 0.05, R.sx1 + 0.05, -0.05, tn + 0.05, hp, hp + 0.1, EX.coping);
+    coll([[R.mx0, zR(R.mx0)], [R.sx1, zR(R.sx1)], [R.sx1, zR(R.sx1) + tn], [R.mx0, zR(R.mx0) + tn]], H.mumty, hp);
+    const cb = (x0, x1, z0, z1) => bxr(x0, x1, H.mumty, H.mumty + 0.55, z0, z1, E);
+    cb(k0 - 0.1, k1 + 0.1, k3, k3 + 0.1); cb(k0 - 0.1, k1 + 0.1, k2 - 0.1, k2); cb(k0 - 0.1, k0, k2, k3); cb(k1, k1 + 0.1, k2, k3);
+    bxr(k0 - 0.05, k1 + 0.05, H.mumty + 0.55, H.mumty + 0.6, k2 - 0.05, k3 + 0.05, A.glass);
+    bxr((k0 + k1) / 2 - 0.06, (k0 + k1) / 2 + 0.06, H.mumty + 0.55, H.mumty + 0.65, k2 - 0.05, k3 + 0.05, A.frame);
+    exPH(k1 - k0, k3 - k2, (k0 + k1) / 2, H.mumty + 0.605, (k2 + k3) / 2, EX.glass);
+    coll([[k0 - 0.1, k2 - 0.1], [k1 + 0.1, k2 - 0.1], [k1 + 0.1, k3 + 0.1], [k0 - 0.1, k3 + 0.1]], H.mumty, H.mumty + 0.8);   // no walking on the glass
+    // the vents rise in the corner ducts and out through the roof; the master bedroom's AC unit up here
+    for (const [vx, vz] of LAU_VENTS) ventCowl(vx, H.mumty, vz, 3.0);
+    elOutdoorUnits(H.mumty, EL_ODU().slice(0, 1));
+    // the steel stair, now on the east wall: it climbs west to a gap in the roof parapet (ladderAt, p7)
+    { const S = LADDER_X, rise = H.mumty - y, n = 10, ms = F.mblack, hr = 3.0, xo2 = S.x2 - 0.35;
+      const at2 = f => [y + rise * f, S.xF + (S.xE - S.xF) * f];
+      for (const z of [S.z0 + 0.06, S.z1 - 0.06]) {
+        bar([S.xF, y, z], [S.xE, H.mumty, z], 0.14, ms); bar([S.xF, y + hr, z], [S.xE, H.mumty + hr, z], 0.09, ms);
+        bar([S.xE, H.mumty + hr, z], [xo2, H.mumty + hr, z], 0.09, ms);
+        for (const f of [0, 0.5, 1]) { const [yy, xx] = at2(f); bar([xx, yy, z], [xx, yy + hr, z], 0.06, ms); }
+        bar([xo2, H.mumty, z], [xo2, H.mumty + hr, z], 0.06, ms);
+        bx(0.4, 0.04, 0.3, S.xF, y, z, ms);
+        collLine([S.xF + 0.05, z], [xo2, z], y + 0.3, H.mumty + hr);
+      }
+      for (let k = 1; k < n; k++) { const [yy, xx] = at2(k / n); bxr(xx - 0.5, xx + 0.05, yy - 0.06, yy, S.z0 + 0.13, S.z1 - 0.13, EX.ms); }
+    }
+    // the mumty door's chajja runs on over the laundry door; a light under it and a wall light by the door
+    const yc = y + Math.min(DH + 0.3, H.mumty - H.rf - 0.25);
+    bxr(xb, xb + 2.0, yc, yc + 0.25, L.eA - 0.4, zStN1 - 0.4, E); bxr(xb + 1.86, xb + 1.93, yc - 0.07, yc, L.eA - 0.4, zStN1 - 0.4, E);
+    ceilingLight(xb + 1.0, (L.eA + L.eB) / 2, yc, 0.3);
+    at(xb + o, y + DH - 0.2, L.eA - 0.6, -HP, () => { bx(0.28, 0.42, 0.22, 0, 0, -0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, -0.11, EX.light, 10); });
+    // four ceiling lights, clear of the drying racks
+    for (const x of [-35.6, -26.4]) for (const z of [-14.6, -24.2]) ceilingLight(x, z, yM, 0.45);
   });
-  // inside: the fittings
+  /* inside: the fittings */
   exVarPart('lau.fit', 'rf', lauOn, () => {
     FY = y;
-    const zb = L.zs, P = lauP(), cab = P.cab;
+    const L = LAU, P = lauP(), cab = P.cab, zb = zStN2 - EXO - 0.02;              // zb: the face of the tiles on the wet wall
     const terr = arch({ map: TX(texSpeckle(43, '#dcd5c8', [['rgba(110,100,88,.55)', 1500, 3], ['rgba(252,250,244,.75)', 900, 3], ['rgba(176,150,118,.45)', 700, 4]]), 2), roughness: 0.35 });   // terrazzo
-    // low tap and washing stone (south-west corner), a bucket
-    bxr(-22.75, -20.75, y, y + 0.33, zb - 1.5, zb, terr); bxr(-22.6, -21.0, y + 0.33, y + 0.42, zb - 1.3, zb - 0.15, F.granite);
-    cyl(0.04, 0.04, 0.3, -21.75, y + 1.6, zb - 0.15, F.chrome, 8, HP, 0); cyl(0.42, 0.36, 0.95, -21.35, y + 0.42, zb - 1.0, P.blue, 16);
-    coll([[-22.8, zb - 1.55], [-20.7, zb - 1.55], [-20.7, zb], [-22.8, zb]], y, y + 0.5);
-    // top-loading machine on a granite plinth
-    bxr(-20.55, -18.2, y, y + 0.33, zb - 2.3, zb, F.granite);
-    place(-19.37, zb, FACE.n, () => {
+    // the corner ducts: the attached toilet's stack with its vent (south-west), the ground-floor toilet's vent (north-west)
+    bxr(L.x0, -37.5, y, yM, zb - 0.95, zb, A.bathW); bxr(L.x0, -37.85, y, yM, -30.75, -29.9, A.wall);
+    // top-loading machine on a granite plinth (the stair window is east of it: the lid opens under the wall cabinet)
+    bxr(-37.4, -35.1, y, y + 0.33, zb - 2.3, zb, F.granite);
+    place(-36.25, zb, FACE.n, () => {
       dcRb(1.95, 2.85, 1.95, 0.08, 0, 0.33, 1.05, P.metal);
       bx(1.75, 0.03, 1.4, 0, 3.18, 1.2, F.blackGlass); bx(1.85, 0.3, 0.32, 0, 3.18, 0.25, P.metal); bx(0.5, 0.12, 0.02, 0, 3.3, 0.42, DCM.screen);
       cyl(0.05, 0.05, 0.3, 0.6, 3.9, 0.06, F.chrome, 8, HP, 0);
     });
-    coll([[-20.6, zb - 2.35], [-18.15, zb - 2.35], [-18.15, zb], [-20.6, zb]], y, y + 3.3);
-    // terrazzo double sink with open bays: basket, detergents, a bucket; one basin has a scrubbing board
-    const sx0 = -18.05, sx1 = -14.4, sh = 2.75, sd = 2.0;
+    coll([[-37.45, zb - 2.35], [-35.05, zb - 2.35], [-35.05, zb], [-37.45, zb]], y, y + 3.3);
+    // washing stone and a low tap under the stair window, a bucket
+    bxr(-35.0, -33.2, y, y + 0.33, zb - 1.5, zb, terr); bxr(-34.85, -33.35, y + 0.33, y + 0.42, zb - 1.3, zb - 0.15, F.granite);
+    cyl(0.04, 0.04, 0.3, -34.1, y + 1.6, zb - 0.15, F.chrome, 8, HP, 0); cyl(0.42, 0.36, 0.95, -33.75, y + 0.42, zb - 1.0, P.blue, 16);
+    coll([[-35.05, zb - 1.55], [-33.15, zb - 1.55], [-33.15, zb], [-35.05, zb]], y, y + 0.5);
+    // terrazzo double sink with open bays: basket, detergents, a bucket; one basin has a scrubbing board; deck taps
+    const sx0 = -33.1, sx1 = -29.5, sh = 2.75, sd = 2.0, sm = (sx0 + sx1) / 2;
     bxr(sx0, sx1, y + sh - 0.35, y + sh, zb - sd, zb, terr);
-    for (const x of [sx0, (sx0 + sx1) / 2 - 0.08, sx1 - 0.16]) bxr(x, x + 0.16, y, y + sh - 0.35, zb - sd, zb, terr);
+    for (const x of [sx0, sm - 0.08, sx1 - 0.16]) bxr(x, x + 0.16, y, y + sh - 0.35, zb - sd, zb, terr);
     bxr(sx0, sx1, y, y + 0.25, zb - sd, zb - sd + 0.1, terr); bxr(sx0 + 0.16, sx1 - 0.16, y + 0.9, y + 0.98, zb - sd + 0.1, zb, terr);   // kick + shelf
-    for (const [bx0, bx1] of [[sx0 + 0.2, -16.3], [-16.15, sx1 - 0.2]]) bxr(bx0, bx1, y + sh - 0.02, y + sh + 0.002, zb - sd + 0.25, zb - 0.25, F.blackGlass);
-    for (let k = 0; k < 7; k++) bxr(-17.75, -16.55, y + sh + 0.01, y + sh + 0.04, zb - sd + 0.4 + k * 0.17, zb - sd + 0.47 + k * 0.17, terr);   // scrubbing ribs
-    for (const x of [-17.2, -15.3]) { cyl(0.05, 0.05, 0.12, x, y + sh + 0.6, zb - 0.06, F.chrome, 8, HP, 0); bx(0.1, 0.1, 0.25, x, y + sh + 0.55, zb - 0.18, F.chrome); }
-    bxr(-17.75, -16.45, y + 0.25, y + 0.85, zb - 1.6, zb - 0.4, P.white);                // laundry basket
-    cyl(0.12, 0.12, 0.5, -15.9, y + 0.98, zb - 0.9, P.blue, 10); cyl(0.1, 0.1, 0.42, -15.6, y + 0.98, zb - 0.75, P.white, 10); cyl(0.1, 0.11, 0.36, -15.3, y + 0.98, zb - 1.0, P.yellow, 10);
-    cyl(0.4, 0.35, 0.6, -15.3, y + 0.25, zb - 1.2, F.dgrey, 14);                         // bucket
+    for (const [b0, b1] of [[sx0 + 0.2, sm - 0.1], [sm + 0.05, sx1 - 0.2]]) bxr(b0, b1, y + sh - 0.02, y + sh + 0.002, zb - sd + 0.25, zb - 0.45, F.blackGlass);
+    for (let k = 0; k < 7; k++) bxr(sx0 + 0.35, sm - 0.35, y + sh + 0.01, y + sh + 0.04, zb - sd + 0.4 + k * 0.15, zb - sd + 0.47 + k * 0.15, terr);   // scrubbing ribs
+    for (const x of [(sx0 + sm) / 2, (sm + sx1) / 2]) { cyl(0.04, 0.04, 0.55, x, y + sh, zb - 0.25, F.chrome, 8); bx(0.08, 0.06, 0.32, x, y + sh + 0.5, zb - 0.4, F.chrome); }
+    bxr(sx0 + 0.3, sx0 + 1.5, y + 0.25, y + 0.85, zb - 1.6, zb - 0.4, P.wicker);                // laundry basket
+    cyl(0.12, 0.12, 0.5, sm + 0.4, y + 0.98, zb - 0.9, P.blue, 10); cyl(0.1, 0.1, 0.42, sm + 0.7, y + 0.98, zb - 0.75, P.white, 10); cyl(0.1, 0.11, 0.36, sm + 1.0, y + 0.98, zb - 1.0, P.yellow, 10);
+    cyl(0.4, 0.35, 0.6, sx1 - 0.6, y + 0.25, zb - 1.2, F.dgrey, 14);                            // bucket
     coll([[sx0, zb - sd], [sx1, zb - sd], [sx1, zb], [sx0, zb]], y, y + sh);
-    // grey cabinets with an open shelf under them, lit
-    bxr(-20.55, -14.45, y + 5.6, y + 7.4, zb - 1.0, zb, cab);
-    for (let x = -20.55; x < -14.5; x += 2.03) bxr(x + 0.02, x + 2.01, y + 5.62, y + 7.38, zb - 1.03, zb - 1.0, cab);
-    bxr(-20.55, -14.45, y + 4.85, y + 4.95, zb - 0.95, zb, F.teak || A.woodF); bxr(-20.55, -14.45, y + 4.95, y + 5.6, zb - 0.02, zb, F.teak || A.woodF);
-    bxr(-20.45, -14.55, y + 5.56, y + 5.6, zb - 0.9, zb - 0.84, F.led);
-    dcIn('B|plant', () => at(-15.6, y + 4.95, zb - 0.5, 0, () => plant(5, 0.55, F.potW)));
-    bxr(-19.9, -19.0, y + 4.95, y + 5.35, zb - 0.8, zb - 0.2, P.white); cyl(0.12, 0.12, 0.55, -17.4, y + 4.95, zb - 0.45, P.blue, 10); cyl(0.1, 0.1, 0.45, -17.1, y + 4.95, zb - 0.45, P.white, 10);
-    // pulley drying rack under the skylight, a few clothes on it
+    // grey wall cabinets either side of the stair window, an open shelf under the right one, lit
+    for (const [a, b] of [[-37.5, -35.75], [-31.45, -29.5]]) {
+      bxr(a, b, y + 5.6, y + 7.4, zb - 1.0, zb, cab);
+      for (const s of [0, 1]) bxr(a + s * (b - a) / 2 + 0.02, a + (s + 1) * (b - a) / 2 - 0.02, y + 5.62, y + 7.38, zb - 1.03, zb - 1.0, cab);
+    }
+    bxr(-31.45, -29.5, y + 4.85, y + 4.95, zb - 0.95, zb, F.teak || A.woodF); bxr(-31.4, -29.55, y + 5.56, y + 5.6, zb - 0.9, zb - 0.84, F.led);
+    dcIn('B|plant', () => at(-30.0, y + 4.95, zb - 0.5, 0, () => plant(5, 0.55, F.potW)));
+    cyl(0.12, 0.12, 0.55, -31.0, y + 4.95, zb - 0.45, P.blue, 10); cyl(0.1, 0.1, 0.45, -30.7, y + 4.95, zb - 0.45, P.white, 10);
+    // a tall cupboard for brooms, mops and the vacuum
+    bxr(-29.3, -27.8, y, y + 7.2, zb - 1.4, zb, cab); bxr(-28.57, -28.53, y + 0.2, y + 7.0, zb - 1.42, zb - 1.4, F.mblack);
+    coll([[-29.3, zb - 1.4], [-27.8, zb - 1.4], [-27.8, zb], [-29.3, zb]], y, y + 7.2);
+    // storage along the west wall: bedding, suitcases, seasonal clothes (laminate shutters to 7'-4")
+    { const s0 = -26.0, s1 = -14.6, sw = 2.0, ns = 6, step = (s1 - s0) / ns, xf = L.x0 + sw;
+      bxr(L.x0, xf, y, y + 7.35, s0, s1, cab);
+      for (let i = 0; i < ns; i++) { const z0 = s0 + i * step; bxr(xf, xf + 0.03, y + 0.15, y + 7.2, z0 + 0.02, z0 + step - 0.02, cab); bxr(xf + 0.03, xf + 0.07, y + 3.3, y + 4.3, z0 + (i % 2 ? 0.2 : step - 0.25), z0 + (i % 2 ? 0.25 : step - 0.2), F.mblack); }
+      coll([[L.x0, s0], [xf + 0.07, s0], [xf + 0.07, s1], [L.x0, s1]], y, y + 7.35);
+    }
+    // a folding counter with laundry baskets under the lane windows (the wall is on the slant of the lane)
+    { const a = -37.6, b = -25.5, cx = (a + b) / 2, Lc = (b - a) * nrm, D = 2.0, h = 3.0, zc = L.zn(cx);
+      at(cx, y, zc, ANG, () => {
+        bx(Lc, 0.12, D, 0, h - 0.12, D / 2, FIN.woodMain);
+        for (const u of [-Lc / 2 + 0.06, -Lc / 6, Lc / 6, Lc / 2 - 0.06]) bx(0.12, h - 0.12, D - 0.1, u, 0, D / 2 - 0.05, cab);
+        bx(Lc, 0.08, D - 0.1, 0, 0.35, D / 2 - 0.05, cab); bx(Lc, 0.06, D - 0.1, 0, 1.6, D / 2 - 0.05, cab);
+        for (const u of [-4.3, -2.6, -0.4, 1.4, 3.6]) bx(1.3, 0.9, 1.4, u, 0.43, 0.9, P.wicker);
+        bx(1.4, 0.35, 1.0, 1.0, h, 0.8, P.white); bx(1.2, 0.3, 0.9, 1.05, h + 0.35, 0.8, P.blue);   // folded clothes
+      });
+      coll(exFoot(cx, zc, ANG, -Lc / 2, Lc / 2, 0, D), y, y + h);
+    }
+    // two pulley drying racks: under the skylight, and by the jaali; a few clothes on them
     const yr = y + 7.25;
-    for (const x of [-20.3, -15.9]) { bx(0.1, 0.08, 2.2, x, yr - 0.04, -3.2, A.steel); rod([x, yr, -2.2], [x, yM, -2.2], 0.012, F.mblack); rod([x, yr, -4.2], [x, yM, -4.2], 0.012, F.mblack); }
-    for (let k = 0; k < 6; k++) rod([-20.3, yr, -2.3 - k * 0.36], [-15.9, yr, -2.3 - k * 0.36], 0.028, F.chrome, 6);
-    for (const [x, k, m] of [[-19.4, 1, P.red], [-18.0, 3, P.white], [-16.8, 4, P.blue]]) bx(1.1, 1.5, 0.02, x, yr - 1.5, -2.3 - k * 0.36, m);
-    // fold-down ironing board (folded) between the door and the window, brooms and mops on the east wall, exhaust fan
-    bxr(-19.6, -18.2, y + 1.0, y + 5.4, L.zn0, L.zn0 + 0.28, P.white); bxr(-19.0, -18.8, y + 3.0, y + 3.4, L.zn0 + 0.28, L.zn0 + 0.32, F.chrome);
-    bxr(L.x1 - 0.06, L.x1, y + 5.0, y + 5.12, -4.9, -2.3, A.steel);
-    for (const [z, m, h] of [[-2.6, P.blue, 4.6], [-3.2, P.red, 4.4], [-3.8, P.blue, 4.8], [-4.4, P.yellow, 4.2]]) { rod([L.x1 - 0.12, y + 5.05, z], [L.x1 - 0.12, y + 5.05 - h, z], 0.035, m); bx(0.3, 0.25, 0.55, L.x1 - 0.2, y + 5.05 - h - 0.25, z, m); }
-    at(L.x1, y + 7.1, -4.6, -HP, () => { bx(0.9, 0.9, 0.08, 0, 0, 0.04, F.white); cyl(0.33, 0.33, 0.02, 0, 0.45, 0.09, F.grey, 16, HP, 0); });
+    for (const [z0, z1, hang] of [[-19.9, -17.1, [[1, -29.6, 1.0, P.blue], [3, -30.7, 1.3, P.white], [5, -32.0, 1.1, P.red]]], [-25.3, -22.5, [[2, -31.6, 1.2, P.yellow], [4, -30.0, 1.4, P.white]]]]) {
+      const zr = k => z0 + 0.1 + k * (z1 - z0 - 0.2) / 6;
+      for (const x of [-33.0, -28.8]) { bx(0.1, 0.08, z1 - z0 + 0.2, x, yr - 0.04, (z0 + z1) / 2, A.steel); rod([x, yr, z0], [x, yM, z0], 0.012, F.mblack); rod([x, yr, z1], [x, yM, z1], 0.012, F.mblack); }
+      for (let k = 0; k < 7; k++) rod([-33.0, yr, zr(k)], [-28.8, yr, zr(k)], 0.028, F.chrome, 6);
+      for (const [k, x, w, m] of hang) bx(w, 1.5, 0.02, x, yr - 1.5, zr(k), m);
+    }
+    // the ironing board folded against the east wall (its socket beside it), brooms and mops north of the window
+    bxr(L.x1 - 0.28, L.x1, y + 1.0, y + 5.4, -16.75, -15.35, P.white); bxr(L.x1 - 0.32, L.x1 - 0.28, y + 3.0, y + 3.4, -16.15, -15.95, F.chrome);
+    bxr(L.x1 - 0.06, L.x1, y + 5.0, y + 5.12, -24.4, -21.8, A.steel);
+    for (const [z, m, h] of [[-22.1, P.blue, 4.6], [-22.7, P.red, 4.4], [-23.3, P.blue, 4.8], [-23.9, P.yellow, 4.2]]) { rod([L.x1 - 0.12, y + 5.05, z], [L.x1 - 0.12, y + 5.05 - h, z], 0.035, m); bx(0.3, 0.25, 0.55, L.x1 - 0.2, y + 5.05 - h - 0.25, z, m); }
+    // exhaust fan high on the lane wall, west of the first window
+    at(-37.2, y + 7.1, L.zn(-37.2), ANG, () => { bx(0.9, 0.9, 0.08, 0, 0, 0.04, F.white); cyl(0.33, 0.33, 0.02, 0, 0.45, 0.09, F.grey, 16, HP, 0); });
   });
-  exLabel('rf', lauOn, () => ['Laundry room', '9′-8″ × 4′-9″ · machine, double sink, drying rack under a skylight'], [-18.0, H.rf + 9.8, -3.2]);
-  exLabel('rf', lauOn, () => ['Mumty', 'stair + room; the canopy covers both doors'], [-25.4, H.rf + 4.6, -12.2]);
+  exLabel('rf', lauOn, () => ['Laundry + drying room', 'about 15′ × 20′ · washing, drying, ironing, storage'], [-31.5, H.rf + 9.8, -26.6]);
 }
+// the laundry option (p3b) also clears the terrace garden's corner (p6c featShow)
+{ const o = CUST.byId.get('ext.laundry'); if (o) { const ap = o.apply; o.apply = function (v) { const r = ap.call(this, v); try { featShow(); } catch (e) { /* before the features are built */ } return r; }; } }
 
 /* ---------------- p9_render.js: realistic rendering, quality governor, daylight + night lighting ----------------
    Render agent. Every enhancement here is fail-safe: it is created inside try/catch, and the frame falls back to the
@@ -13104,7 +13213,7 @@ function psBoom(ax, ay, az, bx2, by, bz) {
 // the underside of whatever is above (x, z) for someone standing at feet: the slab of the floor above, the mumty roof
 // over the stair well and the mumty room, or open sky
 function psCeil(x, z, feet) {
-  const s = H.slab, inFF = inPoly(x, z, FF_POLY), well = inHole(x, z), inMumty = MUMTY_TOP.length && inPoly(x, z, MUMTY_TOP);
+  const s = H.slab, inFF = inPoly(x, z, FF_POLY), well = inHole(x, z), mt = mumtyTop(), inMumty = mt.length && inPoly(x, z, mt);
   if (feet > H.mumty - 1) return Infinity;
   if (feet > H.rf - 1) return inMumty ? H.mumty - s : Infinity;
   if (well) return H.mumty - s;
@@ -13250,8 +13359,8 @@ function clRooms() {
     ['ff', 'Toilet 2', [[xStE2, zT2b], [xT2e1, zT2b], [xT2e1, zNi(xT2e1)], [xStE2, zNi(xStE2)]]],
     ['ff', 'Balconies', [[xStE2, zNo(xStE2)], [0, zNo(0)], [0, kb ? zK2 : zS], [EAST_FF, kb ? zK2 : zS], [EAST_FF, zPo(EAST_FF)], [xStE2, zPo(xStE2)]]],
     ['rf', 'Mumty room', [[xSEi, zSEi], [xSEei, zSEi], [xSEei, zStN1], [xStE1, zStN1], [xStE1, zS], [xSEi, zS]]],
-    ...(lau ? [['rf', 'Laundry', R(LAU.x0, LAU.x1, LAU.zn0, LAU.zs)]] : []),
-    ['rf', 'Open terrace', [[xWo, zPo(xWo)], [EAST_FF, zPo(EAST_FF)], [EAST_FF, 0], [xSEeo, 0], [xSEeo, zStN2], [xWo, zStN2]]],
+    ...(lau ? [['rf', 'Laundry', [[LAU.x0, LAU.zs], [LAU.x1, LAU.zs], [LAU.x1, LAU.zn(LAU.x1)], [LAU.x0, LAU.zn(LAU.x0)]]]] : []),
+    ['rf', 'Open terrace', lau ? [[xSEeo, zPo(xSEeo)], [EAST_FF, zPo(EAST_FF)], [EAST_FF, 0], [xSEeo, 0]] : [[xWo, zPo(xWo)], [EAST_FF, zPo(EAST_FF)], [EAST_FF, 0], [xSEeo, 0], [xSEeo, zStN2], [xWo, zStN2]]],
   ];
   CL_ROOMS.vk = vk;
   return CL_ROOMS;
@@ -15388,7 +15497,7 @@ function surfaceAt(x, z, feet) {
   if (inPoly(x, z, GF_POLY)) cand.push(H.gf);
   if (inPoly(x, z, FF_POLY) && !inHole(x, z)) cand.push(H.ff, H.rf);
   for (const y0 of [H.gf, H.ff]) { const h = stairTop(x, z, y0); if (h !== null) cand.push(h); }
-  if (MUMTY_TOP.length && inPoly(x, z, MUMTY_TOP)) cand.push(H.mumty);          // the tank level on the mumty roof
+  { const mt = mumtyTop(); if (mt.length && inPoly(x, z, mt)) cand.push(H.mumty); }   // the tank level on the mumty roof (on to the lane with the laundry room)
   let best = 0; for (const c of cand) if (c <= feet + STEP && c > best) best = c;
   const lad = feet > H.rf - 1 ? ladderAt(x, z) : null;                        // the ladder: climbable from the terrace or the roof
   return lad === null ? best : Math.max(best, lad);

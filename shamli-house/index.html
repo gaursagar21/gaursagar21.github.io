@@ -348,6 +348,7 @@ body.dz-open.dock-right #tr-map{right:auto;left:12px}
 .dz-c i.tx~em{background:none;color:var(--muted)}
 .dz-c[aria-checked=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .dz-c[aria-checked=true]::after{content:'';position:absolute;left:6px;top:6px;width:18px;height:18px;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.dz-c:has(em) i.tx+span{padding-right:24px}.dz-c[aria-checked=true] i.tx+span{padding-left:31px}.dz-c[aria-checked=true]:has(i.tx)::after{top:10px}   /* text choices: the tick sits beside the name, not on it */
 .dz-chs.rd .dz-c{align-items:center;text-align:center;border:0;background:none;border-radius:12px;padding:3px 2px 4px;overflow:visible}
 .dz-chs.rd .dz-c:hover{background:var(--tint)}
 .dz-chs.rd .dz-c i{width:52px;height:52px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);margin:2px auto 0}
@@ -1906,8 +1907,9 @@ EX.feat = {
   stoneGate: true, stoneFF: true, stonePiers: false, stoneName: false, woodFrame: true, slats: true, fins: false, railCap: true,
   gfPaint: 'grey', band: 'slim', kitchenBox: 'plain', chajjas: false, awnings: false, railing: 'glass', grills: 'bars',
   gatePlants: 'hedge', balconyPlants: false, terraceGarden: false, shade: 'none', solar: true, solarMore: false, gateJaal: true,
-  // plan variants (p3b, p7d): the kitchen's road-side opening, the kitchen balcony's divider, the terrace laundry room
-  kitchen: 'box', kitDiv: 'louvre', laundry: 'none',
+  // plan variants (p3, p3b, p7d): the master bedroom window's size, the kitchen's road-side opening, the kitchen balcony's
+  // divider, the terrace laundry room
+  mbw: 'std', kitchen: 'box', kitDiv: 'louvre', laundry: 'none',
   // cladding trials (p4b): coverage of each zone (the finish of each zone is CL.cfg, it only recolours a material)
   clGF: 'none', clKit: 'none', clRoom: 'none', clBack: 'none', clTop: 'none',
   // balcony screens (p4b): where on the corner balcony, what it is made of; the kitchen balcony's own screen
@@ -3610,6 +3612,60 @@ function buildGF() {
 }
 
 /* ---------------- first floor ---------------- */
+/* The master bedroom's window on the lane (Outside › First floor › Master window): five sizes, each built once as a plan
+   variant and shown by EX.feat.mbw (walls, sill, window, walk collision, daylight, wall caps, inside paint, skirting); the
+   facade (p4: plaster, glass, frames, fins, chajja, grill; p4b: cladding, grooves), the curtains and window seat (p6b) and
+   the socket by the window (p7b) follow it. Its west jamb stays put (the first-floor stone panel is beside it outside), so
+   a bigger window grows east, to 1'-4" short of the room's corner (MBW_XM: the widest window's east jamb).
+   - std:    today's 3'-0" x 5'-0", sill 3'-0"
+   - wide:   5'-0" x 5'-0", sill 3'-0"
+   - low:    5'-0" x 6'-0", sill 2'-0" (the window seat of layout A sits just under it)
+   - tall:   5'-0" x 5'-0" sashes with a fixed fanlight over them to 10'-0" (the 12'-6" ceiling allows it)
+   - french: 5'-0" x 8'-0", floor to the lintel, the balcony-door sashes and a glass Juliet rail outside */
+const MBW_X0 = X(222.3), MBW_XM = MBW_X0 + 5.0 / nrm;
+const MBW = {
+  std: { x1: X(254.9), sill: 3.0, panes: 2, label: '3′-0″ × 5′-0″' },
+  wide: { x1: MBW_XM, sill: 3.0, panes: 3, label: '5′-0″ × 5′-0″' },
+  low: { x1: MBW_XM, sill: 2.0, panes: 3, label: '5′-0″ × 6′-0″, sill 2′-0″' },
+  tall: { x1: MBW_XM, sill: 3.0, panes: 3, fan: 10.0, label: '5′-0″ × 7′-0″, fanlight to 10′' },
+  french: { x1: MBW_XM, sill: 0, panes: 2, french: true, label: '5′-0″ × 8′-0″, floor to lintel' },
+};
+for (const M of Object.values(MBW)) { M.x0 = MBW_X0; M.head = WH; M.top = M.fan || WH; M.w = (M.x1 - M.x0) * nrm; M.cx = (M.x0 + M.x1) / 2; }
+const MBW_KEYS = Object.keys(MBW);
+const mbwV = c => (MBW[(c || EX.feat).mbw] ? (c || EX.feat).mbw : 'std');
+// the sizes' stretch of wall, window and inside face (called from buildFF, after its batch: CAPB still collects the caps)
+function mbwBuildFF(y0, yT, WX) {
+  const yC = yT - H.slab, t = T4 * nrm, zc = x => zPo(x) + t / 2;
+  const fz = FLZ.find(z => Math.abs(z.y - y0) < 0.05 && inPolyXZ(-31.0, -27.8, z.P)), skM = fz && fz.m;   // the room's floor: its skirting
+  const skirt = (xa, xb) => {
+    if (!skM || xb - xa < 0.3) return;
+    const z0 = zPi(xa), z1 = zPi(xb), dx = xb - xa, dz = z1 - z0, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
+    at((xa + xb) / 2 + nx * SK_T / 2, 0, (z0 + z1) / 2 + nz * SK_T / 2, -Math.atan2(dz, dx), () => bx(L, SK_H, SK_T, 0, y0, 0, skM));
+  };
+  for (const v of MBW_KEYS) {
+    const M = MBW[v], x0 = M.x0, x1 = M.x1, ys = y0 + M.sill, yh = y0 + M.head, yt = y0 + M.top, cx = M.cx;
+    exVarPart('mbw.' + v, 'ff', c => mbwV(c) === v, () => {
+      if (x1 < MBW_XM - 0.05) { WN(zPo, x1, MBW_XM, 0, t, y0, yT, WX); skirt(x1, MBW_XM); }   // the wall on to the widest jamb
+      if (M.sill > 0) { slant(zPo, x0, x1, 0, t, y0, ys, WX); coll([[x0, zPo(x0)], [x1, zPo(x1)], [x1, zPo(x1) + t], [x0, zPo(x0) + t]], y0, ys); skirt(x0, x1); }
+      slant(zPo, x0, x1, 0, t, yt, yT, WX);
+      if (M.french) {
+        windowAt(cx, zc(cx), ANG, M.w, y0, yh, T4, { sill: false, panes: M.panes, balcony: true });
+        slant(zPo, x0, x1, -0.05, t + 0.02, y0, y0 + 0.04, A.marble);                              // threshold
+        const r0 = [x0 + 0.06, zPo(x0 + 0.06) - 0.14], r1 = [x1 - 0.06, zPo(x1 - 0.06) - 0.14];       // Juliet rail, outside
+        kvGlassRail(r0, r1, y0);
+        coll([[x0, zPo(x0) - 0.2], [x1, zPo(x1) - 0.2], [x1, zPo(x1) + 0.12], [x0, zPo(x0) + 0.12]], y0, y0 + 3.5);
+      } else windowAt(cx, zc(cx), ANG, M.w, ys, yh, T4, { panes: M.panes });
+      if (M.fan) at(cx, 0, zc(cx), ANG, () => {                                                     // fixed fanlight: transom, mullions, glass
+        const d = Math.max(0.2, T4 * 0.55), w = M.w;
+        bx(w, 0.14, d, 0, yh - 0.02, 0, A.frame); bx(w, 0.12, d, 0, yt - 0.12, 0, A.frame);
+        for (const u of [-w / 2 + 0.06, -w / 6, w / 6, w / 2 - 0.06]) bx(0.1, yt - yh, d, u, yh, 0, A.frame);
+        bx(w - 0.14, yt - yh - 0.2, 0.03, 0, yh + 0.1, 0, A.glass);
+        OPENINGS.push({ kind: 'window', x: cx, z: zc(cx), rot: ANG, w, y0: yh, y1: yt, th: T4 });
+      });
+      cuSkinN(zPi, x0, MBW_XM, 1, y0, yC, A.wallMaster, [[x0, x1, ys, yt]]);
+    });
+  }
+}
 function buildFF() {
   const y0 = H.ff, yT = H.rf, yS = y0 - H.slab, yC = yT - H.slab;
   const WI = A.wallFF, WX = A.ext || A.wall;          // interior paint (partitions) / exterior plaster (perimeter walls)
@@ -3641,12 +3697,8 @@ function buildFF() {
     stairWin(y0, yT, WI); lintel(B1D, xSEei, zBw, zS, y0 + DH, yT, WI);   // wall on the stair, with its window
     W(xWi, xStE2, zStN1, zStN2, y0, yT, WI);
     W(xWi, ATa, zT1a, zT1b, y0, yT, WI); W(ATb, xStE2, zT1a, zT1b, y0, yT, WI); lintel(ATa, ATb, zT1a, zT1b, y0 + DH, yT, WI);
-    // bedroom 2 projected north wall with window
-    const nw0 = X(222.3), nw1 = X(254.9);
-    WN(zPo, xWi, nw0, 0, T4 * nrm, y0, yT, WX); WN(zPo, nw1, xStE2, 0, T4 * nrm, y0, yT, WX);
-    slant(zPo, nw0, nw1, 0, T4 * nrm, y0, y0 + 3, WX); coll([[nw0, zPo(nw0)], [nw1, zPo(nw1)], [nw1, zPo(nw1) + T4 * nrm], [nw0, zPo(nw0) + T4 * nrm]], y0, y0 + 3);
-    slant(zPo, nw0, nw1, 0, T4 * nrm, y0 + WH, yT, WX);
-    windowAt((nw0 + nw1) / 2, zPo((nw0 + nw1) / 2) + T4 * nrm / 2, ANG, (nw1 - nw0) * nrm, y0 + 3, y0 + WH, T4);
+    // bedroom 2 projected north wall: the stretch that holds the window is one of its sizes (mbwBuildFF, after this batch)
+    WN(zPo, xWi, MBW_X0, 0, T4 * nrm, y0, yT, WX); WN(zPo, MBW_XM, xStE2, 0, T4 * nrm, y0, yT, WX);
     for (const c of COLS) { const b = colBox(c); W(b.x0, b.x1, b.z0, b.z1, y0, yT, WX); }
     // interior paint over the room faces of the perimeter walls: stair well (up through the terrace-slab opening),
     // toilets above the tiles, kitchen
@@ -3667,7 +3719,7 @@ function buildFF() {
     // bedroom 2 (master)
     { const m = A.wallMaster;
       cuSkin('z', xWi, zPi(xWi), zT1b, 1, y0, yC, m);
-      cuSkinN(zPi, xWi, xStE1, 1, y0, yC, m, [[nw0, nw1, y0 + 3, y0 + WH]]);
+      cuSkinN(zPi, xWi, MBW_X0, 1, y0, yC, m); cuSkinN(zPi, MBW_XM, xStE1, 1, y0, yC, m);   // between them: the window's sizes
       cuSkin('z', xStE1, zPi(xStE1), zT1b, -1, y0, yC, m, [[MDa, zT1b, y0, y0 + DH], [zPi(xStE1), zNo(xStE1), y0, y0 + DH]]);
       cuSkin('x', zT1b, xWi, xStE1, -1, y0, yC, m, [[ATa, ATb, y0, y0 + DH]]); }
     // bedroom 1
@@ -3741,6 +3793,7 @@ function buildFF() {
     skirting(y0);
   });
   kitBuildFF(y0, yT, WI, WX);
+  mbwBuildFF(y0, yT, WX);
   CAPB.flush(G.ffCaps, { cast: false, receive: false }); CAPB = null;
   hwBuild(y0, 'bed1', G.ff); hwShow();
   const ly = H.ff + 4.5;
@@ -3778,7 +3831,10 @@ EX.CHOICES.kitDiv = [['louvre', 'Louvred screen', 'closes it off from bedroom 3'
 EX.CHOICES.laundry = [['none', 'No', 'washing stays on the first floor'], ['room', 'Laundry room', 'the mumty carried on to the lane, one block', 2]];
 exChoOpt('kitchen', 'Kitchen opening', 'Kitchen opening', 35, 'More daylight and a view down the kitchen from the stair. The balcony version moves the kitchen wall back onto the beam line of the shops below.');
 exChoOpt('kitDiv', 'Kitchen balcony divider', 'Kitchen opening', 36, 'Only with the kitchen balcony: between it and bedroom 3’s balcony.');
-exChoOpt('laundry', 'Laundry on the terrace', EXS_TER, 73, 'The mumty carried on north to the lane parapet, so it stays one rectangular block: washing, drying racks under a skylight, ironing and storage, with doors from the stair and from the terrace. The terrace garden gives way and the washing machine moves up from the first floor.');
+EX.CHOICES.mbw = [['std', 'Today’s', '3′ × 5′, sill 3′'], ['wide', 'Wide', '5′ × 5′, sill 3′', 1], ['low', 'Wide, low sill', '5′ × 6′, sill 2′', 1],
+  ['tall', 'Wide + fanlight', '5′ × 7′, glass up to 10′', 2], ['french', 'French window', '5′ × 8′, floor to lintel, glass rail', 2]];
+exChoOpt('mbw', 'Master bedroom window', 'Bedroom box', 19, 'The lane window grows east from where it is (the stone panel stays beside it): wider, a lower sill for the window seat, a fixed fanlight up to 10′ under the 12′-6″ ceiling, or floor to lintel with a glass rail outside. Curtains, frame, grill, chajja and cladding follow it. North light: more glass here brings daylight, not heat.');
+exChoOpt('laundry', 'Laundry on the terrace', EXS_TER, 73, 'The mumty carried on north to the lane parapet, so it stays one rectangular block: washing, drying racks under a skylight, ironing and storage, with one door, off the stair landing (the mumty’s door stays the one way onto the terrace). The terrace garden gives way and the washing machine moves up from the first floor.');
 
 // a part (exPart, p4) whose walls' walk collision, windows' daylight and wall caps (floor views) follow its visibility
 function exVarPart(name, floor, vis, fn, opts) {
@@ -3990,9 +4046,9 @@ function exLay(expr) {
 // walk-mode collision that follows a feature (terrace beds, pergola posts): added to COLL only while it shows
 function exColl(poly, y0, y1, vis) { EX.colls.push({ c: { poly, y0, y1 }, vis }); }
 // box frame around an opening on a north-line wall; horizontal members get the cross-grain wood material
-function frameN(f, xa, xb, y0, y1, w, dep, m, mh) {
+function frameN(f, xa, xb, y0, y1, w, dep, m, mh, noSill) {
   mh = mh || (m === A.woodF ? EX.woodH : m);
-  slant(f, xa - w, xb + w, -dep, -0.02, y1, y1 + w, mh); slant(f, xa - w, xb + w, -dep, -0.02, y0 - w, y0, mh);
+  slant(f, xa - w, xb + w, -dep, -0.02, y1, y1 + w, mh); if (!noSill) slant(f, xa - w, xb + w, -dep, -0.02, y0 - w, y0, mh);
   slant(f, xa - w, xa, -dep, -0.02, y0, y1, m); slant(f, xb, xb + w, -dep, -0.02, y0, y1, m);
 }
 // planes that face out of a wall: exPN inside at(..., ANG or 0, ...) where local -z points out; exPE faces +x (east walls)
@@ -4023,7 +4079,7 @@ function planterN(xa, xb, depth = 1.5) {
     at(0, 0.02, zc - depth / 2 - 0.45, PI, () => exPH(L + 0.6, 0.9, 0, 0, 0, EX.shadowStrip));
   });
 }
-const kw0 = Z(224.1), kw1 = Z(255.2), nw0 = X(222.3), nw1 = X(254.9);
+const kw0 = Z(224.1), kw1 = Z(255.2);                          // the kitchen's window (the master window's sizes: MBW, p3)
 const gB = H.gf + 10.0, gC = H.ff - H.slab;                     // ground-floor beam bottom, ceiling
 const exYP = H.rf + H.par;                                       // parapet top
 // street columns + beams: front faces and the short returns that show from the street, at offset o
@@ -4081,10 +4137,9 @@ function exShellGF() {
 }
 function exShellFF() {
   const f = H.ff, m = A.ext, o = EXO, ys = gC, yt = H.rf - H.slab;
-  // projected master bedroom (north): slab edge to roof slab, with the window opening
+  // projected master bedroom (north): slab edge to roof slab; round the window, its sizes (mbwShell in exFeatures)
   bxr(xWo - o, xWi, ys, yt, zPo(xWo) - o, zPo(xWo), m);
-  slant(zPo, xWi, nw0, -o, 0, ys, yt, m); slant(zPo, nw1, xStE2, -o, 0, ys, yt, m);
-  slant(zPo, nw0, nw1, -o, 0, ys, f + 3.0, m); slant(zPo, nw0, nw1, -o, 0, f + WH, yt, m);
+  slant(zPo, xWi, MBW_X0, -o, 0, ys, yt, m); slant(zPo, MBW_XM, xStE2, -o, 0, ys, yt, m);
   // balcony slab edge (north + east); the kitchen box (east) is one of the kitchen versions (p3b: kitBuildExt)
   slant(zPo, xStE2, EAST_FF + o, -o, 0, ys, f, m); bxr(EAST_FF, EAST_FF + o, ys, f, zPo(EAST_FF) - o, zK2, m);
   // walls behind the balcony: north at zNo (toilet 2, living glazing head, bedroom 3), east at x = 0, ends
@@ -4123,9 +4178,8 @@ function exCommonDetails() {
     exShellFF();
     // drip lip under the first-floor projection (lane + road)
     slant(zPo, xWo, EAST_FF - 0.08, 0.08, 0.14, gC - 0.07, gC, A.ext); bxr(EAST_FF - 0.14, EAST_FF - 0.08, gC - 0.07, gC, zPo(EAST_FF) + 0.14, 0, A.ext);
-    // glass that reflects the sky on the street windows (the grills are a feature: see exGrills)
-    const nx = (nw0 + nw1) / 2, nz = zPo(nx) + T4 * nrm / 2, nW = (nw1 - nw0) * nrm;
-    exPaneN(nx, nz, nW - 0.2, f + 3.1, 4.8);
+    // glass that reflects the sky on the street windows (the grills are a feature: see exGrills; the master window's
+    // glass goes with its size: mbwShell)
     const lx = (xT2e2 + xShB1) / 2; exPaneN(lx, zNo(lx) + T9 * nrm / 2, (xShB1 - xT2e2) * nrm - 0.2, f + 0.1, WH - 0.2);
     exPaneE(xNEe / 2, (dw0FF + dw1FF) / 2, dw0FF - dw1FF - 0.2, f + 0.1, WH - 0.2);
     // balcony: downlights in the roof-slab soffit and their light pools on the kota floor
@@ -4313,7 +4367,19 @@ function buildFacades() {
   });
 
   /* first floor: wood-look details */
-  exPart('woodFrame', 'ff', c => c.woodFrame, () => frameN(zPo, nw0, nw1, f + 3.0, f + WH, 0.7, 0.45, A.woodF));
+  /* the master window's size (MBW, p3): the plaster round it and its sky glass; each detail that frames it (frames, fins,
+     chajja, grill) is drawn per size too */
+  const mbw = v => c => mbwV(c) === v;
+  for (const v of MBW_KEYS) {
+    const M = MBW[v], ys = gC, yt = r - H.slab;
+    exPart('mbwShell.' + v, 'ff', mbw(v), () => {
+      if (M.x1 < MBW_XM - 0.05) slant(zPo, M.x1, MBW_XM, -EXO, 0, ys, yt, A.ext);
+      if (M.sill > 0) slant(zPo, M.x0, M.x1, -EXO, 0, ys, f + M.sill, A.ext);
+      slant(zPo, M.x0, M.x1, -EXO, 0, f + M.top, yt, A.ext);
+      exPaneN(M.cx, zPo(M.cx) + T4 * nrm / 2, M.w - 0.2, f + M.sill + 0.1, M.top - M.sill - 0.2);
+    });
+    exPart('woodFrame.' + v, 'ff', c => c.woodFrame && mbw(v)(c), () => frameN(zPo, M.x0, M.x1, f + M.sill, f + M.top, 0.7, 0.45, A.woodF, null, M.french));
+  }
   // kitchen-window slats, frames, chajja, grills and streak follow the kitchen version (Outside › Kitchen opening, p3b):
   // the box and wide windows get slats and grills, the glass doors their Juliet rail, the kitchen balcony a screen (p4b)
   const KB = ['box', 'wide', 'french'], kv = v => c => kitV(c) === v;
@@ -4327,8 +4393,11 @@ function buildFacades() {
   }
   const fins = (lo, hi) => { for (let k = 0; k < 15; k++) { const x = -38.85 + k * 0.82; if (x >= lo && x < hi) at(x, 0, zPo(x), ANG, () => bx(0.18, H.ceil - 0.4, 0.62, 0, f + 0.2, -0.33, A.woodF)); } };
   exPart('finsWest', 'ff', c => c.fins && !sf(c), () => fins(-99, -34.3));                   // where the first-floor stone panel goes
-  exPart('finsWindow', 'ff', c => c.fins && !c.woodFrame && !c.chajjas, () => fins(-34.3, -29.3));   // across the master window
-  exPart('finsEast', 'ff', c => c.fins, () => fins(-29.3, 99));
+  for (const v of MBW_KEYS) {                                                                 // across the master window (its size), and east of it
+    const e = MBW[v].x1 + 1.2;
+    exPart('finsWindow.' + v, 'ff', c => c.fins && !c.woodFrame && !c.chajjas && mbw(v)(c), () => fins(-34.3, e));
+    if (e < -27.3) exPart('finsEast.' + v, 'ff', c => c.fins && mbw(v)(c), () => fins(e, 99));
+  }
   exPart('railCap', 'ff', c => c.railCap && c.railing !== 'clay', () => exRailCap(EX.woodH));
   exPart('railCapK', 'ff', c => c.railCap && c.railing !== 'clay' && kitV(c) === 'balcony', () => exRailCap(EX.woodH, exRailRunK()));
 
@@ -4354,19 +4423,22 @@ function buildFacades() {
     });
     exPart('boxWoodpaint.' + v, 'ff', c => c.kitchenBox === 'woodpaint' && bare(c), () => boxFace(K, A.woodPaint, EAST_FF + EXS, f + 0.1));
   }
-  exPart('woodpaintFrame', 'ff', c => c.kitchenBox === 'woodpaint' && !c.woodFrame && c.clRoom === 'none', () => frameN(zPo, nw0, nw1, f + 3.0, f + WH, 0.6, 0.1, A.woodPaint));   // the deep frame covers it
+  for (const v of MBW_KEYS) { const M = MBW[v]; exPart('woodpaintFrame.' + v, 'ff', c => c.kitchenBox === 'woodpaint' && !c.woodFrame && c.clRoom === 'none' && mbw(v)(c), () => frameN(zPo, M.x0, M.x1, f + M.sill, f + M.top, 0.6, 0.1, A.woodPaint, null, M.french)); }   // the deep frame covers it
 
   /* sun + rain: chajjas sit higher over a frame or window surround */
-  const nx = (nw0 + nw1) / 2, nL = (nw1 - nw0) * nrm, kc = (kw0 + kw1) / 2;
-  const chM = y => at(nx, 0, zPo(nx), ANG, () => exChajja(nL + 1.6, y, 1.6, A.ext));
+  const kc = (kw0 + kw1) / 2;
+  const chM = (M, y) => at(M.cx, 0, zPo(M.cx), ANG, () => exChajja(M.w + 1.6, y, 1.6, A.ext));
   const chK = (K, y) => at(EAST_FF, 0, (K.w0 + K.w1) / 2, -HP, () => exChajja(K.w0 - K.w1 + 2.0, y, 1.5, A.ext));
-  exPart('chajjaMaster', 'ff', c => c.chajjas && !c.woodFrame, () => chM(f + WH + 0.62));
-  exPart('chajjaMasterHigh', 'ff', c => c.chajjas && c.woodFrame, () => chM(f + WH + 0.75));
+  for (const v of MBW_KEYS) {
+    const M = MBW[v];
+    exPart('chajjaMaster.' + v, 'ff', c => c.chajjas && !c.woodFrame && mbw(v)(c), () => chM(M, f + M.top + 0.62));
+    exPart('chajjaMasterHigh.' + v, 'ff', c => c.chajjas && c.woodFrame && mbw(v)(c), () => chM(M, f + M.top + 0.75));
+    if (M.sill > 0) exPart('sillStreaks.' + v, 'ff', c => c.chajjas && mbw(v)(c), () => at(M.cx, 0, zPo(M.cx), ANG, () => exStreak(M.w + 0.3, 1.6, 0, f + M.sill - 0.12, -0.052)));
+  }
   for (const v of KB) {
     exPart('chajjaKitchen.' + v, 'ff', c => c.chajjas && !sur(c) && kv(v)(c), () => chK(KV[v], f + WH + 0.3));
     exPart('chajjaKitchenHigh.' + v, 'ff', c => c.chajjas && sur(c) && kv(v)(c), () => chK(KV[v], f + WH + 0.55));
   }
-  exPart('sillStreaks', 'ff', c => c.chajjas, () => at(nx, 0, zPo(nx), ANG, () => exStreak(nL + 0.3, 1.6, 0, f + 2.88, -0.052)));
   for (const v of ['box', 'wide']) { const K = KV[v]; exPart('sillStreakK.' + v, 'ff', c => c.chajjas && kv(v)(c), () => at(EAST_FF, 0, (K.w0 + K.w1) / 2, -HP, () => exStreak(K.w0 - K.w1 + 0.3, 1.4, 0, f + K.sill - 0.12, -0.1))); }
 
   /* balcony railing (the glass one is p3's G.balGlass: see glBalcony in p13), window grills, balcony planters */
@@ -4377,10 +4449,13 @@ function buildFacades() {
   exPart('railMsK', 'ff', c => c.railing === 'ms' && onK(c), () => exMsRail(exRailRunK()));
   exPart('railMsJaaliK', 'ff', c => c.railing === 'msJaali' && onK(c), () => exJaaliRail(exRailRunK()));
   exPart('railClayK', 'ff', c => c.railing === 'clay' && onK(c), () => exClayRail(exRailRunK(0.18)));
-  const nz = zPo(nx) + T4 * nrm / 2, kx = (xKe1 + EAST_FF) / 2;
+  const kx = (xKe1 + EAST_FF) / 2;
   const grillK = (K, fn) => at(kx, 0, (K.w0 + K.w1) / 2, HP, () => fn(K.w0 - K.w1 - 0.12, K.head - K.sill - 0.06, f + K.sill + 0.03, 0.15));
   for (const [nm, k, fn] of [['grillBars', 'bars', exGrill], ['grillGrid', 'grid', exGrillGrid], ['grillDiamond', 'diamond', exGrillDiamond]]) {
-    exPart(nm, 'ff', c => c.grills === k, () => at(nx, 0, nz, ANG + PI, () => fn(nL - 0.12, WH - 3.06, f + 3.03, 0.15)));
+    for (const v of MBW_KEYS) {                     // the master window's grill covers its size (the French window's sashes have their own grille)
+      const M = MBW[v]; if (M.french) continue;
+      exPart(nm + '.' + v, 'ff', c => c.grills === k && mbw(v)(c), () => at(M.cx, 0, zPo(M.cx) + T4 * nrm / 2, ANG + PI, () => fn(M.w - 0.12, M.top - M.sill - 0.06, f + M.sill + 0.03, 0.15)));
+    }
     for (const v of ['box', 'wide']) exPart(nm + 'K.' + v, 'ff', c => c.grills === k && kv(v)(c), () => grillK(KV[v], fn));
   }
   exPart('balconyPlants', 'ff', c => c.balconyPlants, () => {
@@ -4854,13 +4929,19 @@ function buildCladding() {
     const cov = { strip: [[7.13, uK2, f, yt, holes]], column: [[1.75, 8.75, f, yt, holes]], full: [[-zS, uK2, f, yt, holes]] };
     for (const k of ['strip', 'column', 'full']) clZone('kit', 'kit.' + k + '.balcony', 'ff', c => c.clKit === k && kitV(c) === 'balcony', m => clSlabs(FE(0), m, cov[k])); }
   // bedroom side: the master bedroom's box over the lane
-  const yr0 = f + 0.1, yr1 = r - 0.5, wn = [[uN(nw1), uN(nw0), f + 3.0, f + WH]];
-  const rc = { panel: [[uN(-34.6), uN(-38.95), yr0, yr1]], column: [[uN(nw1) - 1.2, uN(nw0) + 1.2, yr0, yr1, wn]], full: [[uN(xStE2), uN(xWo), yr0, yr1, wn]] };
-  for (const k of ['panel', 'column', 'full']) clZone('room', 'room.' + k, 'ff', c => c.clRoom === k, m => {
-    const a = clSlabs(FN(zPo), m, rc[k]);
-    for (const x of k === 'panel' ? [-36.8] : k === 'column' ? [-34.0, -29.9] : [-37.6, -34.2, -29.6, -27.6]) clWash(FN(zPo), uN(x), yr0, F, 8.5, 2.0);
-    return a;
-  });
+  // (the column round the window and the full box have a hole for the window's size: MBW, p3)
+  const yr0 = f + 0.1, yr1 = r - 0.5;
+  clZone('room', 'room.panel', 'ff', c => c.clRoom === 'panel', m => { const a = clSlabs(FN(zPo), m, [[uN(-34.6), uN(-38.95), yr0, yr1]]); clWash(FN(zPo), uN(-36.8), yr0, F, 8.5, 2.0); return a; });
+  for (const v of MBW_KEYS) {
+    const M = MBW[v], wn = [[uN(M.x1), uN(M.x0), f + M.sill, f + M.top]], e1 = Math.max(uN(M.x1) - 1.2, uN(xStE2));
+    const rc = { column: [[e1, uN(M.x0) + 1.2, yr0, yr1, wn]], full: [[uN(xStE2), uN(xWo), yr0, yr1, wn]] };
+    const washes = { column: [M.x0 - 0.5, M.x1 + 0.6], full: [-37.6, -34.2, ...(M.x1 < -30.2 ? [-29.6] : []), -27.6] };
+    for (const k of ['column', 'full']) clZone('room', 'room.' + k + '.' + v, 'ff', c => c.clRoom === k && mbwV(c) === v, m => {
+      const a = clSlabs(FN(zPo), m, rc[k]);
+      for (const x of washes[k]) clWash(FN(zPo), uN(x), yr0, F, 8.5, 2.0);
+      return a;
+    });
+  }
   // the walls behind the corner balcony (floor to soffit): bedroom 3's two walls, or all of them
   const lg = [[uN(xShB1), uN(xT2e2), f, f + WH]], dg = [[-dw0FF, -dw1FF, f, f + WH]], east = m => clSlabs(FE(0), m, [[uK2, -zNo(0) + F, f, yt, dg]]);
   clZone('back', 'back.corner', 'ff', c => c.clBack === 'corner', m => clSlabs(FN(zNo), m, [[-F, uN(xShB1), f, yt]]) + east(m));
@@ -4993,8 +5074,9 @@ function buildExtras() {
   // vertical slits (the dark grooves in white plaster of the house in your photo), or horizontal rustication lines
   const slit = (Fc, u, y0, y1) => clSlab(Fc, u - 0.045, u + 0.045, y0, y1, s0, s1 - s0, CLD.groove);
   const line = (Fc, u0, u1, y) => clSlab(Fc, u0, u1, y - 0.03, y + 0.03, s0, s1 - s0, CLD.groove);
-  exPart('grooveSlits', 'ff', c => c.grooves === 'slits', () => {
-    for (const x of [-29.5, -28.1, -37.6, -36.2]) slit(clFN(zPo), clUN(x), f + 1.2, r - 1.2);
+  for (const v of MBW_KEYS) exPart('grooveSlits.' + v, 'ff', c => c.grooves === 'slits' && mbwV(c) === v, () => {   // the east pair clears the window's size
+    const x1 = MBW[v].x1, east = x1 < -30.2 ? [-29.5, -28.1] : [x1 + 0.55, Math.min(x1 + 1.25, xStE2 - 0.25)];
+    for (const x of [...east, -37.6, -36.2]) slit(clFN(zPo), clUN(x), f + 1.2, r - 1.2);
   });
   exPart('grooveSlitsK', 'ff', c => c.grooves === 'slits' && kitV(c) === 'box', () => { for (const z of [-8.0, -9.0, -1.4]) slit(clFE(EAST_FF), -z, f + 1.2, r - 1.2); });
   exPart('grooveSlitsG', 'gf', c => c.grooves === 'slits', () => { for (const x of [-28.4, -29.2]) slit(clFN(zNo), clUN(x), g + 1.0, gC - 1.0); });
@@ -6904,15 +6986,13 @@ const FFDESC = {
   C: { name: 'Library & calm', tag: 'light wood, minimal', list: ['Floor-to-ceiling library in the living room, with a ladder.', 'Lit niches by the mandir; round 4-seat dining table.', 'Low platform beds; bedroom 3 is a study with a day-bed and a 6-ft desk.'] },
 };
 const DC_WIN = {                                    // first-floor openings that get curtains (room face, wall rotation, width, head)
-  living: [-15.75, zNi(-15.75), ANG, (xShB1 - xT2e2) * nrm],
-  master: [(X(222.3) + X(254.9)) / 2, zPi((X(222.3) + X(254.9)) / 2), ANG, (X(254.9) - X(222.3)) * nrm],
+  living: [-15.75, zNi(-15.75), ANG, (xShB1 - xT2e2) * nrm],                 // (the master window's: its size, ffMasterVar)
   bed3: [xNEe, (Z(347.2) + Z(390.6)) / 2, FACE.w, Z(347.2) - Z(390.6)],
   kitchen: [xKe1, (Z(224.1) + Z(255.2)) / 2, FACE.w, Z(224.1) - Z(255.2)],
 };
 function dcFFCurtains(k) {
   const W2 = DC_WIN, cur = (n, o) => { const [x, z, rot, w] = W2[n]; place(x, z, rot, () => dcCurtains(w, WH, o)); };
   cur('living', { rodW: 5.1 });
-  cur('master', k === 'A' ? { short: 3.15 } : k === 'C' ? { short: 2.9 } : {});
   cur('bed3', k === 'C' ? { tight: true } : {});
   // (the kitchen's own curtains follow its version: ffKitchenVar)
 }
@@ -6930,6 +7010,29 @@ function ffKitchen(o, v = 'box') {
   place(sinkC + 1.335, zS, FACE.n, () => at(0, 4.4, 0, 0, () => { dcRb(1.0, 1.45, 0.45, 0.06, 0, 0, 0.23, F.white); bx(0.6, 0.3, 0.02, 0, 0.9, 0.46, DCM.screen); cyl(0.03, 0.03, 0.3, 0.3, -0.25, 0.4, F.chrome, 6); }));   // RO purifier over the sink
   const nL = xEnd - xShB2, nC = (xEnd + xShB2) / 2;
   place(nC, zK1, FACE.s, () => kitchenRun(nL, { hob: -4.96 - nC, hood: -4.96 - nC, cab: o.cab, wallCab: o.wall, top: o.top, splashM: o.splash, props: ['utensils', 'cooker', 'masala'] }));
+}
+// the master window's curtains (and layout A's window seat under it) per window size (MBW, p3): short curtains over the
+// seat (A) and the reading chair (C), floor length in B and at the French window; no seat at the French window (stood on,
+// it would bring the glass rail down to knee height)
+function mbwSeat(w) {
+  const n = w > 4.5 ? 3 : 2, dw = w / n;
+  bx(w, 1.5, 1.7, 0, 0, 0.85, FIN.lacquer);
+  for (let i = 0; i < n; i++) { const u = -w / 2 + dw * (i + 0.5); bx(dw - 0.2, 0.02, 0.01, u, 0.75, 1.705, F.black); bx(0.5, 0.03, 0.04, u, 1.1, 1.72, FIN.metal); }
+  dcRb(w - 0.1, 0.35, 1.6, 0.1, 0, 1.5, 0.85, FIN.sofaAlt, 0, 0, 2);
+  dcIn('S', () => { at(-1.0, 1.85, 0.32, 0.15, () => dcRb(1.25, 1.25, 0.36, 0.16, 0, 0, 0, FIN.cushionA, 0, -0.25)); at(-0.1, 1.85, 0.3, -0.1, () => dcRb(1.15, 1.15, 0.34, 0.16, 0, 0, 0, DCM.linen, 0, -0.25)); dcStack(2, 1.1, 1.85, 0.9, rng(8), 0.8, 0.6); });
+}
+function ffMasterVar(k) {
+  const P = G.ffo[k];
+  for (const v of MBW_KEYS) {
+    const M = MBW[v], name = 'mbwFurn.' + v + '.' + k, g = new THREE.Group(); g.name = name; P.add(g);
+    const vis = c => mbwV(c) === v, short = M.french ? undefined : k === 'A' ? M.sill + 0.15 : k === 'C' ? M.sill - 0.1 : undefined;
+    dcBatch(g, () => {
+      FY = H.ff;
+      place(M.cx, zPi(M.cx), ANG, () => dcCurtains(M.w, M.top, short === undefined ? {} : { short }));
+      if (k === 'A' && !M.french) place(M.cx, zPi(M.cx), ANG, () => mbwSeat(Math.min(M.w + 0.6, 5.6)));
+    });
+    EX.parts.push({ name, g, vis }); g.visible = exVis(vis);
+  }
 }
 // the kitchen's version-dependent pieces in each furniture layout: the kitchen itself (box or balcony), its curtains and
 // the herbs on the sill, each in its own small group that follows Outside › Kitchen opening (p3b)
@@ -6987,7 +7090,7 @@ function buildFFOptions() {
     place(xStE1, -23.45, FACE.w, () => wardrobe(6.0, 7.0, 2.0, { slide: 2, loft: 2.0, m: FIN.lacquer, panel: [FIN.lacquer, F.mirror], handle: F.mblack }));
     place(-31.4, zT1b, FACE.n, () => dresser(2.4));   // clear of the toilet door
     place(-33.4, -23.6, FACE.e, () => dcRug(8.0, 5.4, 'medallion', { neutral: 'wool' }));
-    place(DC_WIN.master[0], DC_WIN.master[1], ANG, () => { bx(3.6, 1.5, 1.7, 0, 0, 0.85, FIN.lacquer); for (const s of [-1, 1]) { bx(1.6, 0.02, 0.01, s * 0.85, 0.75, 1.705, F.black); bx(0.5, 0.03, 0.04, s * 0.85, 1.1, 1.72, FIN.metal); } dcRb(3.5, 0.35, 1.6, 0.1, 0, 1.5, 0.85, FIN.sofaAlt, 0, 0, 2); dcIn('S', () => { at(-1.0, 1.85, 0.32, 0.15, () => dcRb(1.25, 1.25, 0.36, 0.16, 0, 0, 0, FIN.cushionA, 0, -0.25)); at(-0.1, 1.85, 0.3, -0.1, () => dcRb(1.15, 1.15, 0.34, 0.16, 0, 0, 0, DCM.linen, 0, -0.25)); dcStack(2, 1.1, 1.85, 0.9, rng(8), 0.8, 0.6); }); });
+    // (the window seat goes with the window's size: ffMasterVar)
     dcIn('B|plant', () => place(-35.0, -28.7, 0, () => plant(1, 0.9, F.potW)));
     // bedroom 3
     place(xShB2, -14.6, FACE.e, () => { bed(5, 6.6, { storage: true }); dcArt(3.4, 2, 4.6); });
@@ -7075,7 +7178,7 @@ function buildFFOptions() {
     CU_KITO['C'] = ({ cab: FIN.woodMain, wall: FIN.lacquer, splash: woodM(t.splash, 0xffffff, 0.2) });
     dcFFCurtains('C');
   });
-  for (const k of ['A', 'B', 'C']) ffKitchenVar(k, CU_KITO[k]);    // the kitchen, after each layout's own batch (it has a group per version)
+  for (const k of ['A', 'B', 'C']) { ffKitchenVar(k, CU_KITO[k]); ffMasterVar(k); }    // the kitchen and the master window, after each layout's own batch (a group per version)
 }
 
 /* ---------------- moving water, the Buddha and the family wall ----------------
@@ -7620,8 +7723,8 @@ function buildTerrace() {
     bxr(-33.3, -33.18, H.mumty + 0.7, H.mumty + 0.8, -1.32, -8.88, A.frame); bxr(-27.82, -27.7, H.mumty + 0.7, H.mumty + 0.8, -1.32, -8.88, A.frame);
     exPH(5.6, 7.8, -30.5, H.mumty + 0.765, -5.1, EX.glass);
     coll([[-33.35, -9.05], [-27.65, -9.05], [-27.65, -1.15], [-33.35, -1.15]], H.mumty, H.mumty + 0.8);   // no walking on the glass
-    // mumty door in the east wall: MS frame, chajja with drip, porch light, wall light (with the laundry room, p7d, the
-    // chajja runs on over the laundry's door beside it)
+    // mumty door in the east wall: MS frame, chajja with drip, porch light, wall light (with the laundry room, p7d, still the
+    // block's only door onto the terrace)
     doorway('z', (xSEei + xSEeo) / 2, zStN1, zDr, T9, y, { side: 1, m: A.door, open: 0 });
     { const yc = y + Math.min(DH + 0.3, H.mumty - H.rf - 0.25);
       bxr(xSEeo, xSEeo + 2.0, yc, yc + 0.25, zDr + 0.4, zStN1 - 0.4, E); bxr(xSEeo + 1.86, xSEeo + 1.93, yc - 0.07, yc, zDr + 0.4, zStN1 - 0.4, E);
@@ -8181,7 +8284,8 @@ function elData() {
   r = 'Bedroom 2 (master)';
   B.master = elP(ff, r, 'sb', -28.0, 4.0, zT1b, 'n', 8, 'by the door: lights, fan + regulator, balcony light, 6A');
   elP(ff, r, 'ht', -29.3, 1.0, zT1b, 'n', 1, '');
-  elP(ff, r, 'ht', -28.6, 1.0, zPi(-28.6), ANG, 1, 'by the window');
+  elP(ff, r, 'ht', -28.6, 1.0, zPi(-28.6), ANG, 1, 'by the window', 'v:mbw=std');
+  elP(ff, r, 'ht', -27.85, 1.0, zPi(-27.85), ANG, 1, 'by the window, on the pier east of it', 'v:mbw=wide|low|tall|french');   // a 5′ window (MBW, p3) reaches the old spot
   elP(ff, r, 'ac', -34.2, 8.85, zPi(-34.2), ANG, 1, 'split AC, 1.5 t; outdoor unit on the terrace above');
   elP(ff, r, 'sb', xWi + 0.12, 2.4, -19.55, 'e', 6, EL_BED + ', on the wood panel', 'ffA'); elP(ff, r, 'sb', xWi + 0.12, 2.4, -27.65, 'e', 6, EL_BED + ', on the wood panel', 'ffA');
   elP(ff, r, 's6', -29.95, 3.6, zT1b, 'n', 1, 'dressing table: hair dryer', 'ffA');
@@ -8227,7 +8331,7 @@ function elData() {
   B.terrace = elP(rf, r, 'sb', xSEei, 4.0, -5.6, 'w', 6, 'by the terrace door: terrace + mumty lights, 6A');
   elP(rf, r, 's16', xSEeo, 1.5, -4.5, 'e', 1, 'weatherproof 16A: pump, tools, string lights');
   r = 'Laundry';                                                                                  // the terrace laundry room: the mumty carried on to the lane (p7d)
-  B.lau = elP(rf, r, 'sb', xSEei, 4.0, -14.6, 'w', 5, 'inside, by the terrace door: lights, exhaust, LED shelf, sockets', 'v:laundry=room');
+  B.lau = elP(rf, r, 'sb', xSEei, 4.0, -14.6, 'w', 5, 'on the east wall, a step in from the door off the landing: lights, exhaust, LED shelf, sockets', 'v:laundry=room');
   elP(rf, r, 's16', -36.25, 4.6, LAU.zt, 'n', 1, 'washing machine', 'v:laundry=room');
   elP(rf, r, 's6', xSEei, 3.6, -17.15, 'w', 1, 'iron, by the ironing board', 'v:laundry=room');
   elP(rf, r, 's6', -30.3, 4.4, LAU.zt, 'n', 1, 'spare: steamer, vacuum charger', 'v:laundry=room');
@@ -8294,7 +8398,6 @@ function elLights(B) {
   fan(B.mumty, -33.2, 6.4, 'rf');
   elL(B.mumty, 'pd', -34.3, CM, -5.2, 'ceil', 5, 'pendants down the stair well, 2-way with the first floor');
   elL(B.terrace, 'ol', xSEeo + 1.0, DH + 0.3, -8.1, 'ceil', 1, 'light over the terrace door');
-  elL(B.terrace, 'ol', xSEeo + 1.0, DH + 0.25, -12.5, 'ceil', 1, 'light over the laundry door', { lay: 'v:laundry=room' });
   elL(B.lau, 'lt', -35.6, CM, -14.6, 'ceil', 2, 'ceiling lights, wet side', { lay: 'v:laundry=room' });
   elL(B.lau, 'lt', -35.6, CM, -24.2, 'ceil', 2, 'ceiling lights, lane side', { lay: 'v:laundry=room' });
   elL(B.lau, 'led', -30.5, 5.56, LAU.zs - 0.9, 'ceil', 1, 'LED strip under the shelf', { lay: 'v:laundry=room' });
@@ -9097,10 +9200,10 @@ function plPanelSync() {
      toilet's 4" soil + waste stack takes the laundry's floor trap; its vent carries on up through the new roof), the
      top-loading machine on a granite plinth, a washing stone with a low tap and a terrazzo double sink under the stair
      window (deck taps), wall cabinets either side of the window, a lit shelf, a tall cupboard for brooms and the vacuum
-   - two doors: from the stair landing (in the mumty's north wall, 8'-0" x 2'-6" like the toilet doors) and onto the
-     terrace beside the mumty door, under one chajja; a window on the east wall; on the lane side two windows and a
-     terracotta jaali for a through-breeze; a skylight over two pulley drying racks, so clothes dry indoors in the
-     monsoon and in dust storms
+   - one door, from the stair landing (in the mumty's north wall, 8'-0" x 2'-6" like the toilet doors): the block keeps
+     the mumty's own door as its only way onto the terrace; two windows on the east wall (the south one where a terrace
+     door could go); on the lane side two windows and a terracotta jaali for a through-breeze; a skylight over two pulley
+     drying racks, so clothes dry indoors in the monsoon and in dust storms
    - storage along the west (party) wall: bedding, suitcases, seasonal clothes; a folding counter with baskets under the
      lane windows; the ironing board folds against the east wall by its socket
    - the steel stair to the tank level moves to the east wall (climbing west, LADDER_X in p7), the master bedroom's AC
@@ -9111,7 +9214,7 @@ function plPanelSync() {
 const LAU = {
   x0: xWi + 0.12, x1: xSEei, zs: zStN2, zt: zStN2 - EXO - 0.016,   // inside faces: west (a lining over the coping's lip), east, south; the tiles on it
   zn: x => zPi(x) + 0.1,                                       // inside face of the lane wall (a lining over the coping's inner lip)
-  di: LAU_DI, eA: -13.75, eB: -11.25, wA: -20.9, wB: -17.9,    // doors: from the landing (x, p7) and to the terrace (z); east window (z)
+  di: LAU_DI, eA: -13.75, eB: -11.25, wA: -20.9, wB: -17.9,    // the door from the landing (x, p7); east windows: south (eA..eB) and north (z)
   win: [[-36.6, -33.6], [-28.6, -25.6]], jl: [-32.6, -29.6],   // lane side: two windows and the jaali between them (x)
   sill: 3.6, head: 7.0, sk: [-33.2, -28.6, -20.4, -16.6],      // their sill and head over the floor; skylight x0, x1, z0, z1
 };
@@ -9172,15 +9275,14 @@ function lauBuild() {
       });
     }
     for (const [p, q, ya, yb] of cuRects(L.x0, L.x1, y, yM, OPN.map(([a, b]) => [a, b, ys, yh]))) slant(zPi, p, q, 0, 0.1, ya, yb, WL);
-    // east, onto the terrace: the door beside the mumty's, a window; the steel stair leans on it further north
-    const xa = xSEei, xb = xSEeo, zN = zPi(xSEeo);
-    W(xa, xb, L.eB, zStN2, y, yM, WL); lintel(xa, xb, L.eA, L.eB, y + DH, yM, WL);
-    W(xa, xb, L.wB, L.eA, y, yM, WL); sillW(xa, xb, L.wA, L.wB, y, y + 3.5, WL); lintel(xa, xb, L.wA, L.wB, y + 7.0, yM, WL);
-    W(xa, xb, zN, L.wA, y, yM, WL);
-    doorway('z', (xa + xb) / 2, L.eA, L.eB, T9, y, { m: A.doorW, side: 1, open: 0 });
-    windowAt((xa + xb) / 2, (L.wA + L.wB) / 2, HP, L.wB - L.wA, y + 3.5, y + 7.0, T9, { panes: 2 });
+    // east, over the terrace: two windows (no door: the mumty's door is the block's one way out); the steel stair leans
+    // on it further north
+    const xa = xSEei, xb = xSEeo, zN = zPi(xSEeo), EW = [[L.eA, L.eB], [L.wA, L.wB]];
+    W(xa, xb, L.eB, zStN2, y, yM, WL); W(xa, xb, L.wB, L.eA, y, yM, WL); W(xa, xb, zN, L.wA, y, yM, WL);
+    for (const [a, b] of EW) { sillW(xa, xb, a, b, y, y + 3.5, WL); lintel(xa, xb, a, b, y + 7.0, yM, WL); windowAt((xa + xb) / 2, (a + b) / 2, HP, b - a, y + 3.5, y + 7.0, T9, { panes: 2 }); }
     const sk = (z0, z1, y0, y1) => bxr(xb, xb + o, y0, y1, z0, z1, E);
-    sk(L.eB, zStN2 - o, y, yM); sk(L.eA, L.eB, y + DH, yM); sk(L.wB, L.eA, y, yM); sk(L.wA, L.wB, y, y + 3.5); sk(L.wA, L.wB, y + 7.0, yM); sk(zN, L.wA, y, yM);
+    sk(L.eB, zStN2 - o, y, yM); sk(L.wB, L.eA, y, yM); sk(zN, L.wA, y, yM);
+    for (const [a, b] of EW) { sk(a, b, y, y + 3.5); sk(a, b, y + 7.0, yM); }
     // the door from the stair landing, in the mumty's north wall, opening into the laundry
     doorway('x', (zStN1 + zStN2) / 2, L.di[0], L.di[1], zStN1 - zStN2, y, { m: A.doorW, side: -1, open: 70 });
     lintel(L.di[0], L.di[1], zStN1, zStN2, y + DH, yM);
@@ -9218,11 +9320,6 @@ function lauBuild() {
       }
       for (let k = 1; k < n; k++) { const [yy, xx] = at2(k / n); bxr(xx - 0.5, xx + 0.05, yy - 0.06, yy, S.z0 + 0.13, S.z1 - 0.13, EX.ms); }
     }
-    // the mumty door's chajja runs on over the laundry door; a light under it and a wall light by the door
-    const yc = y + Math.min(DH + 0.3, H.mumty - H.rf - 0.25);
-    bxr(xb, xb + 2.0, yc, yc + 0.25, L.eA - 0.4, zStN1 - 0.4, E); bxr(xb + 1.86, xb + 1.93, yc - 0.07, yc, L.eA - 0.4, zStN1 - 0.4, E);
-    ceilingLight(xb + 1.0, (L.eA + L.eB) / 2, yc, 0.3);
-    at(xb + o, y + DH - 0.2, L.eA - 0.6, -HP, () => { bx(0.28, 0.42, 0.22, 0, 0, -0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, -0.11, EX.light, 10); });
     // four ceiling lights, clear of the drying racks
     for (const x of [-35.6, -26.4]) for (const z of [-14.6, -24.2]) ceilingLight(x, z, yM, 0.45);
   });
@@ -10562,7 +10659,7 @@ const CU_WHERE = {
   'ext.clKit': ['out', 'First floor', 'Cladding', 'Kitchen box'], 'ext.clKitm': ['out', 'First floor', 'Cladding finish', 'Kitchen box'],
   'ext.kitchenBox': ['out', 'First floor', 'Box finish', 'Kitchen box'], 'ext.slats': ['out', 'First floor', 'Window slats', 'Kitchen box'],
   'ext.clRoom': ['out', 'First floor', 'Cladding', 'Bedroom box'], 'ext.clRoomm': ['out', 'First floor', 'Cladding finish', 'Bedroom box'],
-  'ext.stoneFF': ['out', 'First floor', 'Stone panel', 'Bedroom box'], 'ext.woodFrame': ['out', 'First floor', 'Window frame', 'Bedroom box'], 'ext.fins': ['out', 'First floor', 'Fins', 'Bedroom box'],
+  'ext.mbw': ['out', 'First floor', 'Master window size', 'Bedroom box'], 'ext.stoneFF': ['out', 'First floor', 'Stone panel', 'Bedroom box'], 'ext.woodFrame': ['out', 'First floor', 'Window frame', 'Bedroom box'], 'ext.fins': ['out', 'First floor', 'Fins', 'Bedroom box'],
   'ext.grills': ['out', 'First floor', 'Window grills', 'Windows + bands'], 'ext.band': ['out', 'First floor', 'Slab band', 'Windows + bands'],
   'ext.grooves': ['out', 'First floor', 'Plaster grooves', 'Windows + bands'], 'ext.chajjas': ['out', 'First floor', 'Chajjas', 'Windows + bands'],
   'ext.railing': ['out', 'Balcony', 'Railing'], 'ext.railCap': ['out', 'Balcony', 'Handrail cap'], 'ext.balconyPlants': ['out', 'Balcony', 'Balcony plants'],

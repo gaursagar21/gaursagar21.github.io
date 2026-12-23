@@ -1910,6 +1910,8 @@ EX.feat = {
   // plan variants (p3, p3b, p7d): the master bedroom window's size, the kitchen's road-side opening, the kitchen balcony's
   // divider, the terrace laundry room
   mbw: 'std', kitchen: 'box', kitDiv: 'louvre', laundry: 'none',
+  // the corner shop's lane wall (p3 CW, p4 cwBuildExt): where shop 2's lane shutter was
+  shopWall: 'match',
   // cladding trials (p4b): coverage of each zone (the finish of each zone is CL.cfg, it only recolours a material)
   clGF: 'none', clKit: 'none', clRoom: 'none', clBack: 'none', clTop: 'none',
   // balcony screens (p4b): where on the corner balcony, what it is made of; the kitchen balcony's own screen
@@ -3519,6 +3521,46 @@ function cuAccent(key, parent, axis, c, a, b, dir, y0, y1, when) {
 const COLS = [[67.5, 175.0, 75.6, 183.1], [67.5, 329.8, 75.6, 337.9], [183.4, 159.6, 199.7, 167.7], [183.4, 329.8, 191.5, 346.0], [183.4, 443.4, 191.5, 459.7], [183.4, 569.6, 191.5, 585.9], [289.3, 569.6, 305.6, 585.9], [349.1, 159.6, 365.3, 167.7], [436.8, 569.6, 446.6, 585.9], [450.2, 443.4, 460.1, 459.7], [467.3, 290.4, 476.3, 298.5], [473.9, 159.6, 490.2, 167.7]];
 const colBox = c => ({ x0: X(c[1]), x1: X(c[3]), z0: Z(c[2]), z1: Z(c[0]) });
 function ceilingLight(x, z, y, r = 0.55) { cyl(r, r, 0.06, x, y - 0.06, z, A.light, 20); }
+/* The corner shop's lane wall (Outside › Ground floor › Corner shop wall). Each shop now has one shutter, on the road;
+   where shop 2's lane shutter was, between the corner column and column 9, a 9" wall goes up to the beam over it. Two plan
+   variants (cwBuildGF): the plain wall, with a second rack along it inside, or the wall round a 6' x 6' fixed display
+   window (2' sill, a deep granite ledge inside to show things on). Its outside is one of the designs (cwV): like the lane
+   wall (paint, or the lane wall's cladding: p4b), the display window, a framed stone panel, a green wall, a painted mural
+   or a backlit jaali (p4: cwBuildExt). The facade looks (p4c) can set it. */
+const CW = (() => {
+  const c8 = colBox(COLS[8]), c9 = colBox(COLS[9]), x0 = c9.x1, x1 = c8.x0, cx = (x0 + x1) / 2, ww = 6.0 / nrm;
+  return { x0, x1, cx, w0: cx - ww / 2, w1: cx + ww / 2, ww: 6.0, sill: 2.0, head: 8.0 };
+})();
+const CW_KEYS = ['match', 'window', 'stone', 'garden', 'mural', 'jaali'], CW_COUNTER = -5.2;   // the west face of shop 2's counter (p6)
+const cwV = c => { const v = (c || EX.feat).shopWall; return CW_KEYS.includes(v) ? v : 'match'; };
+function cwBuildGF(y0, bm, WX, WI) {
+  const t = T9 * nrm, { x0, x1, w0, w1 } = CW, ys = y0 + CW.sill, yh = y0 + CW.head;
+  const skirt = (xa, xb) => {                                                     // the shop's floor tile along the inside face
+    const z0 = zNi(xa), z1 = zNi(xb), dx = xb - xa, dz = z1 - z0, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
+    at((xa + xb) / 2 + nx * SK_T / 2, 0, (z0 + z1) / 2 + nz * SK_T / 2, -Math.atan2(dz, dx), () => bx(L, SK_H, SK_T, 0, y0, 0, FL.vit));
+  };
+  exVarPart('cw.wall', 'gf', c => cwV(c) !== 'window', () => {
+    WN(zNo, x0, x1, 0, t, 0, bm, WX); cuSkinN(zNi, x0, x1, 1, y0, bm, WI); skirt(x0 + 0.05, x1 - 0.05);
+    const ra = x0 + 0.15, rb = CW_COUNTER - 0.4, rx = (ra + rb) / 2, rl = rb - ra;   // a rack along it, behind the counter (its end stays clear)
+    at(rx, y0, zNi(rx), ANG, () => shopRack(rl, 8));
+    coll(exFoot(rx, zNi(rx), ANG, -rl / 2, rl / 2, 0, 1.45), y0, y0 + 8);
+  });
+  exVarPart('cw.window', 'gf', c => cwV(c) === 'window', () => {
+    WN(zNo, x0, w0, 0, t, 0, bm, WX); WN(zNo, w1, x1, 0, t, 0, bm, WX); WN(zNo, w0, w1, 0, t, 0, ys, WX);
+    slant(zNo, w0, w1, 0, t, yh, bm, WX);
+    cuSkinN(zNi, x0, x1, 1, y0, bm, WI, [[w0, w1, ys, yh]]); skirt(x0 + 0.05, x1 - 0.05);
+    const cx = CW.cx, zc = zNo(cx) + t / 2, w = CW.ww, d = 0.24;                   // fixed glass: frame, two mullions, toughened laminated glass
+    at(cx, 0, zc, ANG, () => {
+      bx(w, 0.16, d, 0, yh - 0.16, 0, F.mblack); bx(w, 0.16, d, 0, ys, 0, F.mblack);
+      for (const u of [-w / 2 + 0.08, -w / 6, w / 6, w / 2 - 0.08]) bx(0.12, yh - ys, d, u, ys, 0, F.mblack);
+      bx(w - 0.2, yh - ys - 0.3, 0.04, 0, ys + 0.15, 0, A.glass);
+      bx(w + 0.4, 0.12, t + 0.3, 0, ys - 0.12, -0.05, F.granite);                  // stone sill outside
+    });
+    const la = w0 + 0.05, lb = CW_COUNTER - 0.2, lx = (la + lb) / 2;               // the display ledge inside, behind the counter
+    at(lx, 0, zNi(lx), ANG, () => bx(lb - la, 0.1, 1.0, 0, ys - 0.1, 0.5, F.granite));
+    OPENINGS.push({ kind: 'window', x: cx, z: zc, rot: ANG, w, y0: ys, y1: yh, th: T9 });
+  });
+}
 
 /* ---------------- ground floor ---------------- */
 function buildGF() {
@@ -3586,7 +3628,7 @@ function buildGF() {
     floorR(xWi, xStE2, zS, zStN1, y0, A.cuStair);
     floorR(kW, xShB1, zS, kNz, y0 + 0.006, FL.cuKitchen);
     floorP([[xWi, tS1], [tE1, tS1], [tE1, zNi(tE1)], [xWi, zNi(xWi)]], y0 + 0.006, FL.cuBath);
-    floorR(xShB2, -0.05, zS, zShP1, y0, FL.vit); floorR(xShB2, -0.05, zShP2, zNi(-6), y0, FL.vit);
+    floorR(xShB2, -0.05, zS, zShP1, y0, FL.vit); floorP([[xShB2, zShP2], [-0.05, zShP2], [-0.05, zNi(-0.05)], [xShB2, zNi(xShB2)]], y0, FL.vit);   // shop 2, up to its new lane wall (cwBuildGF)
     cuBathBuild(y0, yT, yC, WI);
     slant(zNi, xWi, tE1, 0, 0.03, y0, y0 + 7.5, A.bathW);
     for (const [x, z] of [[-36.6, gfLz], [-17.0, -3.4], [-30.3, 4.8], [-6.4, -5.8], [-6.4, -17.4], [-22.8, -20.6], [-16.0, -11.8], [-24.6, -4.6], [-29.4, -22.5]]) ceilingLight(x, z, yC);
@@ -3594,12 +3636,12 @@ function buildGF() {
     doorway('x', (zBw + zS) / 2, xSEei, B1D, T4, y0, { side: 1, open: 95 });
     doorway('z', (tE1 + tE2) / 2, tDb, tDa, T4, y0, { side: -1, m: A.doorW, open: 80 });
     doorway('z', (xShB1 + xShB2) / 2, s1a, s1b, T4, y0, { m: A.door, open: 0, groove: true });
-    // shutter housings
+    // shutter housings: one shutter per shop, both on the road (shop 2's lane front is a wall now: cwBuildGF)
     bxr(-1.2, -0.3, bm - 0.9, bm, -0.746, zShP2, A.frame); bxr(-1.2, -0.3, bm - 0.9, bm, zShP2, -23.33, A.frame);
-    at(-6.56, 0, zNo(-6.56) + 0.75, ANG, () => bx(10.2, 0.9, 0.9, 0, bm - 0.9, 0, A.frame));
     slant(zNo, -33.6, -12.2, 0.42, 0.5, y0, y0 + 0.05, A.steel);
     skirting(y0);
   });
+  cwBuildGF(y0, bm, WX, WI);
   CAPB.flush(G.gfCaps, { cast: false, receive: false }); CAPB = null;
   hwBuild(y0, 'guest', G.gf); hwShow();
   const ly = H.gf + 4.5;
@@ -3831,6 +3873,10 @@ EX.CHOICES.kitDiv = [['louvre', 'Louvred screen', 'closes it off from bedroom 3'
 EX.CHOICES.laundry = [['none', 'No', 'washing stays on the first floor'], ['room', 'Laundry room', 'the mumty carried on to the lane, one block', 2]];
 exChoOpt('kitchen', 'Kitchen opening', 'Kitchen opening', 35, 'More daylight and a view down the kitchen from the stair. The balcony version moves the kitchen wall back onto the beam line of the shops below.');
 exChoOpt('kitDiv', 'Kitchen balcony divider', 'Kitchen opening', 36, 'Only with the kitchen balcony: between it and bedroom 3’s balcony.');
+EX.CHOICES.shopWall = [['match', 'Like the lane wall', 'its paint, or its cladding'], ['window', 'Display window', '6′ × 6′ fixed glass, a ledge inside', 2],
+  ['stone', 'Stone panel', 'framed, washed with light at night', 2], ['garden', 'Green wall', 'creepers on a steel mesh, a planter', 1],
+  ['mural', 'Painted mural', 'a bold wall painting', 1], ['jaali', 'Backlit jaali', 'laser-cut MS, lit from behind at night', 2]];
+exChoOpt('shopWall', 'Corner shop wall', 'Gate + shops', 41.5, 'Each shop has one shutter now, on the road. Where shop 2’s lane shutter was there is a 10′-wide wall at the corner, seen all the way down the lane: keep it like the lane wall, glaze it as a display window for the shop, or make it the feature of the ground floor.');
 EX.CHOICES.mbw = [['std', 'Today’s', '3′ × 5′, sill 3′'], ['wide', 'Wide', '5′ × 5′, sill 3′', 1], ['low', 'Wide, low sill', '5′ × 6′, sill 2′', 1],
   ['tall', 'Wide + fanlight', '5′ × 7′, glass up to 10′', 2], ['french', 'French window', '5′ × 8′, floor to lintel, glass rail', 2]];
 exChoOpt('mbw', 'Master bedroom window', 'Bedroom box', 19, 'The lane window grows east from where it is (the stone panel stays beside it): wider, a lower sill for the window seat, a fixed fanlight up to 10′ under the 12′-6″ ceiling, or floor to lintel with a glass rail outside. Curtains, frame, grill, chajja and cladding follow it. North light: more glass here brings daylight, not heat.');
@@ -4287,11 +4333,88 @@ function exRailPlanter(cx, len, r) {
   for (let k = 0; k < Math.round(len * 1.4); k++) exSph(0.12, cx - len / 2 + 0.2 + r() * (len - 0.4), top - 0.15 - r() * 0.35, z - d / 2 - 0.05, EX.hedge, 0.8, 1.4, 0.6, 6);   // trailing leaves
 }
 
+/* ---- the corner shop's lane wall (CW, p3; Outside › Ground floor › Corner shop wall) ----
+   Its plaster (white, or warm grey with the two-tone ground floor; round the display window when that is on) and the
+   designs, each in front of the plaster: a framed stone panel with two uplights, a green wall (creepers on a steel mesh
+   over a planter, uplit), a painted mural lit from a slim bar along its top, a laser-cut MS jaali over a dark wall with a
+   warm glow behind it at night, or the display window (its glass and frame are p3's: a variant of the wall itself). Like
+   the lane wall, it takes the lane wall's cladding when that is on (p4b). */
+let CW_MAT = null;
+function cwMats() {
+  if (CW_MAT) return CW_MAT;
+  const S = 1024, [c, x] = cv(S), r = rng(4711);
+  // an ochre ground, three tall arches (terracotta, indigo, teal) with cream inner arches, a sun, leaves, dotted bands
+  x.fillStyle = '#d9a64e'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${r() < 0.5 ? '255,240,210' : '120,70,30'},${0.05 + r() * 0.06})`; x.fillRect(r() * S, r() * S, 2 + r() * 5, 2 + r() * 5); }
+  const arch2 = (cx0, w, top, col, inner) => {
+    x.fillStyle = col; x.beginPath(); x.moveTo(cx0 - w / 2, S); x.lineTo(cx0 - w / 2, top + w / 2); x.arc(cx0, top + w / 2, w / 2, PI, 0); x.lineTo(cx0 + w / 2, S); x.fill();
+    x.strokeStyle = inner; x.lineWidth = 14; const v = w * 0.62; x.beginPath(); x.moveTo(cx0 - v / 2, S); x.lineTo(cx0 - v / 2, top + w / 2 + 40); x.arc(cx0, top + w / 2 + 40, v / 2, PI, 0); x.lineTo(cx0 + v / 2, S); x.stroke();
+  };
+  arch2(250, 330, 250, '#b4533a', '#f1e4c8'); arch2(770, 330, 330, '#2c7c74', '#f1e4c8'); arch2(510, 380, 120, '#2e4374', '#f1e4c8');
+  x.fillStyle = '#f1e4c8'; x.beginPath(); x.arc(510, 330, 70, 0, 2 * PI); x.fill(); x.fillStyle = '#e07a2e'; x.beginPath(); x.arc(510, 330, 46, 0, 2 * PI); x.fill();
+  x.fillStyle = '#f6d58a'; x.beginPath(); x.arc(150, 120, 64, 0, 2 * PI); x.fill(); x.strokeStyle = '#f6d58a'; x.lineWidth = 8;
+  for (let k = 0; k < 12; k++) { const a = k * PI / 6; x.beginPath(); x.moveTo(150 + Math.cos(a) * 84, 120 + Math.sin(a) * 84); x.lineTo(150 + Math.cos(a) * 116, 120 + Math.sin(a) * 116); x.stroke(); }
+  x.fillStyle = '#4f6b2e';
+  for (const [lx, ly, a] of [[70, 640, -0.5], [100, 760, 0.4], [950, 560, 0.5], [920, 700, -0.4], [960, 820, 0.3], [60, 880, -0.3]]) { x.save(); x.translate(lx, ly); x.rotate(a); x.beginPath(); x.ellipse(0, 0, 22, 62, 0, 0, 2 * PI); x.fill(); x.restore(); }
+  x.fillStyle = '#2e4374'; x.fillRect(0, S - 120, S, 120); x.fillStyle = '#f1e4c8';
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 32; i++) { x.beginPath(); x.arc(16 + i * 32 + (row % 2) * 16, S - 96 + row * 34, 6, 0, 2 * PI); x.fill(); }
+  x.fillStyle = '#b4533a'; x.fillRect(0, S - 128, S, 10);
+  CW_MAT = { mural: arch({ map: TX(c, 1), roughness: 0.85 }), dark: arch({ color: 0x2a2b2e, roughness: 0.92 }) };
+  return CW_MAT;
+}
+function cwBuildExt() {
+  const g = H.gf, { x0, x1, cx, w0, w1 } = CW, ys = g + CW.sill, yh = g + CW.head, on = v => c => cwV(c) === v, win = c => cwV(c) === 'window';
+  const skin = (m, o, hole) => { for (const [p, q, ya, yb] of cuRects(x0, x1, g, gB, hole ? [[w0, w1, ys, yh]] : [])) slant(zNo, p, q, -o, 0, ya, yb, m); };
+  const face = (xa, xb, fn) => { const xm = (xa + xb) / 2; at(xm, 0, zNo(xm), ANG, () => fn((xb - xa) * nrm)); };   // local frame on the wall, -z out
+  const upl = (x, y, w, h, off) => at(x, 0, zNo(x), ANG, () => { bx(0.4, 0.1, 0.18, 0, y, -off - 0.12, EX.fixture); bx(0.3, 0.02, 0.12, 0, y + 0.1, -off - 0.12, EX.light); exPN(w, h, 0, y + 0.12, -off - 0.02, EX.wash); });
+  exPart('cwSkin', 'gf', c => !win(c), () => skin(A.ext, EXO, false));
+  exPart('cwSkinW', 'gf', win, () => {
+    skin(A.ext, EXO, true);
+    face(w0, w1, L => { exPN(L - 0.25, yh - ys - 0.35, 0, ys + 0.17, -0.02, EX.glass); exPN(L - 0.4, yh - ys - 0.5, 0, ys + 0.25, 0.35, EX.glow); });   // sky on the glass; the lit shop at night
+  });
+  exPart('cwWarm', 'gf', c => c.gfPaint === 'twoTone' && !win(c), () => skin(A.warmGrey, EXS, false));
+  exPart('cwWarmW', 'gf', c => c.gfPaint === 'twoTone' && win(c), () => skin(A.warmGrey, EXS, true));
+  exPart('cwStone', 'gf', on('stone'), () => {
+    const a = x0 + 0.75, b = x1 - 0.75, y0 = g + 1.0, y1 = gB - 0.9;
+    stoneN('corner', zNo, a, b, y0, y1, EXS + 0.01); frameN(zNo, a, b, y0, y1, 0.22, 0.3, EX.accent);
+    for (const x of [a + 1.8, b - 1.8]) upl(x, y0 - 0.1, 3.4, 7.2, 0.2);
+  });
+  exPart('cwGarden', 'gf', on('garden'), () => {
+    const a = x0 + 0.35, b = x1 - 0.4;
+    exAlong([a, zNo(a) - 0.32], [b, zNo(b) - 0.32], L => SCR_B.green(L, 1.25, gB - 0.3));
+    face(a, b, L => {                                                              // the planter on the lane, under the overhang
+      bx(L, 1.5, 1.25, 0, 0, -0.7 - EXS, EX.planter); bx(L + 0.12, 0.08, 1.37, 0, 1.5, -0.7 - EXS, EX.coping); bx(L - 0.25, 0.1, 1.0, 0, 1.45, -0.7 - EXS, F.soil);
+      const rr = rng(4717); for (let u = -L / 2 + 0.5; u < L / 2 - 0.3; u += 0.9) exSph(0.34 + rr() * 0.12, u, 1.75, -0.65 - EXS, EX.hedge, 1.2, 0.8, 1, 8);
+      at(0, 0.02, -1.33 - EXS, PI, () => exPH(L + 0.4, 0.8, 0, 0, 0, EX.shadowStrip));
+    });
+    for (const x of [a + 1.5, b - 1.5]) upl(x, 1.55, 2.6, 8.6, 1.3);
+  });
+  exPart('cwMural', 'gf', on('mural'), () => {
+    const a = x0 + 0.3, b = x1 - 0.35, y0 = g + 0.15, y1 = gB - 0.25;
+    face(a, b, L => {
+      exPN(L, y1 - y0, 0, y0, -(EXS + 0.012), cwMats().mural);
+      bx(L - 0.3, 0.12, 0.2, 0, y1 + 0.02, -0.16, EX.fixture); bx(L - 0.4, 0.02, 0.06, 0, y1, -0.2, EX.light);   // a slim LED bar along the top
+      exPN(L - 0.3, 5.0, 0, y1 - 5.0, -(EXS + 0.03), EX.lin);                    // its wash down the painting at night
+    });
+  });
+  exPart('cwJaali', 'gf', on('jaali'), () => {
+    const a = x0 + 0.5, b = x1 - 0.5, y0 = g + 0.6, y1 = gB - 0.6;
+    face(a, b, L => { exPN(L, y1 - y0, 0, y0, -(EXS + 0.01), cwMats().dark); exPN(L - 0.3, y1 - y0 - 0.3, 0, y0 + 0.15, -(EXS + 0.04), EX.glow); });
+    exAlong([a, zNo(a) - 0.36], [b, zNo(b) - 0.36], L => SCR_B.msJaali(L, y0, y1));
+  });
+  const P = [cx, g + 11.0, zNo(cx) - 1.7];
+  exLabel('out', win, () => ['Display window', 'corner shop · 6′ × 6′ onto the lane'], P);
+  exLabel('out', on('stone'), (c, S) => [S + ' panel', 'on the corner shop’s lane wall'], P);
+  exLabel('out', on('garden'), () => ['Green wall', 'creepers on a mesh over a planter'], P);
+  exLabel('out', on('mural'), () => ['Painted mural', 'the corner shop’s lane wall'], P);
+  exLabel('out', on('jaali'), () => ['Backlit jaali', 'MS jaali, a warm glow behind at night'], P);
+}
 function buildFacades() {
   const g = H.gf, f = H.ff, r = H.rf, c9 = colBox(COLS[9]), gx = (c9.x0 + c9.x1) / 2;
-  EX.stoneFeat = { gate: 0, gateS: 0, ff: 0, piers: 0, name: 0 };
+  EX.stoneFeat = { gate: 0, gateS: 0, ff: 0, piers: 0, name: 0, corner: 0 };
   exCommonDetails();
   kitBuildExt();                                                    // the kitchen box or the kitchen balcony, outside (p3b)
+  cwBuildExt();                                                     // the corner shop's lane wall and its designs (CW, p3)
   const sur = c => c.kitchenBox === 'charcoal' && !c.slats && kitBox(c) && c.clKit === 'none';   // wood surround of the charcoal kitchen box (slats replace it)
   // stone features step aside where a cladding trial (p4b) covers their wall
   const clW = c => c.clGF === 'wall' || c.clGF === 'both', clP = c => c.clGF === 'piers' || c.clGF === 'both';
@@ -4361,9 +4484,7 @@ function buildFacades() {
   });
   exPart('awnings', 'gf', c => c.awnings, () => {
     const y1 = gB + 0.3, dep = 4.2, drop = 1.4;
-    for (const [z0, z1] of [[-9.3, -1.05], [-22.8, -11.75]]) at(0, 0, (z0 + z1) / 2, -HP, () => exAwning(Math.abs(z1 - z0), y1, dep, drop));   // road shops
-    const x0 = -11.1, x1 = -2.1, cx = (x0 + x1) / 2;
-    at(cx, 0, zNo(cx), ANG, () => exAwning((x1 - x0) * nrm, y1, dep, drop));                                                                 // corner shop, lane side
+    for (const [z0, z1] of [[-9.3, -1.05], [-22.8, -11.75]]) at(0, 0, (z0 + z1) / 2, -HP, () => exAwning(Math.abs(z1 - z0), y1, dep, drop));   // the two shops, both on the road
   });
 
   /* first floor: wood-look details */
@@ -4579,6 +4700,7 @@ function exStoneArea(c) {
   if (c.stoneFF && (c.clRoom || 'none') === 'none') a += S.ff || 0;
   if (c.stonePiers && !clP) a += S.piers || 0;
   if (sn) a += S.name || 0;
+  if (cwV(c) === 'stone') a += S.corner || 0;
   return Math.round(a / 5) * 5;
 }
 // STONE[n] = stone of starting look n; STONE[state.fa] = what is switched on now; 'No stone' means no tile to buy
@@ -4913,6 +5035,12 @@ function buildCladding() {
     for (const x of [-37.4, -30.0]) clWash(FN(zNo), uN(x), g, F, 9.5, 2.2);
     return a;
   });
+  // the corner shop's lane wall (where its lane shutter was: CW, p3) is lane wall too, unless it has a design of its own
+  clZone('gf', 'gf.corner', 'gf', c => (c.clGF === 'wall' || c.clGF === 'both') && cwV(c) === 'match', m => {
+    const a = clSlabs(FN(zNo), m, [[uN(CW.x1), uN(CW.x0), g, gB]]);
+    for (const x of [CW.x0 + 2.4, CW.x1 - 2.4]) clWash(FN(zNo), uN(x), g, F, 8.5, 2.2);
+    return a;
+  });
   // kitchen side: the box face between the slab bands, round the version's opening (or the wall behind the kitchen balcony)
   const yk0 = f + 0.1, yk1 = r - 0.5;
   for (const v of ['box', 'wide', 'french']) {
@@ -5155,8 +5283,8 @@ exTogOpt('cladLights', 'Uplights on cladding', 'Night', 91, 'A small uplight at 
    One dropdown of whole looks, and two of halves to mix: the TOP (first floor, roof line and the palette) and the
    BOTTOM (the ground floor). A whole look is one top over one bottom. Each half sets every one of its keys (a zone that
    is not clad gets its default finish), so a look always comes out the same. Plan variants (kitchen opening, kitchen
-   balcony divider, laundry room) and the practical extras (grills, awnings, shade, solar, terrace garden, night lights,
-   uplights) are never touched by a look.
+   balcony divider, laundry room, master window size) and the practical extras (grills, awnings, shade, solar, terrace
+   garden, night lights, uplights) are never touched by a look; the corner shop's lane wall is a bottom key.
    Matching runs the other way, after every change: the current values are compared with each half, leaving out what
    cannot be seen (a zone's finish while it is not clad, the screen material with no screen, the kitchen balcony screen
    without the kitchen balcony, the stone finish with no stone feature on, the handrail cap on the clay railing). So the
@@ -5168,7 +5296,7 @@ exTogOpt('cladLights', 'Uplights on cladding', 'Night', 91, 'A small uplight at 
 const LK_TOP_KEYS = ['ext.paint', 'ext.frames', 'ext.accent', 'ext.band', 'ext.kitchenBox', 'ext.woodFrame', 'ext.slats', 'ext.fins', 'ext.railCap', 'ext.chajjas',
   'ext.railing', 'ext.stoneFF', 'ext.clKit', 'ext.clKitm', 'ext.clRoom', 'ext.clRoomm', 'ext.clBack', 'ext.clBackm', 'ext.clTop', 'ext.clTopm', 'ext.scr', 'ext.scrM',
   'ext.scrK', 'ext.grooves', 'ext.parapetPlants', 'ext.balconyPlants'];
-const LK_BOT_KEYS = ['ext.gfPaint', 'ext.clGF', 'ext.clGFm', 'ext.stone', 'ext.stoneGate', 'ext.stonePiers', 'ext.stoneName', 'ext.gate', 'ext.gateJaal', 'ext.gatePlants'];
+const LK_BOT_KEYS = ['ext.gfPaint', 'ext.clGF', 'ext.clGFm', 'ext.stone', 'ext.stoneGate', 'ext.stonePiers', 'ext.stoneName', 'ext.gate', 'ext.gateJaal', 'ext.gatePlants', 'ext.shopWall'];
 // a finish (or the screen material) counts only while its zone (or screen) is on
 const LK_ZONE = { 'ext.clGFm': 'ext.clGF', 'ext.clKitm': 'ext.clKit', 'ext.clRoomm': 'ext.clRoom', 'ext.clBackm': 'ext.clBack', 'ext.clTopm': 'ext.clTop', 'ext.scrM': 'ext.scr' };
 const LK_GRPS = [['start', 'Starting looks'], ['tried', 'Tried and tested'], ['bold', 'Experimental (bold, but they work)']];
@@ -5180,7 +5308,7 @@ const LK_GRPS = [['start', 'Starting looks'], ['tried', 'Tried and tested'], ['b
    balcony screen: woodLouvre · g plaster grooves: none
    Bottom shorthand: gp ground-floor paint: grey · gf: [coverage, finish]: none · st stone finish: marble · sg / sp / sn
    stone panel by the gate, stone piers, nameplate panel: off · gate: match · jaal over the gate: on · pl plants by the
-   gate: hedge */
+   gate: hedge · cw the corner shop's lane wall (p3 CW): match (like the lane wall) */
 const LK_TOPS = {
   framed: { grp: 'start', name: 'Framed panels', cost: 2, sw: ['#f4f2ec', '#9a5e3a', '#d0d2d5', '#3a3d41'],
     note: 'White walls, your marble tile in a framed panel by the master window, wood-look frames, slats and handrail cap, a glass railing.',
@@ -5281,6 +5409,17 @@ const LK_BOTS = {
     note: 'Roller texture on the piers and the lane wall, a wood-look gate, two pots: the cheapest finish that hides small marks.', s: { gp: 'twoTone', gf: ['both', 'rustic'], gate: 'wood', pl: 'pots' } },
   agra: { grp: 'bold', name: 'Red sandstone base', cost: 2, sw: ['#9c5a44', '#b06a50', '#9a5e3a'],
     note: 'Agra red sandstone on the piers and the lane wall, as on the old forts; a wood-look gate, two pots.', s: { gf: ['both', 'agraRed'], gate: 'wood', pl: 'pots' } },
+  // the corner shop's lane wall, free now that shop 2 has one shutter (on the road)
+  stoneCorner: { grp: 'tried', name: 'Two stone panels', cost: 2, sw: ['#d0d2d5', '#9a9da1', '#3a3d41'],
+    note: 'Your marble tile in a framed panel by the gate and another on the corner shop’s lane wall, grey piers, a hedge.', s: { sg: true, cw: 'stone' } },
+  shopWindow: { grp: 'tried', name: 'Shop window', cost: 3, sw: ['#e4e2dc', '#2b2d30', '#9fb7c4'],
+    note: 'A 6-ft display window for the corner shop onto the lane, between stone piers; plain paint, a hedge by the gate.', s: { gp: 'plain', sp: true, cw: 'window' } },
+  greenCorner: { grp: 'tried', name: 'Green corner', cost: 1, sw: ['#5f8a3c', '#bab2a7', '#3e6428'],
+    note: 'Creepers on a steel mesh over a planter on the corner shop’s lane wall, a warm grey ground floor, the hedge by the gate.', s: { gp: 'twoTone', cw: 'garden' } },
+  muralCorner: { grp: 'bold', name: 'Mural corner', cost: 1, sw: ['#d9a64e', '#2e4374', '#b4533a'],
+    note: 'A bold painted mural on the corner shop’s lane wall over a plain white base, a black gate, two pots.', s: { gp: 'plain', cw: 'mural', gate: 'black', pl: 'pots' } },
+  jaaliCorner: { grp: 'bold', name: 'Backlit jaali corner', cost: 2, sw: ['#2a2b2e', '#d8d4cc', '#ffcf96'],
+    note: 'A laser-cut MS jaali on the corner shop’s lane wall, glowing at night like a lantern; Noir ledgestone piers, a black gate.', s: { cw: 'jaali', gf: ['piers', 'noir'], gate: 'black' } },
 };
 // whole looks: one top over one bottom (fa: the number of the old facade cards, for saved states)
 const LK_LOOKS = [
@@ -5326,13 +5465,23 @@ const LK_LOOKS = [
     note: 'Lime plaster, teak balcony walls, bamboo chiks all round, chajjas and planters on a textured base: made for the heat.' },
   { id: 'terra', grp: 'bold', name: 'Terracotta house', top: 'terra', bot: 'kota', cost: 1, sw: ['#b9654a', '#f2f1ec', '#6f7f7c', '#2e3135'],
     note: 'Terracotta walls with white frames, bands and brick accents over a Kota base: bold colour, low cost.' },
+  { id: 'shopWindow', grp: 'tried', name: 'Corner shop window', top: 'framed', bot: 'shopWindow', cost: 3, sw: ['#f4f2ec', '#9a5e3a', '#e4e2dc', '#9fb7c4'],
+    note: 'Framed panels above; below, a display window for the corner shop onto the lane, between stone piers.' },
+  { id: 'greenCorner', grp: 'tried', name: 'Green corner', top: 'garden', bot: 'greenCorner', cost: 2, sw: ['#f4f2ec', '#5f8a3c', '#c4a074', '#bab2a7'],
+    note: 'Creepers on the balcony screens and on the corner shop’s lane wall, planters on the railing and the parapet, warm grey below.' },
+  { id: 'muralCorner', grp: 'bold', name: 'Mural corner', top: 'paint', bot: 'muralCorner', cost: 1, sw: ['#f4f2ec', '#d9a64e', '#2e4374', '#b4533a'],
+    note: 'Plain paint and chajjas above, a bold painted mural on the corner shop’s lane wall: a lot of colour for little money.' },
+  { id: 'jaaliCorner', grp: 'bold', name: 'Night lantern', top: 'noir', bot: 'jaaliCorner', cost: 2, sw: ['#f4f2ec', '#2c2c2e', '#9a5e3a', '#ffcf96'],
+    note: 'Noir ledgestone round the windows and on the piers, and a backlit jaali on the corner shop’s lane wall that glows at night.' },
 ];
 // tops and bottoms from different looks that also go well together (Shuffle picks from these and the whole looks)
 const LK_PAIRS = [['framed', 'noir'], ['framed', 'kota'], ['framed', 'granite'], ['framed', 'midnight'], ['frame', 'granite'], ['frame', 'board'], ['paint', 'brick'], ['paint', 'rustic'],
   ['noir', 'sand'], ['noir', 'midnight'], ['sand', 'dholpur'], ['sand', 'jaisalmer'], ['choco', 'kota'], ['charcoal', 'board'], ['charcoal', 'midnight'], ['dholpur', 'agra'],
   ['dholpur', 'jaisalmer'], ['kota', 'greyBrick'], ['kota', 'board'], ['brick', 'clay'], ['brick', 'agra'], ['jaisalmer', 'dholpur'], ['misty', 'noir'], ['misty', 'kota'],
   ['roman', 'brick'], ['roman', 'midnight'], ['veil', 'brick'], ['garden', 'brick'], ['garden', 'kota'], ['haveli', 'jaisalmer'], ['haveli', 'dholpur'], ['micro', 'granite'],
-  ['micro', 'midnight'], ['corten', 'granite'], ['tropical', 'brick'], ['terra', 'name'], ['terra', 'board']];
+  ['micro', 'midnight'], ['corten', 'granite'], ['tropical', 'brick'], ['terra', 'name'], ['terra', 'board'],
+  ['framed', 'stoneCorner'], ['kota', 'shopWindow'], ['frame', 'shopWindow'], ['paint', 'greenCorner'], ['tropical', 'greenCorner'], ['terra', 'muralCorner'],
+  ['choco', 'muralCorner'], ['micro', 'jaaliCorner'], ['charcoal', 'jaaliCorner']];
 const LK = { ui: null, last: '', bad: [] };
 
 /* ---- full values of each half, from the shorthand ---- */
@@ -5348,7 +5497,7 @@ function lkTopSet(s) {
 function lkBotSet(s) {
   const [gc, gm] = lkZone('clGF', s.gf);
   return { 'ext.gfPaint': s.gp || 'grey', 'ext.clGF': gc, 'ext.clGFm': gm, 'ext.stone': s.st || 'marble', 'ext.stoneGate': !!s.sg, 'ext.stonePiers': !!s.sp,
-    'ext.stoneName': !!s.sn, 'ext.gate': s.gate || 'match', 'ext.gateJaal': s.jaal !== false, 'ext.gatePlants': s.pl || 'hedge' };
+    'ext.stoneName': !!s.sn, 'ext.gate': s.gate || 'match', 'ext.gateJaal': s.jaal !== false, 'ext.gatePlants': s.pl || 'hedge', 'ext.shopWall': s.cw || 'match' };
 }
 for (const T of Object.values(LK_TOPS)) T.set = lkTopSet(T.s);
 for (const B of Object.values(LK_BOTS)) B.set = lkBotSet(B.s);
@@ -9742,7 +9891,7 @@ function rqBuildOpenings() {
   { const x = -20.2; add({ floor: 'gf', kind: 'gate', x, y: H.gf + 4.9, z: zNo(x) + 1.0, w: 13.0, h: 9.6, dx: inN[0], dz: inN[1], trans: 1 }); }   // the gate's opening into the lounge
   add({ floor: 'gf', kind: 'shop', x: -0.6, y: H.gf + 4.9, z: (-0.746 + zShP1) / 2, w: -0.746 - zShP1 - 0.4, h: 9.6, dx: -1, dz: 0, trans: 1 });   // shop 1, road front
   add({ floor: 'gf', kind: 'shop', x: -0.6, y: H.gf + 4.9, z: (zShP2 - 23.33) / 2, w: zShP2 + 23.33 - 0.4, h: 9.6, dx: -1, dz: 0, trans: 1 });   // shop 2, road front
-  add({ floor: 'gf', kind: 'shop', x: -6.56, y: H.gf + 4.9, z: zNo(-6.56) + 1.0, w: 9.8, h: 9.6, dx: inN[0], dz: inN[1], trans: 1 });            // shop 2, lane front
+  // (shop 2's lane front is a wall now; its display window, when on, is in OPENINGS: cwBuildGF, p3)
   RQ.open = list;
   const wx = (xWi + xStE1) / 2, wz = (zS + zStN1) / 2, ww = xStE1 - xWi, wd = zS - zStN1;   // the whole stair box
   RQ.stair = {
@@ -10655,7 +10804,7 @@ const CU_WHERE = {
   'ext.stoneGate': ['out', 'Ground floor', 'Panel by the gate', 'Stone'], 'ext.stonePiers': ['out', 'Ground floor', 'Stone piers', 'Stone'],
   'ext.stoneName': ['out', 'Ground floor', 'Nameplate panel', 'Stone'], 'ext.stone': ['out', 'Ground floor', 'Stone finish', 'Stone'],
   'ext.gate': ['out', 'Ground floor', 'Gate', 'Gate + shops'], 'ext.gatePlants': ['out', 'Ground floor', 'Plants by the gate', 'Gate + shops'],
-  'ext.gateJaal': ['out', 'Ground floor', 'Jaal over the gate', 'Gate + shops'], 'ext.awnings': ['out', 'Ground floor', 'Shop awnings', 'Gate + shops'],
+  'ext.gateJaal': ['out', 'Ground floor', 'Jaal over the gate', 'Gate + shops'], 'ext.awnings': ['out', 'Ground floor', 'Shop awnings', 'Gate + shops'], 'ext.shopWall': ['out', 'Ground floor', 'Corner shop wall', 'Gate + shops'],
   'ext.clKit': ['out', 'First floor', 'Cladding', 'Kitchen box'], 'ext.clKitm': ['out', 'First floor', 'Cladding finish', 'Kitchen box'],
   'ext.kitchenBox': ['out', 'First floor', 'Box finish', 'Kitchen box'], 'ext.slats': ['out', 'First floor', 'Window slats', 'Kitchen box'],
   'ext.clRoom': ['out', 'First floor', 'Cladding', 'Bedroom box'], 'ext.clRoomm': ['out', 'First floor', 'Cladding finish', 'Bedroom box'],
@@ -16291,7 +16440,7 @@ function setupDynamic() {
   const sh = 10.0, mk = w => { const m = new THREE.Mesh(boxGeo(w, sh, 0.06), A.shutter); m.castShadow = m.receiveShadow = true; G.gf.add(m); SHUT.push(m); return m; };
   let m = mk(-0.746 - zShP1 + 0.2); m.rotation.y = HP; m.position.set(-0.35, H.gf + sh / 2, (-0.746 + zShP1) / 2);
   m = mk(zShP2 + 23.33); m.rotation.y = HP; m.position.set(-0.35, H.gf + sh / 2, (zShP2 - 23.33) / 2);
-  m = mk((-1.5 + 11.62) * nrm); m.rotation.y = ANG; m.position.set(-6.56, H.gf + sh / 2, zNo(-6.56) + 0.4);
+  // (one shutter per shop, both on the road: shop 2's lane front is a wall now, CW in p3)
   for (let i = 0; i < 2; i++) {
     const g = new THREE.Group(); G.gf.add(g); GATE.push(g);
     withBatch(g, () => {

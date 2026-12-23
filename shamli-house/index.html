@@ -242,15 +242,77 @@ body.dz-open.dock-right #tr-map{right:auto;left:12px}
 .dz-sec-h:first-child{margin-top:2px}
 .dz-sec-h em{font-style:normal;text-transform:none;letter-spacing:0;font-size:11px;color:var(--accent);background:var(--tint);border-radius:999px;padding:1px 8px}
 .dz-sec-h em[hidden]{display:none}
-.dz-card{position:relative;display:flex;flex-direction:column;border:1.5px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;cursor:pointer;text-align:left;padding:0;min-height:98px;transition:border-color .12s,transform .12s}
-.dz-card:hover{border-color:var(--accent)}
-.dz-card:active{transform:scale(.98)}
-.dz-card .sw{height:46px;flex:none;background:var(--card);box-shadow:inset 0 -1px 0 rgba(0,0,0,.08)}
-.dz-card .sw.tx{display:grid;place-items:center;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.04em;background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 70%,transparent) 8px 9px)}
-.dz-card b{padding:7px 10px 0;font-size:13px;font-weight:800;line-height:1.2}
-.dz-card small{display:flex;justify-content:space-between;gap:4px;padding:2px 10px 9px;font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.25}
-.dz-card small em{font-style:normal;flex:none;font-size:10.5px;letter-spacing:.03em}
-.dz-card.chg::after,.dz-row.chg .dz-rl::after{content:'';position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card)}
+/* a line for an option with many choices: name, current choice, ₹; it opens the choices view */
+.dz-line{grid-column:1/-1;position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px 6px 7px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;text-align:left;transition:border-color .12s,transform .1s}
+.dz-line:hover{border-color:var(--accent)}
+.dz-line:active{transform:scale(.99)}
+.dz-line .sw{width:38px;height:38px;flex:none;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);background:var(--card)}
+.dz-line .sw.rd{border-radius:50%}
+.dz-line .sw.tx{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--line) 80%,transparent) 6px 7px)}
+.dz-line>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.dz-line b{font-size:13px;font-weight:800;line-height:1.2}
+.dz-line small{font-size:12px;color:var(--muted);font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz-line em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.03em;flex:none}
+.dz-line .chev{color:var(--muted)}
+.dz-line.chg::after,.dz-row.chg .dz-rl::after{content:'';position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card)}
+/* collapsible groups (p21 dzGroup): a header with a one-line summary and a dot when something differs from the start */
+.dz-grp{grid-column:1/-1;margin-top:8px;border:1.5px solid var(--line);border-radius:15px;background:color-mix(in srgb,var(--card) 45%,transparent)}
+.dz-grp.open{border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+.dz-gh{margin:0;font-size:inherit}
+.dz-gh button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:9px 14px;border:0;border-radius:14px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.dz-gh button:hover{background:var(--tint)}
+.dz-gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dz-gt b{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;line-height:1.2}
+.dz-gt b em{font-style:normal;font-size:11px;font-weight:800;color:var(--accent);background:var(--tint);border-radius:999px;padding:1px 8px}
+.dz-gt b em[hidden]{display:none}
+.dz-gt small{font-size:12px;color:var(--muted);font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz-gdot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--accent)}
+.dz-gh .chev{color:var(--muted)}
+.dz-gb{padding:2px 12px 14px}
+.dz-gsub{grid-column:1/-1;margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.dz-gsub:first-child{margin-top:2px;padding-top:0;border-top:0}
+.dz-flat+.dz-grp{margin-top:12px}
+.dz-fgrps{margin-top:2px}
+#fu-decor>div>.dz-grp{margin-top:0}
+/* dropdown (p21 dzDropdown): a button showing the value, a list of grouped items with swatch strips */
+.dz-dd{position:relative}
+.dz-ddb{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px 6px 7px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}
+.dz-ddb:hover{border-color:var(--accent)}
+.dz-ddb[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.dz-ddb .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dz-ddb b{font-size:13.5px;font-weight:800;line-height:1.2;padding-right:22px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.dz-ddb small{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dz-ddb em{position:absolute;top:7px;right:11px;font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.03em}
+.dz-ddb .chev{flex:none;color:var(--muted);transform:rotate(45deg);margin:6px 2px 0}
+.dz-ddb[aria-expanded=true] .chev{transform:rotate(-135deg);margin-top:3px}
+.dz-ddb.mix .st{outline:1.5px dashed var(--muted);outline-offset:2px}
+.dz-dd .st,.dz-ddo .st{display:flex;flex:none;width:36px;height:30px;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.dz-dd .st i,.dz-ddo .st i{flex:1}
+.dz-dd .st i:first-child,.dz-ddo .st i:first-child{flex:1.7}
+.dz-dd.big .dz-ddb{min-height:62px;padding:8px 12px 8px 8px}
+.dz-dd.big .dz-ddb b{font-size:15px}
+.dz-dd.big .dz-ddb>.st{width:42px;height:42px;border-radius:10px}
+.dz-ddl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:8;max-height:min(440px,56vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:14px;background:var(--panel-solid);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.26)}
+.dz-ddg{position:sticky;top:-6px;z-index:1;padding:8px 8px 5px;background:var(--panel-solid);font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.dz-ddo{display:flex;align-items:flex-start;gap:10px;min-height:48px;padding:8px;border-radius:10px;cursor:pointer}
+.dz-ddo.act{background:var(--tint)}
+.dz-ddo .st{margin-top:1px}
+.dz-ddo[aria-selected=true] .st{box-shadow:0 0 0 2px var(--panel-solid),0 0 0 4px var(--accent)}
+.dz-ddo>span{flex:1;min-width:0}
+.dz-ddo b{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;line-height:1.25}
+.dz-ddo[aria-selected=true] b{color:var(--accent)}
+.dz-ddo b em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted);flex:none;letter-spacing:.03em}
+.dz-ddo small{margin-top:2px;font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* the facade look block (p4c) at the top of Design › Outside */
+.dz-look{position:relative;margin:0 0 4px;padding:10px 12px 12px;border-radius:16px;background:color-mix(in srgb,var(--accent) 7%,var(--card));border:1.5px solid color-mix(in srgb,var(--accent) 24%,var(--line))}
+.dz-lk-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.dz-lk-h h4{margin:0;font-size:15px;font-weight:800}
+.dz-lk-shuf{min-height:44px}
+.dz-lk-shuf svg{width:17px;height:17px}
+.dz-lk-half{position:relative;margin-top:8px}
+.dz-lk-half .dz-dd{position:static}
+.dz-lk-stat{margin:10px 2px 0;font-size:12px;color:var(--muted);font-weight:600;line-height:1.35}
+.dz-lk-stat b{color:var(--ink);font-weight:800}
 .dz-row{grid-column:1/-1;position:relative}
 .dz-rl{position:relative;display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;margin:4px 0 6px;padding-right:14px}
 .dz-rl span{color:var(--muted);font-weight:700;font-size:12.5px}
@@ -326,8 +388,6 @@ body.dz-open.dock-right #tr-map{right:auto;left:12px}
 .dz-pcard[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .dz-pcard[aria-pressed=true]::after{content:'In use';position:absolute;top:6px;right:6px;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
 .dz-pfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12.5px;color:var(--muted)}
-.dz-facade{grid-column:1/-1}
-.dz-facade .lay{margin-top:6px}
 /* Furnish + Layers */
 .dz-fsec{margin-top:8px}
 .dz-fsec+.dz-fsec{margin-top:14px;padding-top:4px}
@@ -512,6 +572,8 @@ body #tr-map{top:calc(var(--top-h) + 22px)}
  #hint{display:none}
  .chips{grid-template-columns:1fr}
  input,select{font-size:16px}
+ /* the drawer is a short sheet here: a dropdown's list opens in the flow and scrolls with the drawer */
+ .dz-ddl{position:static;max-height:none;margin-top:6px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
 }
 @media (max-width:720px) and (max-height:780px){
  body.dz-open #dz-floors,body.dz-pick-open #dz-floors,body.dz-open #compass,body.dz-pick-open #compass{display:none}
@@ -565,7 +627,7 @@ body #tr-map{top:calc(var(--top-h) + 22px)}
  <div class="dz-mg" role="group" aria-label="Tools">
   <button type="button" data-d="design" aria-pressed="false" title="Design: tap anything in the house to change its finish (B)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="13" height="5.5" rx="1.6" fill="currentColor" fill-opacity=".2"/><path d="M16.5 6.2h3v4.6H11v2.7"/><rect x="9.4" y="13.5" width="3.2" height="7" rx="1.1"/></svg><span>Design</span></button>
   <button type="button" data-d="furnish" aria-pressed="false" title="Furnish: furniture layouts A, B, C and decor"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M3 12.5a1.5 1.5 0 0 1 3 0V14h12v-1.5a1.5 1.5 0 0 1 3 0V18H3z" fill="currentColor" fill-opacity=".2"/><path d="M5 18v2M19 18v2"/></svg><span>Furnish</span></button>
-  <button type="button" data-d="layers" aria-pressed="false" title="Layers: wiring, pipes, sun and breeze"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21 8l-9 4.5L3 8z" fill="currentColor" fill-opacity=".2"/><path d="M3 12.2l9 4.5 9-4.5M3 16.4l9 4.5 9-4.5"/></svg><span>Layers</span></button>
+  <button type="button" data-d="layers" aria-pressed="false" title="Layers: wiring, pipes, structure, sun and breeze"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21 8l-9 4.5L3 8z" fill="currentColor" fill-opacity=".2"/><path d="M3 12.2l9 4.5 9-4.5M3 16.4l9 4.5 9-4.5"/></svg><span>Layers</span></button>
   <button type="button" data-d="photo" aria-pressed="false" title="Photo: take a picture of this view"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4" fill="currentColor" fill-opacity=".2"/></svg><span>Photo</span></button>
  </div>
 </nav>
@@ -583,12 +645,6 @@ body #tr-map{top:calc(var(--top-h) + 22px)}
     <div id="dz-cats"></div>
     <div id="dz-drill" hidden></div>
     <div id="slot-custom"></div>
-    <div class="dz-facade" id="dz-facade">
-     <div class="dz-sec-h">Facade look</div>
-     <div class="lay" id="faopts" role="group" aria-label="Facade style"></div>
-     <div class="more"><span id="fastat"></span><button class="lnk" type="button" aria-expanded="false" aria-controls="fadesc">More<i class="chev"></i></button></div>
-     <ul class="desc" id="fadesc" hidden></ul>
-    </div>
    </div>
   </section>
   <section class="dz-pane" id="dz-furnish" data-pane="furnish" aria-label="Furnish" hidden>
@@ -604,7 +660,7 @@ body #tr-map{top:calc(var(--top-h) + 22px)}
     <div class="more"><span id="fftag"></span><button class="lnk" type="button" aria-expanded="false" aria-controls="ffdesc">More<i class="chev"></i></button></div>
     <ul class="desc" id="ffdesc" hidden></ul>
    </div>
-   <div class="dz-fsec" id="fu-decor"><div class="dz-sec-h">Decor</div><div class="dz-grid" id="dz-decor"></div></div>
+   <div class="dz-fsec" id="fu-decor"></div>
    <div class="dz-fsec" id="fu-around">
     <div class="dz-sec-h">Around the house</div>
     <div class="chips" role="group" aria-label="Around the house">
@@ -4499,7 +4555,7 @@ function exFacadeSummary() {
   } catch (e) { return ''; }
 }
 
-/* ---------------- cladding trials, balcony screens, expert extras (Outside › Material trials, Cladding, Balcony screen) ----------------
+/* ---------------- cladding, balcony screens, expert extras (Design › Outside: Ground floor, First floor, Balcony, Roof line) ----------------
    Cladding: five parts of the facade, each with a coverage and a finish, to mix and match:
      gf   ground floor street faces: the piers (shop fronts, corner, gate) and/or the lane wall west of the gate
      kit  the kitchen side: the box over the road (or, with the kitchen balcony, the kitchen's wall behind it)
@@ -4511,11 +4567,12 @@ function exFacadeSummary() {
    you found are among them, by their names), textured the first time they are picked.
    Screens: the street corner of the balcony, partly screened, in nine materials; each segment is drawn the first time
    it shows. The kitchen balcony (p3b) has its own screen.
-   Trials: combinations that set everything at once. Extras: plaster grooves, parapet planters, uplights on cladding. */
+   Extras: plaster grooves, parapet planters, uplights on cladding. Whole facade looks that set all of these at once
+   are in p4c_looks.js. */
 const CL_S0 = EXO + 0.006, CL_T = 0.06, CL_FRONT = CL_S0 + CL_T;   // cladding: just in front of the plaster skin, 18 mm thick
 const CL_PIER = 0.14;                                                // pier cladding front (the sign band, at 0.15, stays proud)
 const CL_ZONES = ['gf', 'kit', 'room', 'back', 'top'];
-const CLD = { cfg: { gf: 'noir', kit: 'teak', room: 'desertSand', back: 'teak', top: 'hplCharcoal' }, tex: new Map(), mat: {}, areas: [], trial: 'mine', busy: false };
+const CLD = { cfg: { gf: 'noir', kit: 'teak', room: 'desertSand', back: 'teak', top: 'hplCharcoal' }, tex: new Map(), mat: {}, areas: [] };
 for (const z of CL_ZONES) CLD.mat[z] = arch({ color: 0xd9d4cc, roughness: 0.85 });
 CLD.wash = exDecal(EX.t.wash, { color: 0xffcf96, opacity: 0, blending: THREE.AdditiveBlending, clippingPlanes: CLIP });
 CLD.wash.noCast = true; CLD.wash.visible = false;
@@ -4971,7 +5028,8 @@ function buildExtras() {
 
 /* ---- options ---- */
 const CL_ZK = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: 'clTop' };
-const CL_ZLAB = { gf: 'Ground floor', kit: 'Kitchen side', room: 'Bedroom side', back: 'Balcony walls', top: 'Parapet band' };
+// standalone names (search, the picker's tabs); the Outside groups show shorter labels (CU_WHERE, p10)
+const CL_ZLAB = { gf: 'Ground floor cladding', kit: 'Kitchen box cladding', room: 'Bedroom box cladding', back: 'Balcony wall cladding', top: 'Parapet band' };
 const CL_COV = {
   gf: [['none', 'None', 'paint'], ['piers', 'Piers', 'shop, corner + gate piers'], ['wall', 'Lane wall', 'west of the gate, plinth to soffit'], ['both', 'Piers + wall', 'all the ground floor that shows']],
   kit: [['none', 'None', 'paint'], ['strip', 'Strip', 'a 3-ft band at the balcony end'], ['column', 'Window column', 'a band round the opening, full height'], ['full', 'Whole box', 'and its end on the balcony']],
@@ -4986,61 +5044,374 @@ const CL_NOTE = {
   back: 'Seen from the street through the railing, and from inside the balcony.',
   top: 'A band at the roof line, under the coping.',
 };
-// any cladding or screen picked by hand makes the trial 'My own mix' again
-function clDirty() {
-  if (CLD.busy || !EX.booted) return;
-  try { if (state.custom['ext.trial'] !== 'mine') { state.custom['ext.trial'] = 'mine'; CLD.trial = 'mine'; cuSyncOne('ext.trial'); } } catch (e) { /* before boot */ }
-}
-const clWrap = o => { const ap = o.apply; o.apply = function (v) { const r = ap.call(this, v); clDirty(); return r; }; return o; };
 CL_ZONES.forEach((z, i) => {
   const key = CL_ZK[z];
   EX.CHOICES[key] = CL_COV[z];
-  clWrap(exChoOpt(key, CL_ZLAB[z], 'Cladding', 20 + i * 2, CL_NOTE[z]));
+  exChoOpt(key, CL_ZLAB[z], 'Cladding', 20 + i * 2, CL_NOTE[z]);
   custOption({ id: 'ext.' + key + 'm', group: 'Exterior', sub: 'Cladding', label: CL_ZLAB[z] + ' finish', type: 'swatch', ui: 'accent', kinds: CL_KINDS, order: 21 + i * 2, def: CLD.cfg[z],
     note: 'A family, then its colour. The tiles you found are under Stacked stone and Brick tiles, by their names.',
     choices: Object.keys(CL_LIB).map(id => ({ v: id, label: CL_LIB[id][1], note: CL_LIB[id][2], cost: CL_LIB[id][3], kind: CL_LIB[id][0], bg: clSwatch(id) })),
-    apply: v => { CLD.cfg[z] = CL_LIB[v] ? v : CLD.cfg[z]; clSync(); clDirty(); try { exLabelsRefresh(); } catch (e) { /* before boot */ } } });
+    apply: v => { CLD.cfg[z] = CL_LIB[v] ? v : CLD.cfg[z]; clSync(); try { exLabelsRefresh(); } catch (e) { /* before boot */ } } });
 });
 EX.CHOICES.scr = [['none', 'None', 'railing only'], ['corner', 'Street corner', 'about 7 ft each way round the corner', 2], ['road', 'Road side', 'all along bedroom 3', 2],
   ['cornerRoad', 'Corner + road', 'the corner and all the road side', 3], ['wrap', 'All round', 'the living-room view stays open', 3], ['band', 'Top band', 'a valance under the roof, all round', 1]];
-clWrap(exChoOpt('scr', 'Where', 'Balcony screen', 40, 'Screens stand just outside the slab edge; the railing stays inside as the guard. Jaali and louvres let the breeze through.'));
-clWrap(custOption({ id: 'ext.scrM', group: 'Exterior', sub: 'Balcony screen', label: 'Made of', type: 'choice', order: 41, def: 'clayJaali',
-  choices: Object.entries(SCR_T).map(([v, t]) => ({ v, label: t[0], note: t[1], cost: t[2], bg: t[3] })), apply: v => exFeatSet('scrM', SCR_T[v] ? v : 'clayJaali') }));
-clWrap(custOption({ id: 'ext.scrK', group: 'Exterior', sub: 'Kitchen opening', label: 'Kitchen balcony screen', type: 'choice', order: 37, def: 'woodLouvre',
+exChoOpt('scr', 'Balcony screen', 'Balcony screen', 40, 'Screens stand just outside the slab edge; the railing stays inside as the guard. Jaali and louvres let the breeze through.');
+custOption({ id: 'ext.scrM', group: 'Exterior', sub: 'Balcony screen', label: 'Balcony screen made of', type: 'choice', order: 41, def: 'clayJaali',
+  choices: Object.entries(SCR_T).map(([v, t]) => ({ v, label: t[0], note: t[1], cost: t[2], bg: t[3] })), apply: v => exFeatSet('scrM', SCR_T[v] ? v : 'clayJaali') });
+custOption({ id: 'ext.scrK', group: 'Exterior', sub: 'Kitchen opening', label: 'Kitchen balcony screen', type: 'choice', order: 37, def: 'woodLouvre',
   note: 'Only with the kitchen balcony: hides the washing and the cylinders from the road, lets air through.',
   choices: [{ v: 'none', label: 'None', note: 'railing only' }, ...Object.entries(SCR_T).map(([v, t]) => ({ v, label: t[0], note: t[1], cost: t[2], bg: t[3] }))],
-  apply: v => exFeatSet('scrK', v === 'none' || SCR_T[v] ? v : 'woodLouvre') }));
+  apply: v => exFeatSet('scrK', v === 'none' || SCR_T[v] ? v : 'woodLouvre') });
 EX.CHOICES.grooves = [['none', 'None', ''], ['slits', 'Vertical slits', 'dark grooves in the white plaster', 1], ['lines', 'Horizontal lines', 'rustication every 1′-6″', 1]];
 exChoOpt('grooves', 'Plaster grooves', EXS_BAND, 32, 'Cut into the plaster: almost free, and they make plain paint look designed.');
 exTogOpt('parapetPlants', 'Parapet planters', EXS_GREEN, 63, 'Troughs behind the street parapets, greenery over the coping (waterproof them well).');
 exTogOpt('cladLights', 'Uplights on cladding', 'Night', 91, 'A small uplight at the foot of each clad part.');
-// quick combinations: they set the paint, frames, every cladding zone, the screens and the extras at once
-const CL_OFF = { 'ext.stoneGate': false, 'ext.stoneFF': false, 'ext.stonePiers': false, 'ext.stoneName': false, 'ext.fins': false, 'ext.slats': false, 'ext.kitchenBox': 'plain' };
-const CL_TRIALS = {
-  mine: { label: 'My own mix', note: 'keeps what you pick below' },
-  corner: { label: 'Corner store', note: 'terracotta jaali round the corner, fluted clay on the box, clay tiles by the gate', cost: 3, bg: 'linear-gradient(135deg,#b0603e 0 50%,#ece4d4 50%)',
-    set: { ...CL_OFF, 'ext.paint': 'ivory', 'ext.frames': 'charcoal', 'ext.accent': 'charcoal', 'ext.clGF': 'wall', 'ext.clGFm': 'clayTile', 'ext.clKit': 'full', 'ext.clKitm': 'fluted', 'ext.clRoom': 'column', 'ext.clRoomm': 'lime', 'ext.clBack': 'corner', 'ext.clBackm': 'lime', 'ext.clTop': 'none', 'ext.scr': 'cornerRoad', 'ext.scrM': 'clayJaali', 'ext.scrK': 'clayBaguette', 'ext.balconyPlants': true, 'ext.parapetPlants': true, 'ext.grooves': 'none', 'ext.woodFrame': false } },
-  noir: { label: 'Noir + teak', note: 'your Noir ledgestone round the windows and on the piers, teak on the balcony walls', cost: 2, bg: 'linear-gradient(135deg,#2c2c2e 0 50%,#9a5e3a 50%)',
-    set: { ...CL_OFF, 'ext.paint': 'white', 'ext.frames': 'wood', 'ext.accent': 'charcoal', 'ext.clGF': 'piers', 'ext.clGFm': 'noir', 'ext.clKit': 'column', 'ext.clKitm': 'noir', 'ext.clRoom': 'column', 'ext.clRoomm': 'noir', 'ext.clBack': 'corner', 'ext.clBackm': 'teak', 'ext.clTop': 'none', 'ext.scr': 'corner', 'ext.scrM': 'woodLouvre', 'ext.scrK': 'woodLouvre', 'ext.grooves': 'none', 'ext.parapetPlants': false, 'ext.woodFrame': true } },
-  sand: { label: 'Desert sand + teak', note: 'buff ledgestone on the ground floor and the bedroom panel, a teak kitchen box', cost: 2, bg: 'linear-gradient(135deg,#d6bd8f 0 50%,#9a5e3a 50%)',
-    set: { ...CL_OFF, 'ext.paint': 'ivory', 'ext.frames': 'wood', 'ext.accent': 'brown', 'ext.clGF': 'both', 'ext.clGFm': 'desertSand', 'ext.clKit': 'full', 'ext.clKitm': 'teak', 'ext.clRoom': 'panel', 'ext.clRoomm': 'desertSand', 'ext.clBack': 'all', 'ext.clBackm': 'lime', 'ext.clTop': 'none', 'ext.scr': 'band', 'ext.scrM': 'woodLouvre', 'ext.scrK': 'woodLouvre', 'ext.grooves': 'none', 'ext.parapetPlants': false, 'ext.woodFrame': true } },
-  brick: { label: 'Grey brick + chocolate', note: 'like the house in your photo: grey brick tiles, a chocolate kitchen box, white plaster with slits', cost: 1, bg: 'linear-gradient(135deg,#8a8884 0 50%,#6c3e2c 50%)',
-    set: { ...CL_OFF, 'ext.paint': 'white', 'ext.frames': 'wood', 'ext.accent': 'white', 'ext.clGF': 'wall', 'ext.clGFm': 'greyBrick', 'ext.clKit': 'full', 'ext.clKitm': 'speckle', 'ext.clRoom': 'panel', 'ext.clRoomm': 'greyBrick', 'ext.clBack': 'none', 'ext.clTop': 'none', 'ext.scr': 'none', 'ext.scrK': 'msJaali', 'ext.grooves': 'slits', 'ext.parapetPlants': false, 'ext.woodFrame': false } },
-  charcoal: { label: 'Charcoal + walnut', note: 'black granite piers, a charcoal panel box, walnut round the bedroom window, bronze perforated corner', cost: 3, bg: 'linear-gradient(135deg,#3a3c3f 0 50%,#5e3e2a 50%)',
-    set: { ...CL_OFF, 'ext.paint': 'grey', 'ext.frames': 'charcoal', 'ext.accent': 'charcoal', 'ext.clGF': 'piers', 'ext.clGFm': 'blackGranite', 'ext.clKit': 'full', 'ext.clKitm': 'hplCharcoal', 'ext.clRoom': 'column', 'ext.clRoomm': 'walnut', 'ext.clBack': 'corner', 'ext.clBackm': 'walnut', 'ext.clTop': 'band', 'ext.clTopm': 'hplCharcoal', 'ext.scr': 'corner', 'ext.scrM': 'perf', 'ext.scrK': 'perf', 'ext.grooves': 'none', 'ext.parapetPlants': false, 'ext.woodFrame': false } },
-  dholpur: { label: 'Dholpur classic', note: 'sandstone on the ground floor and round the windows, a white GRC jaali at the corner', cost: 2, bg: 'linear-gradient(135deg,#d4bea2 0 50%,#ece9e2 50%)',
-    set: { ...CL_OFF, 'ext.paint': 'sand', 'ext.frames': 'white', 'ext.accent': 'brown', 'ext.clGF': 'both', 'ext.clGFm': 'dholpur', 'ext.clKit': 'column', 'ext.clKitm': 'dholpur', 'ext.clRoom': 'panel', 'ext.clRoomm': 'dholpur', 'ext.clBack': 'corner', 'ext.clBackm': 'lime', 'ext.clTop': 'none', 'ext.scr': 'corner', 'ext.scrM': 'grc', 'ext.scrK': 'grc', 'ext.grooves': 'none', 'ext.parapetPlants': false, 'ext.woodFrame': false } },
+// The quick combinations that used to be here ("Material trials") are whole facade looks now: Design › Outside ›
+// Facade look (p4c_looks.js), where a top and a bottom can also be mixed.
+
+/* ---------------- p4c_looks.js: facade looks (Design › Outside › Facade look) ----------------
+   One dropdown of whole looks, and two of halves to mix: the TOP (first floor, roof line and the palette) and the
+   BOTTOM (the ground floor). A whole look is one top over one bottom. Each half sets every one of its keys (a zone that
+   is not clad gets its default finish), so a look always comes out the same. Plan variants (kitchen opening, kitchen
+   balcony divider, laundry room) and the practical extras (grills, awnings, shade, solar, terrace garden, night lights,
+   uplights) are never touched by a look.
+   Matching runs the other way, after every change: the current values are compared with each half, leaving out what
+   cannot be seen (a zone's finish while it is not clad, the screen material with no screen, the kitchen balcony screen
+   without the kitchen balcony, the stone finish with no stone feature on, the handrail cap on the clay railing). So the
+   block always names what you have: a whole look, "<top> over <bottom>", or "Your own mix".
+   Old saved states keep working: state.fa (the three starting looks of the old cards) still applies its look when it
+   changes (p4), and picking a starting look here sets it. Nothing here runs per frame: only on clicks and option changes.
+   To add a look: add its halves to LK_TOPS / LK_BOTS (shorthand below), then a line in LK_LOOKS; good cross pairs for
+   Shuffle go in LK_PAIRS. The smoke test checks that every value is valid and that each half is told apart. */
+const LK_TOP_KEYS = ['ext.paint', 'ext.frames', 'ext.accent', 'ext.band', 'ext.kitchenBox', 'ext.woodFrame', 'ext.slats', 'ext.fins', 'ext.railCap', 'ext.chajjas',
+  'ext.railing', 'ext.stoneFF', 'ext.clKit', 'ext.clKitm', 'ext.clRoom', 'ext.clRoomm', 'ext.clBack', 'ext.clBackm', 'ext.clTop', 'ext.clTopm', 'ext.scr', 'ext.scrM',
+  'ext.scrK', 'ext.grooves', 'ext.parapetPlants', 'ext.balconyPlants'];
+const LK_BOT_KEYS = ['ext.gfPaint', 'ext.clGF', 'ext.clGFm', 'ext.stone', 'ext.stoneGate', 'ext.stonePiers', 'ext.stoneName', 'ext.gate', 'ext.gateJaal', 'ext.gatePlants'];
+// a finish (or the screen material) counts only while its zone (or screen) is on
+const LK_ZONE = { 'ext.clGFm': 'ext.clGF', 'ext.clKitm': 'ext.clKit', 'ext.clRoomm': 'ext.clRoom', 'ext.clBackm': 'ext.clBack', 'ext.clTopm': 'ext.clTop', 'ext.scrM': 'ext.scr' };
+const LK_GRPS = [['start', 'Starting looks'], ['tried', 'Tried and tested'], ['bold', 'Experimental (bold, but they work)']];
+/* Top shorthand (anything left out takes the value after the colon):
+   p wall paint: white · f frames: wood · a bands + parapet edge: charcoal · b slab band: slim · x kitchen box finish: plain
+   r railing: glass · toggles, off unless true: wf master window frame, sl kitchen slats, fi fins, rc handrail cap,
+   ch chajjas, sf first-floor stone panel, pp parapet planters, bp balcony planters
+   kit / room / back / top: [coverage, finish] of each cladding zone: none · scr: [where, made of]: none · k kitchen
+   balcony screen: woodLouvre · g plaster grooves: none
+   Bottom shorthand: gp ground-floor paint: grey · gf: [coverage, finish]: none · st stone finish: marble · sg / sp / sn
+   stone panel by the gate, stone piers, nameplate panel: off · gate: match · jaal over the gate: on · pl plants by the
+   gate: hedge */
+const LK_TOPS = {
+  framed: { grp: 'start', name: 'Framed panels', cost: 2, sw: ['#f4f2ec', '#9a5e3a', '#d0d2d5', '#3a3d41'],
+    note: 'White walls, your marble tile in a framed panel by the master window, wood-look frames, slats and handrail cap, a glass railing.',
+    s: { wf: true, sl: true, rc: true, sf: true } },
+  frame: { grp: 'start', name: 'Charcoal frame + fins', cost: 2, sw: ['#f4f2ec', '#3a3d41', '#9a5e3a'],
+    note: 'A deep charcoal frame round the first floor, a charcoal kitchen box, wood-look fins on the master bedroom.',
+    s: { b: 'frame', x: 'charcoal', fi: true, rc: true } },
+  paint: { grp: 'start', name: 'Paint + chajjas', cost: 1, sw: ['#f4f2ec', '#e6d6c6', '#2e3135'],
+    note: 'Plain paint, RCC chajjas, wood-texture paint on the kitchen box and round the master window, an MS railing.',
+    s: { b: 'none', x: 'woodpaint', ch: true, r: 'ms' } },
+  corner: { grp: 'tried', name: 'Terracotta corner', cost: 3, sw: ['#efe5cf', '#ae5c3c', '#b0603e', '#36393d'],
+    note: 'Fluted clay on the kitchen box, a terracotta jaali round the corner, lime on the bedroom column, parapet planters.',
+    s: { p: 'ivory', f: 'charcoal', r: 'ms', kit: ['full', 'fluted'], room: ['column', 'lime'], back: ['corner', 'lime'], scr: ['cornerRoad', 'clayJaali'], k: 'clayBaguette', pp: true, bp: true } },
+  noir: { grp: 'tried', name: 'Noir + teak', cost: 2, sw: ['#f4f2ec', '#2c2c2e', '#9a5e3a'],
+    note: 'Your Noir ledgestone round both windows, teak on the balcony walls, wood-look louvres at the corner, a glass railing.',
+    s: { wf: true, rc: true, kit: ['column', 'noir'], room: ['column', 'noir'], back: ['corner', 'teak'], scr: ['corner', 'woodLouvre'] } },
+  sand: { grp: 'tried', name: 'Desert sand + teak', cost: 2, sw: ['#efe5cf', '#9a5e3a', '#c9a979', '#6b4a35'],
+    note: 'A teak kitchen box, buff ledgestone beside the master window, lime on the balcony walls, a louvred band under the roof.',
+    s: { p: 'ivory', a: 'brown', wf: true, rc: true, kit: ['full', 'teak'], room: ['panel', 'desertSand'], back: ['all', 'lime'], scr: ['band', 'woodLouvre'] } },
+  choco: { grp: 'tried', name: 'Chocolate box + slits', cost: 1, sw: ['#f4f2ec', '#6c3e2c', '#76746f'],
+    note: 'Like the house in your photo: a chocolate speckle kitchen box, grey brick beside the master window, dark slits in white plaster.',
+    s: { a: 'white', rc: true, r: 'ms', kit: ['full', 'speckle'], room: ['panel', 'greyBrick'], k: 'msJaali', g: 'slits' } },
+  charcoal: { grp: 'tried', name: 'Charcoal + walnut', cost: 3, sw: ['#bfc1bf', '#3a3c3f', '#5e3e2a', '#7a6450'],
+    note: 'Light grey walls, a charcoal panel kitchen box and parapet band (dark: hot in the morning sun), walnut round the bedroom window.',
+    s: { p: 'grey', f: 'charcoal', rc: true, kit: ['full', 'hplCharcoal'], room: ['column', 'walnut'], back: ['corner', 'walnut'], top: ['band', 'hplCharcoal'], scr: ['corner', 'perf'], k: 'perf' } },
+  dholpur: { grp: 'tried', name: 'Dholpur + GRC jaali', cost: 2, sw: ['#dcc8a2', '#d4bea2', '#ece9e2', '#6b4a35'],
+    note: 'Sand walls, Dholpur sandstone round the kitchen window and beside the master window, a white GRC jaali corner, chajjas.',
+    s: { p: 'sand', f: 'white', a: 'brown', ch: true, r: 'ms', kit: ['column', 'dholpur'], room: ['panel', 'dholpur'], back: ['corner', 'lime'], scr: ['corner', 'grc'], k: 'grc' } },
+  kota: { grp: 'tried', name: 'Kota + ash', cost: 1, sw: ['#f4f2ec', '#6f7f7c', '#958d84', '#36393d'],
+    note: 'Leather-finish Kota round the kitchen window and beside the master window, ash planks on the balcony walls, charcoal frames.',
+    s: { f: 'charcoal', wf: true, r: 'ms', kit: ['column', 'kota'], room: ['panel', 'kota'], back: ['corner', 'ash'], k: 'msJaali' } },
+  brick: { grp: 'tried', name: 'Brick + clay jaali', cost: 2, sw: ['#f4f2ec', '#a85a3a', '#b0603e', '#9a5e3a'],
+    note: 'Terracotta brick on the kitchen box and round the master window, a clay jaali railing and corner screen, bougainvillea.',
+    s: { a: 'brown', r: 'clay', kit: ['full', 'terracottaBrick'], room: ['column', 'terracottaBrick'], scr: ['corner', 'clayJaali'], k: 'clayJaali', bp: true } },
+  jaisalmer: { grp: 'tried', name: 'Jaisalmer + chajjas', cost: 2, sw: ['#efe5cf', '#cfa864', '#9a5e3a', '#6b4a35'],
+    note: 'Golden Jaisalmer stone round the kitchen window and beside the master window, wood-look frames, an MS jaali railing, chajjas.',
+    s: { p: 'ivory', a: 'brown', wf: true, rc: true, ch: true, r: 'msJaali', kit: ['column', 'jaisalmer'], room: ['panel', 'jaisalmer'], k: 'msJaali' } },
+  misty: { grp: 'tried', name: 'Misty grey + ash', cost: 2, sw: ['#f4f2ec', '#a6a8aa', '#958d84', '#8f9398'],
+    note: 'Misty grey ledgestone round both windows, a white window frame, ash planks on the balcony walls, grey bands.',
+    s: { f: 'white', a: 'grey', wf: true, rc: true, kit: ['column', 'mistyGrey'], room: ['column', 'mistyGrey'], back: ['corner', 'ash'] } },
+  roman: { grp: 'tried', name: 'Roman brick + clay fins', cost: 2, sw: ['#f4f2ec', '#a86c4e', '#c4a074', '#36393d'],
+    note: 'Slim Roman brick on the kitchen box, oak on the balcony walls, terracotta fins at the corner, charcoal frames.',
+    s: { f: 'charcoal', wf: true, rc: true, kit: ['full', 'romanBrick'], back: ['corner', 'oak'], scr: ['corner', 'clayFin'], k: 'clayFin' } },
+  veil: { grp: 'bold', name: 'Terracotta veil', cost: 3, sw: ['#efe5cf', '#ae5c3c', '#b4643f', '#36393d'],
+    note: 'Fluted clay on both boxes and a veil of clay baguettes all round the balcony (the living-room view stays open).',
+    s: { p: 'ivory', f: 'charcoal', r: 'ms', kit: ['full', 'fluted'], room: ['full', 'fluted'], scr: ['wrap', 'clayBaguette'], k: 'clayBaguette', pp: true } },
+  garden: { grp: 'bold', name: 'Garden screens + oak', cost: 2, sw: ['#f4f2ec', '#5f8a3c', '#c4a074', '#6b4a35'],
+    note: 'Creeper screens all round the balcony, light oak on the kitchen box and beside the master window, planters everywhere.',
+    s: { a: 'brown', wf: true, rc: true, r: 'ms', kit: ['full', 'oak'], room: ['panel', 'oak'], scr: ['wrap', 'green'], k: 'green', pp: true, bp: true } },
+  haveli: { grp: 'bold', name: 'Haveli ochre', cost: 2, sw: ['#efe5cf', '#d4a862', '#6e2a2a', '#ece9e2'],
+    note: 'Ochre lime on both boxes, a maroon frame round the first floor, a white GRC jaali corner, an MS jaali railing, chajjas.',
+    s: { p: 'ivory', a: 'maroon', b: 'frame', wf: true, rc: true, ch: true, r: 'msJaali', kit: ['full', 'limeOchre'], room: ['full', 'limeOchre'], scr: ['corner', 'grc'], k: 'grc', bp: true } },
+  micro: { grp: 'bold', name: 'Microcement monolith', cost: 2, sw: ['#bfc1bf', '#a6a49f', '#36393d'],
+    note: 'Seamless grey microcement on both boxes, the balcony walls and the parapet, a charcoal window frame, a glass railing.',
+    s: { p: 'grey', f: 'charcoal', b: 'none', wf: true, kit: ['full', 'micro'], room: ['full', 'micro'], back: ['all', 'micro'], top: ['band', 'micro'], k: 'perf' } },
+  corten: { grp: 'bold', name: 'Corten + concrete', cost: 3, sw: ['#f4f2ec', '#86462a', '#93918c', '#7a6450'],
+    note: 'A rust-finish corten kitchen box, board-formed concrete round the master window, a bronze perforated corner.',
+    s: { f: 'charcoal', r: 'ms', kit: ['full', 'corten'], room: ['column', 'board'], scr: ['corner', 'perf'], k: 'perf' } },
+  tropical: { grp: 'bold', name: 'Lime + bamboo', cost: 2, sw: ['#ece4d4', '#c9a25e', '#9a5e3a', '#5f8a3c'],
+    note: 'Hand-trowelled lime on both boxes, teak on the balcony walls, bamboo chiks all round, chajjas and planters: made for the heat.',
+    s: { p: 'ivory', a: 'brown', rc: true, ch: true, r: 'ms', kit: ['full', 'lime'], room: ['full', 'lime'], back: ['all', 'teak'], scr: ['wrap', 'chik'], k: 'chik', pp: true, bp: true } },
+  terra: { grp: 'bold', name: 'Terracotta paint + white', cost: 1, sw: ['#b9654a', '#f2f1ec', '#e8e6e0', '#2e3135'],
+    note: 'Terracotta walls with white frames, bands and brick accents, a white GRC jaali at the corner: bold colour, low cost.',
+    s: { p: 'terracotta', f: 'white', a: 'white', wf: true, r: 'ms', kit: ['column', 'whiteBrick'], room: ['panel', 'whiteBrick'], scr: ['corner', 'grc'], k: 'grc' } },
 };
-function clApplyTrial(v) {
-  const T = CL_TRIALS[v]; if (!T || !T.set) return;
-  CLD.busy = true;
-  try { for (const [id, val] of Object.entries(T.set)) cuSet(id, val, true); } finally { CLD.busy = false; }
-  try { cuSyncAll(); cuSnap(); } catch (e) { /* before the panel */ }
+const LK_BOTS = {
+  gate: { grp: 'start', name: 'Panel by the gate', cost: 2, sw: ['#9a9da1', '#d0d2d5', '#5f8a3c'],
+    note: 'Grey piers, your marble tile in a framed panel beside the gate, a hedge planter.', s: { sg: true } },
+  piers: { grp: 'start', name: 'Stone piers', cost: 3, sw: ['#e4e2dc', '#b9bbbd', '#9a5e3a'],
+    note: 'Your marble tile on the shop, corner and gate piers, where walls get knocked; washed with light at night.', s: { gp: 'plain', sp: true } },
+  name: { grp: 'start', name: 'Two-tone + nameplate', cost: 1, sw: ['#bab2a7', '#d0d2d5', '#5f8a3c'],
+    note: 'A warm grey ground floor, one stone nameplate panel by the gate, two pots.', s: { gp: 'twoTone', sn: true, pl: 'pots' } },
+  clay: { grp: 'tried', name: 'Clay tile wall', cost: 2, sw: ['#b0603e', '#bab2a7', '#5f8a3c'],
+    note: 'Flat terracotta tiles on the lane wall, warm grey piers, two pots.', s: { gp: 'twoTone', gf: ['wall', 'clayTile'], pl: 'pots' } },
+  noir: { grp: 'tried', name: 'Noir piers', cost: 1, sw: ['#2c2c2e', '#4a4a4c', '#9a5e3a'],
+    note: 'Noir ledgestone on the shop, corner and gate piers, shaded by the first-floor overhang.', s: { gf: ['piers', 'noir'] } },
+  sand: { grp: 'tried', name: 'Desert sand base', cost: 1, sw: ['#c9a979', '#e2cfa8', '#b49064'],
+    note: 'Buff ledgestone on all of the ground floor that shows: the piers and the lane wall.', s: { gf: ['both', 'desertSand'] } },
+  greyBrick: { grp: 'tried', name: 'Grey brick wall', cost: 1, sw: ['#76746f', '#9a9893', '#9a9da1'],
+    note: 'Grey brick tiles on the lane wall, grey piers, a hedge planter.', s: { gf: ['wall', 'greyBrick'] } },
+  granite: { grp: 'tried', name: 'Black granite piers', cost: 3, sw: ['#262628', '#3a3a3c', '#9a9da1'],
+    note: 'Leather-finish black granite on the piers, under the overhang: knocks and scooter splashes wipe off.', s: { gf: ['piers', 'blackGranite'] } },
+  dholpur: { grp: 'tried', name: 'Dholpur base', cost: 2, sw: ['#d4bea2', '#c8af90', '#9a5e3a'],
+    note: 'Sand-blasted Dholpur sandstone on the piers and the lane wall, a wood-look gate, two pots.', s: { gf: ['both', 'dholpur'], gate: 'wood', pl: 'pots' } },
+  kota: { grp: 'tried', name: 'Kota base', cost: 1, sw: ['#6f7f7c', '#7d8c86', '#4c5157'],
+    note: 'Leather-finish Kota on the piers and the lane wall, a grey MS gate: hard-wearing and cheap.', s: { gf: ['both', 'kota'], gate: 'grey' } },
+  brick: { grp: 'tried', name: 'Exposed brick', cost: 1, sw: ['#a85a3a', '#c06a44', '#9a5e3a'],
+    note: 'Terracotta brick tiles on the piers and the lane wall, a wood-look gate, two pots.', s: { gp: 'plain', gf: ['both', 'terracottaBrick'], gate: 'wood', pl: 'pots' } },
+  jaisalmer: { grp: 'tried', name: 'Jaisalmer base', cost: 2, sw: ['#cfa864', '#c29a58', '#9a5e3a'],
+    note: 'Golden Jaisalmer stone on the piers and the lane wall, a wood-look gate, two pots.', s: { gf: ['both', 'jaisalmer'], gate: 'wood', pl: 'pots' } },
+  midnight: { grp: 'tried', name: 'Midnight piers', cost: 1, sw: ['#1e1e20', '#bdbdbd', '#1f2022'],
+    note: 'Black ledgestone with white veins on the piers, under the overhang, and a black MS gate.', s: { gf: ['piers', 'midnight'], gate: 'black' } },
+  roman: { grp: 'tried', name: 'Roman brick wall', cost: 2, sw: ['#a86c4e', '#d9cfc0', '#1f2022'],
+    note: 'Slim Roman brick on the lane wall, grey piers, a black MS gate, two pots.', s: { gf: ['wall', 'romanBrick'], gate: 'black', pl: 'pots' } },
+  board: { grp: 'bold', name: 'Board-formed concrete', cost: 2, sw: ['#93918c', '#a3a19c', '#1f2022'],
+    note: 'The look of shuttered concrete on the piers and the lane wall, a black gate, a hedge to soften it.', s: { gf: ['both', 'board'], gate: 'black' } },
+  rustic: { grp: 'bold', name: 'Rustic texture', cost: 1, sw: ['#e6e0d4', '#d8d2c6', '#9a5e3a'],
+    note: 'Roller texture on the piers and the lane wall, a wood-look gate, two pots: the cheapest finish that hides small marks.', s: { gp: 'twoTone', gf: ['both', 'rustic'], gate: 'wood', pl: 'pots' } },
+  agra: { grp: 'bold', name: 'Red sandstone base', cost: 2, sw: ['#9c5a44', '#b06a50', '#9a5e3a'],
+    note: 'Agra red sandstone on the piers and the lane wall, as on the old forts; a wood-look gate, two pots.', s: { gf: ['both', 'agraRed'], gate: 'wood', pl: 'pots' } },
+};
+// whole looks: one top over one bottom (fa: the number of the old facade cards, for saved states)
+const LK_LOOKS = [
+  { id: 'framed', grp: 'start', fa: 1, name: 'Framed panels', top: 'framed', bot: 'gate', cost: 2, sw: ['#f4f2ec', '#9a5e3a', '#d0d2d5', '#9a9da1'],
+    note: 'White walls, your split-face tile in two framed panels (by the gate and by the master window), wood-look frames, a glass railing.' },
+  { id: 'stone', grp: 'start', fa: 2, name: 'Stone piers', top: 'frame', bot: 'piers', cost: 3, sw: ['#f4f2ec', '#3a3d41', '#9a5e3a', '#e4e2dc'],
+    note: 'Stone on the shop, corner and gate piers, where walls get knocked; a charcoal frame round the first floor and wood-look fins.' },
+  { id: 'paint', grp: 'start', fa: 3, name: 'Paint first', top: 'paint', bot: 'name', cost: 1, sw: ['#f4f2ec', '#e6d6c6', '#bab2a7', '#2e3135'],
+    note: 'Two-tone paint, RCC chajjas, wood-texture paint and an MS railing, with one stone nameplate: the lowest cost.' },
+  { id: 'corner', grp: 'tried', name: 'Corner store', top: 'corner', bot: 'clay', cost: 3, sw: ['#efe5cf', '#ae5c3c', '#b0603e', '#36393d'],
+    note: 'Terracotta jaali round the corner, fluted clay on the kitchen box, clay tiles on the lane wall, planters on the parapet.' },
+  { id: 'noir', grp: 'tried', name: 'Noir + teak', top: 'noir', bot: 'noir', cost: 2, sw: ['#f4f2ec', '#2c2c2e', '#9a5e3a', '#4a4a4c'],
+    note: 'Your Noir ledgestone round the windows and on the piers, teak on the balcony walls, wood-look louvres at the corner.' },
+  { id: 'sand', grp: 'tried', name: 'Desert sand + teak', top: 'sand', bot: 'sand', cost: 2, sw: ['#efe5cf', '#c9a979', '#9a5e3a', '#6b4a35'],
+    note: 'Buff ledgestone on the ground floor and beside the master window, a teak kitchen box, a louvred band under the roof.' },
+  { id: 'photo', grp: 'tried', name: 'Grey brick + chocolate', top: 'choco', bot: 'greyBrick', cost: 1, sw: ['#f4f2ec', '#6c3e2c', '#76746f', '#9a9893'],
+    note: 'Like the house in your photo: grey brick tiles, a chocolate kitchen box, white plaster with dark slits.' },
+  { id: 'charcoal', grp: 'tried', name: 'Charcoal + walnut', top: 'charcoal', bot: 'granite', cost: 3, sw: ['#bfc1bf', '#3a3c3f', '#5e3e2a', '#262628'],
+    note: 'Black granite piers, a charcoal panel kitchen box (it soaks up the morning sun), walnut round the bedroom window, a bronze corner.' },
+  { id: 'dholpur', grp: 'tried', name: 'Dholpur classic', top: 'dholpur', bot: 'dholpur', cost: 2, sw: ['#dcc8a2', '#d4bea2', '#ece9e2', '#6b4a35'],
+    note: 'Sandstone on the ground floor and round the windows, a white GRC jaali at the corner, RCC chajjas.' },
+  { id: 'kota', grp: 'tried', name: 'Kota + white', top: 'kota', bot: 'kota', cost: 1, sw: ['#f4f2ec', '#6f7f7c', '#958d84', '#36393d'],
+    note: 'Leather-finish Kota on the ground floor and round the windows, ash on the balcony walls, charcoal frames: tough and cheap.' },
+  { id: 'brick', grp: 'tried', name: 'Brick + white', top: 'brick', bot: 'brick', cost: 2, sw: ['#f4f2ec', '#a85a3a', '#c06a44', '#9a5e3a'],
+    note: 'Terracotta brick on the ground floor, the kitchen box and round the master window, a clay jaali railing and corner screen.' },
+  { id: 'jaisalmer', grp: 'tried', name: 'Jaisalmer warmth', top: 'jaisalmer', bot: 'jaisalmer', cost: 2, sw: ['#efe5cf', '#cfa864', '#9a5e3a', '#6b4a35'],
+    note: 'Ivory walls and golden Jaisalmer stone, wood-look frames, brown bands, an MS jaali railing and chajjas.' },
+  { id: 'misty', grp: 'tried', name: 'Misty grey + ash', top: 'misty', bot: 'midnight', cost: 2, sw: ['#f4f2ec', '#a6a8aa', '#958d84', '#1e1e20'],
+    note: 'Misty grey ledgestone round both windows, ash on the balcony walls, dark veined piers under the overhang.' },
+  { id: 'roman', grp: 'tried', name: 'Slim Roman brick', top: 'roman', bot: 'roman', cost: 2, sw: ['#f4f2ec', '#a86c4e', '#c4a074', '#1f2022'],
+    note: 'Slim Roman brick on the kitchen box and the lane wall, oak on the balcony walls, terracotta fins at the corner, a black gate.' },
+  { id: 'veil', grp: 'bold', name: 'Terracotta veil', top: 'veil', bot: 'clay', cost: 3, sw: ['#efe5cf', '#ae5c3c', '#b4643f', '#36393d'],
+    note: 'Fluted clay on both boxes, a veil of clay baguettes round the balcony, clay tiles below, planters on the parapet.' },
+  { id: 'garden', grp: 'bold', name: 'Garden house', top: 'garden', bot: 'sand', cost: 2, sw: ['#f4f2ec', '#5f8a3c', '#c4a074', '#c9a979'],
+    note: 'Creepers on screens all round the balcony, light oak panels, planters on the railing and the parapet, buff stone below.' },
+  { id: 'haveli', grp: 'bold', name: 'Haveli ochre', top: 'haveli', bot: 'agra', cost: 2, sw: ['#efe5cf', '#d4a862', '#6e2a2a', '#9c5a44'],
+    note: 'Ochre lime boxes in a maroon frame, a white GRC jaali, an MS jaali railing and chajjas over red sandstone, like an old haveli.' },
+  { id: 'micro', grp: 'bold', name: 'Microcement monolith', top: 'micro', bot: 'board', cost: 2, sw: ['#bfc1bf', '#a6a49f', '#93918c', '#36393d'],
+    note: 'One seamless grey mass: microcement above, board-formed concrete below, a charcoal window frame and a glass railing.' },
+  { id: 'corten', grp: 'bold', name: 'Corten + concrete', top: 'corten', bot: 'board', cost: 3, sw: ['#f4f2ec', '#86462a', '#93918c', '#7a6450'],
+    note: 'A rust-finish corten kitchen box, board-formed concrete round the master window and below, a bronze perforated corner.' },
+  { id: 'tropical', grp: 'bold', name: 'Lime + bamboo', top: 'tropical', bot: 'rustic', cost: 2, sw: ['#ece4d4', '#c9a25e', '#9a5e3a', '#5f8a3c'],
+    note: 'Lime plaster, teak balcony walls, bamboo chiks all round, chajjas and planters on a textured base: made for the heat.' },
+  { id: 'terra', grp: 'bold', name: 'Terracotta house', top: 'terra', bot: 'kota', cost: 1, sw: ['#b9654a', '#f2f1ec', '#6f7f7c', '#2e3135'],
+    note: 'Terracotta walls with white frames, bands and brick accents over a Kota base: bold colour, low cost.' },
+];
+// tops and bottoms from different looks that also go well together (Shuffle picks from these and the whole looks)
+const LK_PAIRS = [['framed', 'noir'], ['framed', 'kota'], ['framed', 'granite'], ['framed', 'midnight'], ['frame', 'granite'], ['frame', 'board'], ['paint', 'brick'], ['paint', 'rustic'],
+  ['noir', 'sand'], ['noir', 'midnight'], ['sand', 'dholpur'], ['sand', 'jaisalmer'], ['choco', 'kota'], ['charcoal', 'board'], ['charcoal', 'midnight'], ['dholpur', 'agra'],
+  ['dholpur', 'jaisalmer'], ['kota', 'greyBrick'], ['kota', 'board'], ['brick', 'clay'], ['brick', 'agra'], ['jaisalmer', 'dholpur'], ['misty', 'noir'], ['misty', 'kota'],
+  ['roman', 'brick'], ['roman', 'midnight'], ['veil', 'brick'], ['garden', 'brick'], ['garden', 'kota'], ['haveli', 'jaisalmer'], ['haveli', 'dholpur'], ['micro', 'granite'],
+  ['micro', 'midnight'], ['corten', 'granite'], ['tropical', 'brick'], ['terra', 'name'], ['terra', 'board']];
+const LK = { ui: null, last: '', bad: [] };
+
+/* ---- full values of each half, from the shorthand ---- */
+function lkZone(key, a) { const o = CUST.byId.get('ext.' + key + 'm'); return a && a[0] && a[0] !== 'none' ? [a[0], a[1]] : ['none', o ? o.def : '']; }
+function lkTopSet(s) {
+  const [kc, km] = lkZone('clKit', s.kit), [rc, rm] = lkZone('clRoom', s.room), [bc, bm] = lkZone('clBack', s.back), [tc, tm] = lkZone('clTop', s.top);
+  const sc = s.scr && s.scr[0] !== 'none' ? s.scr : ['none', (CUST.byId.get('ext.scrM') || {}).def || 'clayJaali'];
+  return { 'ext.paint': s.p || 'white', 'ext.frames': s.f || 'wood', 'ext.accent': s.a || 'charcoal', 'ext.band': s.b || 'slim', 'ext.kitchenBox': s.x || 'plain',
+    'ext.woodFrame': !!s.wf, 'ext.slats': !!s.sl, 'ext.fins': !!s.fi, 'ext.railCap': !!s.rc, 'ext.chajjas': !!s.ch, 'ext.railing': s.r || 'glass', 'ext.stoneFF': !!s.sf,
+    'ext.clKit': kc, 'ext.clKitm': km, 'ext.clRoom': rc, 'ext.clRoomm': rm, 'ext.clBack': bc, 'ext.clBackm': bm, 'ext.clTop': tc, 'ext.clTopm': tm,
+    'ext.scr': sc[0], 'ext.scrM': sc[1], 'ext.scrK': s.k || 'woodLouvre', 'ext.grooves': s.g || 'none', 'ext.parapetPlants': !!s.pp, 'ext.balconyPlants': !!s.bp };
 }
-custOption({ id: 'ext.trial', group: 'Exterior', sub: 'Material trials', label: 'Try a combination', type: 'choice', order: 0, def: 'mine',
-  note: 'Each sets the paint, frames, cladding, screens and extras together; change any of them after.',
-  choices: Object.entries(CL_TRIALS).map(([v, t]) => ({ v, label: t.label, note: t.note, cost: t.cost, bg: t.bg })),
-  apply: v => { const prev = CLD.trial; CLD.trial = CL_TRIALS[v] ? v : 'mine'; if (EX.booted && CLD.trial !== 'mine' && CLD.trial !== prev) clApplyTrial(CLD.trial); } });
+function lkBotSet(s) {
+  const [gc, gm] = lkZone('clGF', s.gf);
+  return { 'ext.gfPaint': s.gp || 'grey', 'ext.clGF': gc, 'ext.clGFm': gm, 'ext.stone': s.st || 'marble', 'ext.stoneGate': !!s.sg, 'ext.stonePiers': !!s.sp,
+    'ext.stoneName': !!s.sn, 'ext.gate': s.gate || 'match', 'ext.gateJaal': s.jaal !== false, 'ext.gatePlants': s.pl || 'hedge' };
+}
+for (const T of Object.values(LK_TOPS)) T.set = lkTopSet(T.s);
+for (const B of Object.values(LK_BOTS)) B.set = lkBotSet(B.s);
+
+/* ---- what is on now ---- */
+// does the current state show this half? (only what can be seen counts; see the top of the file)
+function lkMatch(set, keys) {
+  const c = state.custom;
+  for (const id of keys) {
+    const z = LK_ZONE[id];
+    if (z && set[z] === 'none') continue;
+    if (id === 'ext.scrK' && c['ext.kitchen'] !== 'balcony') continue;
+    if (id === 'ext.railCap' && set['ext.railing'] === 'clay') continue;
+    if (id === 'ext.stone' && !(set['ext.stoneGate'] || set['ext.stonePiers'] || set['ext.stoneName'] || c['ext.stoneFF'])) continue;
+    if (c[id] !== set[id]) return false;
+  }
+  return true;
+}
+// { top, bot (ids or ''), look (or null), name }
+function lkNow() {
+  let top = '', bot = '';
+  try {
+    for (const [id, T] of Object.entries(LK_TOPS)) if (lkMatch(T.set, LK_TOP_KEYS)) { top = id; break; }
+    for (const [id, B] of Object.entries(LK_BOTS)) if (lkMatch(B.set, LK_BOT_KEYS)) { bot = id; break; }
+  } catch (e) { top = bot = ''; }
+  const look = top && bot ? LK_LOOKS.find(L => L.top === top && L.bot === bot) || null : null;
+  const name = look ? look.name : top && bot ? LK_TOPS[top].name + ' over ' + LK_BOTS[bot].name : 'Your own mix';
+  return { top, bot, look, name };
+}
+// the colours of what is on now, for a half (or the whole) that matches nothing
+function lkLive(kind) {
+  const c = state.custom, hx = (tbl, v) => (tbl && tbl[v] ? tbl[v].hex : null), fin = id => (CL_LIB[c[id]] ? CL_LIB[c[id]][5][0] : null);
+  const top = [hx(EX.PAINT, c['ext.paint']), c['ext.clKit'] !== 'none' ? fin('ext.clKitm') : null, c['ext.clRoom'] !== 'none' ? fin('ext.clRoomm') : null,
+    hx(EX.FRAMES, c['ext.frames']), hx(EX.ACCENT, c['ext.accent'])].filter(Boolean).slice(0, 3);
+  const gp = { grey: '#9a9da1', twoTone: '#bab2a7' }[c['ext.gfPaint']] || hx(EX.PAINT, c['ext.paint']);
+  const st = (c['ext.stoneGate'] || c['ext.stonePiers'] || c['ext.stoneName']) && c['ext.stone'] !== 'none' ? ({ marble: '#d0d2d5', sandstone: '#d9bb8e', slate: '#4d5258' })[c['ext.stone']] : null;
+  const bot = [c['ext.clGF'] !== 'none' ? fin('ext.clGFm') : gp, st, c['ext.gate'] === 'match' ? hx(EX.FRAMES, c['ext.frames']) : ({ wood: '#9a5e3a', black: '#1f2022', grey: '#4c5157' })[c['ext.gate']]].filter(Boolean).slice(0, 3);
+  return kind === 'top' ? top : kind === 'bot' ? bot : [...top.slice(0, 2), ...bot.slice(0, 2)];
+}
+
+/* ---- changing it ---- */
+// put a top and / or a bottom on (ids; null keeps that half as it is)
+function lkApply(top, bot) {
+  const T = top ? LK_TOPS[top] : null, B = bot ? LK_BOTS[bot] : null; if (!T && !B) return false;
+  const vals = { ...(T ? T.set : {}), ...(B ? B.set : {}) };
+  EX.featBatch = true;                                   // one refresh of the facade parts at the end, not one per key
+  try { for (const [id, v] of Object.entries(vals)) cuSet(id, v, true); } finally { EX.featBatch = false; }
+  try { exFeatRefresh(); } catch (e) { console.warn('facade look', e); }
+  const L = lkNow().look;
+  if (L && L.fa) { try { state.fa = L.fa; EX.faLast = L.fa; } catch (e) { /* state not ready */ } }   // the old cards' number follows (p4)
+  try { cuSyncAll(); cuSnap(); } catch (e) { /* before the panel */ }
+  return true;
+}
+function lkPick(kind, v) {
+  if (kind === 'look') { const L = LK_LOOKS.find(q => q.id === v); if (L) lkApply(L.top, L.bot); }
+  else if (kind === 'top') lkApply(v, null);
+  else lkApply(null, v);
+  try { wake(2500); } catch (e) { /* first frame not ready */ }
+}
+function lkShuffle() {
+  const n = lkNow(), all = [...LK_LOOKS.map(L => [L.top, L.bot]), ...LK_PAIRS].filter(([t, b]) => !(t === n.top && b === n.bot));
+  const [t, b] = all[Math.floor(Math.random() * all.length) % all.length];
+  lkApply(t, b);
+  try { wake(2500); uiToast('Shuffled: ' + lkNow().name, 2400); } catch (e) { /* cosmetic */ }
+}
+
+/* ---- the block at the top of Design › Outside (p21 builds it through DZ_CAT_TOP) ---- */
+const LK_DICE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.6" cy="8.6" r="1.3" fill="currentColor"/><circle cx="15.4" cy="15.4" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>';
+function lkList(kind) {
+  const src = kind === 'look' ? LK_LOOKS.map(L => [L.id, L]) : Object.entries(kind === 'top' ? LK_TOPS : LK_BOTS);
+  return LK_GRPS.map(([g, name]) => ({ name, items: src.filter(([, E]) => E.grp === g).map(([v, E]) => ({ v, name: E.name, note: E.note, cost: E.cost, sw: E.sw })) })).filter(g => g.items.length);
+}
+// what a closed dropdown shows
+function lkFace(kind) {
+  const n = lkNow();
+  if (kind === 'look') {
+    if (n.look) return { name: n.look.name, note: n.look.note, sw: n.look.sw, cost: n.look.cost };
+    if (n.top && n.bot) { const T = LK_TOPS[n.top], B = LK_BOTS[n.bot]; return { name: T.name + ' over ' + B.name, note: 'A top and a bottom from two looks.', sw: [...T.sw.slice(0, 2), ...B.sw.slice(0, 2)], cost: Math.max(T.cost, B.cost) }; }
+    return { name: 'Your own mix', note: 'Changed by hand. Pick a look to start again, or keep going below.', sw: lkLive('look'), cost: 0, mix: true };
+  }
+  const E = kind === 'top' ? LK_TOPS[n.top] : LK_BOTS[n.bot], k = kind === 'top' ? 'Top · first floor + roof line' : 'Bottom · ground floor';
+  return E ? { name: E.name, note: k, sw: E.sw, cost: E.cost } : { name: 'Custom', note: k + ' · changed by hand', sw: lkLive(kind), cost: 0, mix: true };
+}
+function lkBlock(host) {
+  const box = cuEl('section', 'dz-look'), head = cuEl('div', 'dz-lk-h'), h = cuEl('h4', null, 'Facade look'), shuf = cuEl('button', 'lnk dz-lk-shuf');
+  box.id = 'dz-look'; h.id = 'dz-lk-h'; box.setAttribute('aria-labelledby', h.id);
+  shuf.type = 'button'; shuf.title = 'A random top and bottom that go together'; shuf.insertAdjacentHTML('afterbegin', LK_DICE); shuf.append('Shuffle');
+  shuf.onclick = () => lkShuffle();
+  head.append(h, shuf);
+  const whole = dzDropdown({ id: 'lk-look', labelId: h.id, big: true, groups: () => lkList('look'), value: () => { const L = lkNow().look; return L ? L.id : ''; }, face: () => lkFace('look'), pick: v => lkPick('look', v) });
+  const half = (kind, label, sub) => {
+    const row = cuEl('div', 'dz-lk-half'), lab = cuEl('div', 'sr');
+    lab.id = 'dz-lk-' + kind; lab.append(cuEl('b', null, label), cuEl('small', null, sub));
+    const D = dzDropdown({ id: 'lk-' + kind, labelId: lab.id, groups: () => lkList(kind), value: () => lkNow()[kind], face: () => lkFace(kind), pick: v => lkPick(kind, v) });
+    row.append(lab, D.wrap);
+    return [row, D];
+  };
+  const [topRow, top] = half('top', 'Top', 'first floor + roof'), [botRow, bot] = half('bot', 'Bottom', 'ground floor');
+  const stat = cuEl('p', 'dz-lk-stat'); stat.setAttribute('aria-live', 'polite');
+  box.append(head, whole.wrap, topRow, botRow, stat);
+  host.appendChild(box);
+  LK.ui = { box, whole, top, bot, stat };
+  DZ.extra.push(lkSync);
+}
+function lkSync() {
+  const U = LK.ui; if (!U) return;
+  for (const D of [U.whole, U.top, U.bot]) D.sync();
+  // one status line: what is on, and how much cladding and stone tile it takes (rates and wastage are yours to add)
+  let clad = 0; try { for (const z of CL_ZONES) clad += clAreaNow(z); } catch (e) { clad = 0; }
+  const stone = EX.cfg.stone === 'none' ? 0 : Number(EX.stoneNow) || 0, bits = [], name = lkNow().name;
+  if (clad > 0) bits.push(`≈ ${clad} sq ft cladding`);
+  if (stone > 0) bits.push(`≈ ${stone} sq ft stone tile`);
+  U.stat.textContent = ''; U.stat.append(cuEl('b', null, name), ' · ' + (bits.length ? bits.join(' · ') : 'paint only, no cladding or stone tile'));
+  if (name !== LK.last) { LK.last = name; try { if (typeof hudSync === 'function' && HUD.booted) hudSync(); } catch (e) { /* cosmetic */ } }
+}
+// open Design › Outside at the facade look; with an id, its list opens there (search, the picker)
+function lkGo(kind, id) {
+  try { dzPickClose(); } catch (e) { /* not built */ }
+  hudTool('design', true); dzShowCat('outside');
+  requestAnimationFrame(() => {
+    const U = LK.ui; if (!U) return;
+    const D = kind === 'top' ? U.top : kind === 'bot' ? U.bot : U.whole;
+    dzFlash(D.btn);
+    if (id) D.open(id);
+  });
+}
+// one sentence for captions (the tour); '' when the look on is starting look fa (the tour has its own words for those)
+function lkCaption(fa) {
+  const n = lkNow();
+  if (n.look && fa && n.look.fa === fa) return '';
+  if (n.look) return 'Facade: ' + n.look.name + '. ' + n.look.note;
+  if (n.top && n.bot) return 'Facade: ' + n.name + '.';
+  return typeof exFacadeSummary === 'function' ? exFacadeSummary() : '';
+}
+// every value of every half must be one the option has (else that key would silently keep its old value)
+hook('boot', () => {
+  LK.bad.length = 0;
+  for (const [kind, tbl, keys] of [['top', LK_TOPS, LK_TOP_KEYS], ['bottom', LK_BOTS, LK_BOT_KEYS]]) for (const [id, E] of Object.entries(tbl)) for (const k of keys) {
+    const o = CUST.byId.get(k);
+    if (!o || cuCoerce(o, E.set[k]) !== E.set[k]) LK.bad.push(kind + ' ' + id + ': ' + k + ' = ' + JSON.stringify(E.set[k]));
+  }
+  for (const L of LK_LOOKS) if (!LK_TOPS[L.top] || !LK_BOTS[L.bot]) LK.bad.push('look ' + L.id + ': ' + L.top + ' over ' + L.bot);
+  for (const [t, b] of LK_PAIRS) if (!LK_TOPS[t] || !LK_BOTS[b]) LK.bad.push('pair ' + t + ' over ' + b);
+  if (LK.bad.length) console.warn('facade looks: ' + LK.bad.join('; '));
+});
 
 /* ---------------- furniture library ----------------
    Back-anchored pieces: origin at back-centre on the floor, front faces +z.
@@ -8217,6 +8588,7 @@ function elSync() {
   elOpenSync();
   try { elPanelSync(); } catch (e) { console.warn('electrical panel', e); }
   try { if (typeof plSync === 'function') { plSync(); plPanelSync(); } } catch (e) { console.warn('plumbing', e); }
+  try { if (typeof stSync === 'function') stSync(); } catch (e) { console.warn('structure', e); }
 }
 // Walk: is anything in the collision plan (walls, closed doors, cupboards) between the eye and the tag, at the height
 // the sight line has where it crosses it?
@@ -8932,6 +9304,171 @@ function lauBuild() {
 }
 // the laundry option (p3b) also clears the terrace garden's corner (p6c featShow)
 { const o = CUST.byId.get('ext.laundry'); if (o) { const ap = o.apply; o.apply = function (v) { const r = ap.call(this, v); try { featShow(); } catch (e) { /* before the features are built */ } return r; }; } }
+
+/* ---------------- the structure layer (Layers › Structure) ----------------
+   What carries the house, shown through the walls like the plumbing: the 12 RCC columns and the heavy one at the stair
+   corner, the RCC beams the model has (over the shop fronts and the gate, the two full-length beams crossing at the stair
+   corner, the beam over the open stair upstairs), the 9" walls (outer, party and the few thick inner ones: they carry the
+   floors above, while the 4.5" partitions can move), the first floor's cantilevered slab over the road and the lane, and,
+   lighter, what a house like this needs but the model does not draw: cantilever beams from the road- and lane-side
+   columns with an edge beam round the slab (they carry the kitchen box, the master bedroom box and the balcony), the
+   beam under the mumty's east wall where it stands over the living room, and pad footings. With the terrace laundry
+   room (p7d) two new beams are marked: under its east wall and along the lane edge under its north wall.
+   Built once at boot from the plan constants and from the walls' collision outlines (9" = 0'-7" to 0'-11" thick, full
+   storey height; the columns' own outlines and door leaves left out); a wall of a plan variant (kitchen opening,
+   laundry) goes in a group that follows that variant. Groups per storey: 'gf' (the ground floor and what holds up the
+   first floor), 'ff' (the first floor and the roof beams), 'rf' (mumty + laundry), 'foot' (footings: outside view only).
+   Shown by the Structure switch: outside all storeys, a floor view that floor, Walk the floor you are on (stSync, run
+   from elSync). Nothing here runs per frame. */
+const ST = { on: false, groups: [], ui: [], key: '', lbls: [], lau: [] };
+const ST_SYS = {
+  col: { name: 'Columns', col: 0xe0453a, op: 0.85, ro: 977 },
+  beam: { name: 'Beams', col: 0x2f6fd6, op: 0.8, ro: 976 },
+  beamA: { name: 'Beams the drawings need (assumed)', col: 0x8fbcf2, op: 0.62, ro: 975 },
+  need: { name: 'New beams for the laundry', col: 0xd63fd0, op: 0.9, ro: 978 },
+  wall: { name: '9″ load-bearing walls', col: 0xf0a020, op: 0.3, ro: 970 },
+  slab: { name: 'Cantilevered slab', col: 0x12a089, op: 0.32, ro: 971 },
+  foot: { name: 'Footings (assumed)', col: 0x9c7a5b, op: 0.55, ro: 972 },
+};
+const ST_M = {};
+for (const [k, d] of Object.entries(ST_SYS)) ST_M[k] = new THREE.MeshBasicMaterial({ color: d.col, depthTest: false, depthWrite: false, transparent: true, opacity: d.op, toneMapped: false });
+// the heavy column at the stair's north-east corner, under the two crossing beams (p3: GF_BEAM, GF_COL)
+const stHeavy = () => { const h = GF_COL / 2, cx = xStE1 + GF_BEAM / 2, cz = zStN1 - h; return { x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h }; };
+// the first floor's cantilevered strips: 3' over the road, the length of the house, and over the lane, its width
+const ST_CANT = () => [[0, 0], [EAST_FF, 0], [EAST_FF, zPo(EAST_FF)], [xWo, zPo(xWo)], [xWo, zNo(xWo)], [0, zNo(0)]];
+function stGroup(f, vis) {
+  const g = new THREE.Group(); g.name = 'structure ' + f; g.visible = false; scene.add(g);
+  const e = { f, vis: vis || null, g }; ST.groups.push(e); return e;
+}
+// is this collision outline a 9" wall? (two long sides 0'-7" to 0'-11" apart, not a column, not a door leaf)
+function stIs9(c, cols) {
+  const P = c.poly; if (!P || P.length !== 4) return false;
+  const L = i => Math.hypot(P[(i + 1) % 4][0] - P[i][0], P[(i + 1) % 4][1] - P[i][1]), a = L(0), b = L(1), th = Math.min(a, b), len = Math.max(a, b);
+  if (th < 0.58 || th > 0.95 || len < 1.0) return false;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  return !cols.some(k => Math.abs(k.x0 - x0) < 0.06 && Math.abs(k.x1 - x1) < 0.06 && Math.abs(k.z0 - z0) < 0.06 && Math.abs(k.z1 - z1) < 0.06);
+}
+function stBuild() {
+  for (const e of ST.groups) { try { e.g.parent && e.g.parent.remove(e.g); } catch (err) { /* gone */ } }
+  ST.groups.length = 0;
+  const opt = { cast: false, receive: false }, cols = [...COLS.map(colBox), stHeavy()], e = 0.03, sl = H.slab;
+  const gf = stGroup('gf'), ff = stGroup('ff'), rf = stGroup('rf'), foot = stGroup('foot'), lau = c => c.laundry === 'room';
+  const lauFF = stGroup('ff', lau), lauRF = stGroup('rf', lau); lauFF.noOut = true; ST.lau = [lauFF, lauRF];   // outside, the roof one alone
+  // the 9" walls of each storey: [group, bottom at most, top at least, drawn from, to]
+  const STOREY = [[gf, H.gf + 0.4, H.ff - 1.0, H.gf, H.ff - sl], [ff, H.ff + 0.4, H.rf - 1.0, H.ff, H.rf - sl], [rf, H.rf + H.par + 0.4, H.mumty - sl - 1.0, H.rf, H.mumty - sl]];
+  const varC = new Set(EX.colls.map(q => q.c)), doors = new Set(DOORS.map(d => d.coll)), byVis = new Map();   // byVis: a variant's own group per storey
+  const walls = [...COLL.filter(c => !varC.has(c)).map(c => ({ c, vis: null })), ...EX.colls.map(q => ({ c: q.c, vis: q.vis }))];
+  for (const { c, vis } of walls) {
+    if (doors.has(c) || !stIs9(c, cols)) continue;
+    for (const [G0, lo, hi, y0, y1] of STOREY) {
+      if (!(c.y0 <= lo && c.y1 >= hi)) continue;
+      let G = G0;
+      if (vis) { let m = byVis.get(vis); if (!m) byVis.set(vis, m = {}); G = m[G0.f] || (m[G0.f] = stGroup(G0.f, vis)); }
+      (G.walls = G.walls || []).push([c.poly, Math.max(y0, c.y0), Math.min(y1, c.y1)]);
+      break;
+    }
+  }
+  for (const G of ST.groups) if (G.walls) withBatch(G.g, () => { for (const [P, y0, y1] of G.walls) prism(P, y0, y1, ST_M.wall); }, opt);
+  /* ground floor: columns (from the footings), the beams that hold up the first floor, the cantilevered slab */
+  const bm = H.gf + 10.0, yT = H.ff, bz0 = zStN1 - GF_BEAM, bx1 = xStE1 + GF_BEAM;
+  withBatch(gf.g, () => {
+    for (const k of cols) bxr(k.x0 - e, k.x1 + e, 0, H.ff, k.z0 - e, k.z1 + e, ST_M.col);
+    bxr(xWi, -T9, bm, yT, bz0, zStN1, ST_M.beam);                                     // east-west, along the stair's north edge
+    bxr(xStE1, bx1, bm, yT, zNi(bx1), zSEi, ST_M.beam);                              // north-south, along its east edge
+    bxr(-T9, 0, bm, yT, zNo(0) + 0.1, 0, ST_M.beam);                                // over the shop fronts (road)
+    slant(zNo, xStE1, 0, 0, T9 * nrm, bm, yT, ST_M.beam);                            // over the gate and shop 2 (lane)
+    // the first floor hangs out over the road (3') and the lane: cantilever beams from the road- and lane-side columns,
+    // an edge beam round the slab (assumed: what carries the kitchen box, the master bedroom box and the balcony)
+    const yc = H.ff - 1.75, ye = H.ff - 1.25, cb = COLS.map(colBox);
+    for (const k of cb.filter(q => q.x1 > -0.05)) bxr(-0.3, EAST_FF, yc, H.ff - sl, k.z0, k.z1, ST_M.beamA);                  // road side
+    for (const k of cb.filter(q => Math.abs(q.z0 - zNo((q.x0 + q.x1) / 2)) < 0.9)) {                                         // lane side
+      const cx = (k.x0 + k.x1) / 2; at(cx, 0, zNo(cx), ANG, () => bxr(-(k.x1 - k.x0) / 2, (k.x1 - k.x0) / 2, yc, H.ff - sl, -(zNo(cx) - zPo(cx)) / nrm, 0.3, ST_M.beamA));
+    }
+    bxr(EAST_FF - 0.75, EAST_FF, ye, H.ff - sl, zPo(EAST_FF), 0, ST_M.beamA);       // edge beam along the road
+    slant(zPo, xWo, EAST_FF, 0, 0.75 * nrm, ye, H.ff - sl, ST_M.beamA);             // ...and along the lane
+    prism(ST_CANT(), H.ff - sl, H.ff, ST_M.slab);
+  }, opt);
+  // the same slab in the first floor's own view (and walking upstairs): the floor that hangs out (outside, the one above)
+  const ffSlab = stGroup('ff'); ffSlab.noOut = true;
+  withBatch(ffSlab.g, () => prism(ST_CANT(), H.ff - sl, H.ff, ST_M.slab), opt);
+  /* first floor: the same columns, the beam over the open stair, the beam the mumty's east wall needs over the living room */
+  withBatch(ff.g, () => {
+    for (const k of cols) bxr(k.x0 - e, k.x1 + e, H.ff, H.rf, k.z0 - e, k.z1 + e, ST_M.col);
+    bxr(xStE1, xStE2, H.ff + 10.0, H.rf, zStN1, zS, ST_M.beam);
+    bxr(xSEei, xSEeo, H.rf - 1.5, H.rf - sl, zStN2, 0, ST_M.beamA);
+  }, opt);
+  // the laundry room's new beams: under its east wall (on from the mumty's, to the lane) and under its lane wall
+  const lauB = (y0, y1) => { bxr(xSEei - 0.1, xSEeo + 0.1, y0, y1, zPi(xSEeo), zStN2, ST_M.need); slant(zPo, xWo, xSEeo, 0, 0.8 * nrm, y0, y1, ST_M.need); };
+  withBatch(lauFF.g, () => lauB(H.rf - 1.5, H.rf - sl), opt);
+  withBatch(lauRF.g, () => lauB(H.rf - 1.5, H.rf + 0.08), opt);
+  // footings: a pad under each column (outside view only)
+  withBatch(foot.g, () => { for (const k of cols) { const cx = (k.x0 + k.x1) / 2, cz = (k.z0 + k.z1) / 2, s = k === cols[cols.length - 1] ? 2.4 : 1.9; bxr(cx - s, cx + s, -5.0, -4.0, cz - s, cz + s, ST_M.foot); bxr(k.x0, k.x1, -4.0, 0, k.z0, k.z1, ST_M.col); } }, opt);
+  for (const G of ST.groups) G.g.traverse(o => { if (!o.isMesh) return; const k = Object.keys(ST_M).find(q => ST_M[q] === o.material); o.renderOrder = k ? ST_SYS[k].ro : 975; });
+  // a few notes in the model (with the labels switch)
+  const L = (v, t, s, x, y, z, show) => { const o = label(v, t, s, x, y, z); o.userData.show = show; ST.lbls.push(o); };
+  const on = () => ST.on, onLau = () => ST.on && lau(EX.feat);
+  const hv = stHeavy();
+  L('gf', 'Heavy column', '1′-3″ × 1′-3″ under the two crossing beams', (hv.x0 + hv.x1) / 2, H.gf + 8.4, (hv.z0 + hv.z1) / 2, on);
+  L('out', 'Cantilevers', 'the first floor hangs 3′ over the road and the lane', EAST_FF + 1.0, H.ff - 2.5, -14.0, on);
+  L('ff', 'Corner cantilever', 'hangs out both ways: one for the engineer', -3.5, H.ff + 4.0, zPo(-3.5) + 2.2, on);
+  L('rf', 'New beams', 'under the laundry’s east wall and its lane wall', -30.5, H.rf + 2.2, -14.2, onLau);
+  L('ff', 'New beams for the laundry', 'under its east wall and along the lane edge', -23.2, H.ff + 9.6, -20.0, onLau);
+}
+// the walls' tint: plain in a floor plan, light outside and walking, where many walls stack up behind each other
+const ST_WALL_OP = { out: 0.18, walk: 0.22 };
+function stSync() {
+  const v = state.view;
+  ST_M.wall.opacity = ST_WALL_OP[v] || 0.42; ST_M.slab.opacity = v === 'out' ? 0.26 : 0.34;
+  for (const e of ST.groups) {
+    let on = ST.on && (e.f === 'foot' ? v === 'out' : (v === 'out' && !e.noOut) || v === e.f || (v === 'walk' && e.f === EL.wf));
+    if (on && e.vis) on = exVis(e.vis);
+    e.g.visible = on;
+  }
+  try { stPanelSync(); } catch (e) { /* before the panel */ }
+}
+hook('boot', () => { try { stBuild(); stSync(); } catch (e) { console.warn('structure layer', e); } });
+custOption({ id: 'struct.show', group: 'Structure', label: 'Pillars, beams + walls', type: 'toggle', def: false, order: 1, dz: 'layers',
+  note: 'Columns, beams, the 9″ load-bearing walls and the cantilevered slab, through the walls; the outside view shows the whole house with its footings.',
+  apply: v => { ST.on = !!v; try { stSync(); lblSync(); wake(400); } catch (e) { /* before boot */ } } });
+/* the panel: a legend and notes under Structure in each floor's section (and under Extras outside) */
+const ST_NOTE = {
+  gf: 'Twelve RCC columns stand on the shop fronts, the corners and the gate; a heavy 1′-3″ one at the stair corner takes two full-length beams that cross there (soffit 10′-0″), and beams span over the shop fronts and the gate. The 9″ outer and party walls carry the floor above: an opening in one needs a lintel or a beam; the 4.5″ partitions can move.',
+  ff: 'The columns carry on up. The first floor hangs out 3′ over the road and about 2′-5″ to 3′ over the lane: cantilever beams from the road- and lane-side columns and an edge beam round the slab carry the kitchen box, the master bedroom box and the balcony (the corner most of all). A beam spans over the open stair.',
+  rf: 'The mumty’s 9″ walls stand on the walls below; the two tanks (about 2 tonnes full) sit over them. Its east wall runs on over the living room, where it needs a beam under it.',
+  out: 'The whole frame, with a pad footing under each column.',
+};
+const ST_LAU = 'With the laundry room: a new beam under its east wall (about 29′ from the column on the south wall to the lane: the engineer may want a column part-way) and one along the lane edge under its north wall. That wall stands over the first floor’s 4.5″ lane wall, out on the cantilever, so the lane-side cantilever beams carry more: tell the engineer before the first-floor slab is cast.';
+// what each place's legend lists: what its view draws
+const ST_KEYS = { gf: ['col', 'beam', 'beamA', 'wall', 'slab'], ff: ['col', 'beam', 'beamA', 'need', 'wall', 'slab'], rf: ['need', 'wall'], out: ['col', 'beam', 'beamA', 'need', 'wall', 'slab', 'foot'] };
+function stPanelBuild() {
+  ST.ui.length = 0; ST.key = '';
+  for (const f of ['gf', 'ff', 'rf', 'out']) {
+    const box = document.querySelector(`.cu-place[data-place="${f}"]`); if (!box) continue;
+    const head = [...box.querySelectorAll('.sub')].find(e => e.textContent === (f === 'out' ? 'Extras' : 'Structure')); if (!head) continue;
+    let after = head.nextElementSibling; while (after && after.nextElementSibling && !after.classList.contains('cu-chips')) after = after.nextElementSibling;
+    const el = document.createElement('div'); el.className = 'el-info'; el.hidden = true; (after || head).after(el);
+    ST.ui.push({ f, el });
+  }
+  stPanelSync();
+}
+function stPanelSync() {
+  const lauOn = !!(EX.feat && EX.feat.laundry === 'room'), key = ST.on + '|' + lauOn;
+  if (key === ST.key) return; ST.key = key;
+  for (const { f, el } of ST.ui) {
+    el.hidden = !ST.on; el.textContent = '';
+    if (!ST.on) continue;
+    const leg = document.createElement('div'); leg.className = 'el-leg';
+    for (const k of ST_KEYS[f]) {
+      const d = ST_SYS[k]; if (k === 'need' && !lauOn) continue;
+      const sp = document.createElement('span'), sw = document.createElement('i'); sw.className = 'pl-sw'; sw.style.background = elHex(d.col); sw.style.height = '9px';
+      sp.append(sw, document.createTextNode(d.name)); leg.appendChild(sp);
+    }
+    const p = document.createElement('p'); p.className = 'el-note'; p.textContent = ST_NOTE[f] + (lauOn && (f === 'rf' || f === 'ff' || f === 'out') ? ' ' + ST_LAU : '');
+    const q = document.createElement('p'); q.className = 'el-note'; q.textContent = `The lighter blue beams${f === 'out' ? ' and the footings are' : ' are'} what a house like this normally needs, not drawn in the plans yet: sizes and steel come from your structural engineer.`;
+    el.append(leg, p); if (f !== 'rf') el.appendChild(q);
+  }
+}
 
 /* ---------------- p9_render.js: realistic rendering, quality governor, daylight + night lighting ----------------
    Render agent. Every enhancement here is fail-safe: it is created inside try/catch, and the frame falls back to the
@@ -9978,11 +10515,12 @@ function cuActivePreset() {
 }
 
 /* ---- 5. where options show, and the entry points of their UI ----
-   CU_WHERE places ids, or id prefixes ending in '.', as [place, heading, short label] (places: out, gf, ff, rf, look;
-   a list of such entries places one option in several places). Anything not listed falls back to ext.* → Outside and
-   the rest → Look & feel (whole house); an option may also say place: 'out' | 'gf' | 'ff' | 'rf' | 'look' itself.
-   The catalog (p21) uses these placements for its sections, labels and the floor it shows first, and the Layers boxes
-   keep the per-floor headings that p7b, p7c and p18 attach their legends to. */
+   CU_WHERE places ids, or id prefixes ending in '.', as [place, heading, short label, sub-heading?] (places: out, gf,
+   ff, rf, look; a list of such entries places one option in several places). Anything not listed falls back to ext.* →
+   Outside and the rest → Look & feel (whole house); an option may also say place: 'out' | 'gf' | 'ff' | 'rf' | 'look'
+   itself. The catalog (p21) uses these placements for its groups (Outside: one per heading; the floors by place), the
+   sub-headings inside a group, labels and the floor it shows first, and the Layers boxes keep the per-floor headings
+   that p7b, p7c and p18 attach their legends to. */
 const CU_PLACES = ['out', 'gf', 'ff', 'rf', 'look'];
 const CU_WHERE = {
   'wall.gf': ['gf', 'Walls', 'Hall + shops'], 'wall.guest': ['gf', 'Walls', 'Guest room'], 'wall.accGuest': ['gf', 'Walls', 'Guest bed wall'],
@@ -10011,43 +10549,44 @@ const CU_WHERE = {
   'bath.gfLayout': ['gf', 'Toilet', 'Layout'],
   'bath.walls': [['gf', 'Toilet', 'Wall tiles'], ['ff', 'Toilets', 'Common toilet tiles']], 'bath.wallsMaster': ['ff', 'Toilets', 'Attached toilet tiles'],
   'bath.tileStyle': [['gf', 'Toilet', 'Tile height'], ['ff', 'Toilets', 'Tile height']], 'floor.bath': [['gf', 'Toilet', 'Floor'], ['ff', 'Toilets', 'Floor']],
-  // Outside, by part of the house: paint, stone, frames, metalwork, extras. Toggles show as chips under their heading.
-  // The terrace repeats the paint (its parapets and mumty) and has its own shade, solar and garden.
-  'ext.paint': [['out', 'Paint', 'Walls'], ['rf', 'Paint', 'Walls']], 'ext.accent': [['out', 'Paint', 'Bands + parapet'], ['rf', 'Paint', 'Bands + parapet']],
-  'ext.gfPaint': ['out', 'Paint', 'Ground floor'],
-  'ext.stone': ['out', 'Stone', 'Finish'], 'ext.stoneGate': ['out', 'Stone', 'By the gate'], 'ext.stoneFF': ['out', 'Stone', 'First floor'],
-  'ext.stonePiers': ['out', 'Stone', 'Base piers'], 'ext.stoneName': ['out', 'Stone', 'Nameplate'],
-  'ext.frames': ['out', 'Frames', 'Colour'], 'ext.band': ['out', 'Frames', 'Slab band'], 'ext.kitchenBox': ['out', 'Frames', 'Kitchen box'],
-  'ext.woodFrame': ['out', 'Frames', 'Master window'], 'ext.slats': ['out', 'Frames', 'Kitchen slats'], 'ext.fins': ['out', 'Frames', 'Bedroom fins'],
-  'ext.railCap': ['out', 'Frames', 'Handrail cap'],
-  'ext.gate': ['out', 'Gate + railings', 'Gate'], 'ext.railing': ['out', 'Gate + railings', 'Balcony railing'], 'ext.grills': ['out', 'Gate + railings', 'Window grills'], 'ext.gateJaal': ['out', 'Gate + railings', 'Jaal over the gate'],
-  // cladding trials (p4b): coverage + finish for each part of the facade, balcony screens, the kitchen's opening
-  'ext.trial': ['out', 'Material trials', 'Try a combination'],
-  'ext.clGF': ['out', 'Cladding', 'Ground floor'], 'ext.clGFm': ['out', 'Cladding', 'Ground floor finish'],
-  'ext.clKit': ['out', 'Cladding', 'Kitchen side'], 'ext.clKitm': ['out', 'Cladding', 'Kitchen side finish'],
-  'ext.clRoom': ['out', 'Cladding', 'Bedroom side'], 'ext.clRoomm': ['out', 'Cladding', 'Bedroom side finish'],
-  'ext.clBack': ['out', 'Cladding', 'Balcony walls'], 'ext.clBackm': ['out', 'Cladding', 'Balcony walls finish'],
-  'ext.clTop': ['out', 'Cladding', 'Parapet band'], 'ext.clTopm': ['out', 'Cladding', 'Parapet band finish'],
-  'ext.scr': ['out', 'Balcony screen', 'Where'], 'ext.scrM': ['out', 'Balcony screen', 'Made of'], 'ext.scrK': ['out', 'Kitchen opening', 'Kitchen balcony screen'],
-  'ext.kitchen': ['out', 'Kitchen opening', 'Opening'], 'ext.kitDiv': ['out', 'Kitchen opening', 'Balcony divider'],
-  'ext.grooves': ['out', 'Extras', 'Plaster grooves'], 'ext.parapetPlants': ['out', 'Extras', 'Parapet planters'], 'ext.cladLights': ['out', 'Extras', 'Cladding uplights'],
-  'ext.laundry': ['rf', 'On the terrace', 'Laundry room'],
-  'ext.gatePlants': ['out', 'Extras', 'Plants by the gate'], 'ext.chajjas': ['out', 'Extras', 'Chajjas'], 'ext.awnings': ['out', 'Extras', 'Shop awnings'],
-  'ext.balconyPlants': ['out', 'Extras', 'Balcony plants'], 'ext.nightlights': ['out', 'Extras', 'Night lights'],
-  'ext.shade': ['rf', 'On the terrace', 'Shade'], 'ext.solar': ['rf', 'On the terrace', 'Solar on mumty'], 'ext.solarMore': ['rf', 'On the terrace', 'Solar on terrace'],
-  'ext.terraceGarden': ['rf', 'On the terrace', 'Garden'],
+  // Outside, by part of the house: each heading is a collapsible group of Design › Outside (in CU_HEADS.out order), a
+  // 4th entry is a sub-heading inside the group. The facade looks above the groups set most of these at once (p4c).
+  // The terrace ones are 'rf' (group Terrace); paint and bands also list the terrace, whose parapets and mumty they paint.
+  'ext.paint': [['out', 'Colours', 'Wall paint'], ['rf', 'Paint', 'Walls']], 'ext.gfPaint': ['out', 'Colours', 'Ground floor paint'],
+  'ext.frames': ['out', 'Colours', 'Frames, slats + fins'], 'ext.accent': [['out', 'Colours', 'Bands + parapet edge'], ['rf', 'Paint', 'Bands + parapet']],
+  'ext.clGF': ['out', 'Ground floor', 'Cladding'], 'ext.clGFm': ['out', 'Ground floor', 'Cladding finish'],
+  'ext.stoneGate': ['out', 'Ground floor', 'Panel by the gate', 'Stone'], 'ext.stonePiers': ['out', 'Ground floor', 'Stone piers', 'Stone'],
+  'ext.stoneName': ['out', 'Ground floor', 'Nameplate panel', 'Stone'], 'ext.stone': ['out', 'Ground floor', 'Stone finish', 'Stone'],
+  'ext.gate': ['out', 'Ground floor', 'Gate', 'Gate + shops'], 'ext.gatePlants': ['out', 'Ground floor', 'Plants by the gate', 'Gate + shops'],
+  'ext.gateJaal': ['out', 'Ground floor', 'Jaal over the gate', 'Gate + shops'], 'ext.awnings': ['out', 'Ground floor', 'Shop awnings', 'Gate + shops'],
+  'ext.clKit': ['out', 'First floor', 'Cladding', 'Kitchen box'], 'ext.clKitm': ['out', 'First floor', 'Cladding finish', 'Kitchen box'],
+  'ext.kitchenBox': ['out', 'First floor', 'Box finish', 'Kitchen box'], 'ext.slats': ['out', 'First floor', 'Window slats', 'Kitchen box'],
+  'ext.clRoom': ['out', 'First floor', 'Cladding', 'Bedroom box'], 'ext.clRoomm': ['out', 'First floor', 'Cladding finish', 'Bedroom box'],
+  'ext.stoneFF': ['out', 'First floor', 'Stone panel', 'Bedroom box'], 'ext.woodFrame': ['out', 'First floor', 'Window frame', 'Bedroom box'], 'ext.fins': ['out', 'First floor', 'Fins', 'Bedroom box'],
+  'ext.grills': ['out', 'First floor', 'Window grills', 'Windows + bands'], 'ext.band': ['out', 'First floor', 'Slab band', 'Windows + bands'],
+  'ext.grooves': ['out', 'First floor', 'Plaster grooves', 'Windows + bands'], 'ext.chajjas': ['out', 'First floor', 'Chajjas', 'Windows + bands'],
+  'ext.railing': ['out', 'Balcony', 'Railing'], 'ext.railCap': ['out', 'Balcony', 'Handrail cap'], 'ext.balconyPlants': ['out', 'Balcony', 'Balcony plants'],
+  'ext.scr': ['out', 'Balcony', 'Screen'], 'ext.scrM': ['out', 'Balcony', 'Screen made of'],
+  'ext.clBack': ['out', 'Balcony', 'Wall cladding'], 'ext.clBackm': ['out', 'Balcony', 'Wall cladding finish'],
+  'ext.kitchen': ['out', 'Kitchen opening', 'Opening'], 'ext.kitDiv': ['out', 'Kitchen opening', 'Balcony divider'], 'ext.scrK': ['out', 'Kitchen opening', 'Balcony screen'],
+  'ext.clTop': ['out', 'Roof line', 'Parapet band'], 'ext.clTopm': ['out', 'Roof line', 'Band finish'], 'ext.parapetPlants': ['out', 'Roof line', 'Parapet planters'],
+  'ext.nightlights': ['out', 'Night', 'Facade lights'], 'ext.cladLights': ['out', 'Night', 'Cladding uplights'],
+  'ext.shade': ['rf', 'Terrace', 'Shade'], 'ext.solar': ['rf', 'Terrace', 'Solar on the mumty'], 'ext.solarMore': ['rf', 'Terrace', 'Solar over the terrace'],
+  'ext.terraceGarden': ['rf', 'Terrace', 'Garden'], 'ext.laundry': ['rf', 'Terrace', 'Laundry room'],
   // the electrical overlay (p7b): one chip in each floor's section, with that floor's legend and room list under it
   'elec.show': [['gf', 'Electrical', 'Electrical points'], ['ff', 'Electrical', 'Electrical points'], ['rf', 'Electrical', 'Electrical points']],
   'elec.lights': [['gf', 'Electrical', 'Lights + fans'], ['ff', 'Electrical', 'Lights + fans'], ['rf', 'Electrical', 'Lights + fans']],
   'plumb.show': [['gf', 'Plumbing', 'Plumbing + drainage'], ['ff', 'Plumbing', 'Plumbing + drainage'], ['rf', 'Plumbing', 'Plumbing + drainage'], ['out', 'Extras', 'Plumbing X-ray']],
+  'struct.show': [['gf', 'Structure', 'Pillars, beams + walls'], ['ff', 'Structure', 'Pillars, beams + walls'], ['rf', 'Structure', 'Pillars, beams + walls'], ['out', 'Extras', 'Structure X-ray']],
   'climate.season': [['gf', 'Sun + breeze', 'Season'], ['ff', 'Sun + breeze', 'Season'], ['rf', 'Sun + breeze', 'Season'], ['out', 'Extras', 'Season (sun)']],
   'climate.sun': [['gf', 'Sun + breeze', 'Sun + heat'], ['ff', 'Sun + breeze', 'Sun + heat'], ['rf', 'Sun + breeze', 'Sun + heat'], ['out', 'Extras', 'Sun + heat']],
   'climate.wind': [['gf', 'Sun + breeze', 'Breeze'], ['ff', 'Sun + breeze', 'Breeze'], ['rf', 'Sun + breeze', 'Breeze']],
   'wood.main': ['look', 'Wood + metal', 'Furniture wood'], 'wood.accent': ['look', 'Wood + metal', 'Accent wood'], 'wood.doors': ['look', 'Wood + metal', 'Room doors'],
   'wood.wetDoors': ['look', 'Wood + metal', 'Toilet + kitchenette doors'], 'door.balcony': ['look', 'Wood + metal', 'Balcony doors'], 'wood.metal': ['look', 'Wood + metal', 'Handles + metal'],
-  'fabric.sofa': ['look', 'Fabrics', 'Sofa'], 'fabric.sofaAlt': ['look', 'Fabrics', 'Armchairs'], 'fabric.cushions': ['look', 'Fabrics', 'Cushions'],
-  'fabric.bedding': ['look', 'Fabrics', 'Bed linen'], 'fabric.throw': ['look', 'Fabrics', 'Throws'], 'fabric.headboard': ['look', 'Fabrics', 'Headboards'],
-  'fabric.leather': ['look', 'Fabrics', 'Leather'],
+  // fabrics by what they cover (each heading is a group of Design › Fabrics)
+  'fabric.sofa': ['look', 'Sofas + seats', 'Sofa'], 'fabric.sofaAlt': ['look', 'Sofas + seats', 'Armchairs + second sofa'], 'fabric.cushions': ['look', 'Sofas + seats', 'Cushions + poufs'],
+  'fabric.leather': ['look', 'Sofas + seats', 'Leather'],
+  'fabric.bedding': ['look', 'Beds', 'Bed linen'], 'fabric.throw': ['look', 'Beds', 'Throws + bed runners'], 'fabric.headboard': ['look', 'Beds', 'Headboards'],
   // curtain style, colour and sheers together
   'decor.curtains': ['look', 'Curtains', 'Style'], 'fabric.curtain': ['look', 'Curtains', 'Colour'], 'fabric.sheer': ['look', 'Curtains', 'Sheer colour'],
   'decor.level': ['look', 'Decor', 'How much decor'], 'decor.art': ['look', 'Decor', 'Wall art'], 'decor.rugs': ['look', 'Decor', 'Rugs'],
@@ -10059,8 +10598,8 @@ const CU_WHERE = {
   'wood.': ['look', 'Wood + metal'], 'fabric.': ['look', 'Fabrics'], 'decor.': ['look', 'Decor'], 'light.': ['look', 'Lights at night'],
 };
 const CU_WHERE_KEYS = Object.keys(CU_WHERE);
-const CU_HEADS = { out: ['Material trials', 'Paint', 'Cladding', 'Balcony screen', 'Kitchen opening', 'Stone', 'Frames', 'Gate + railings', 'Extras'], gf: ['Walls', 'Floors', 'Kitchenette', 'Stair', 'Toilet', 'Electrical', 'Plumbing', 'Sun + breeze'], ff: ['Walls', 'Floors', 'Kitchen', 'Stair', 'Toilets', 'Electrical', 'Plumbing', 'Sun + breeze'],
-  rf: ['Paint', 'On the terrace', 'Stair', 'Electrical', 'Plumbing', 'Sun + breeze'], look: ['Wood + metal', 'Fabrics', 'Curtains', 'Decor', 'Lights at night'] };
+const CU_HEADS = { out: ['Colours', 'Ground floor', 'First floor', 'Balcony', 'Kitchen opening', 'Roof line', 'Night', 'Terrace'], gf: ['Walls', 'Floors', 'Kitchenette', 'Stair', 'Toilet', 'Electrical', 'Plumbing', 'Structure', 'Sun + breeze'], ff: ['Walls', 'Floors', 'Kitchen', 'Stair', 'Toilets', 'Electrical', 'Plumbing', 'Structure', 'Sun + breeze'],
+  rf: ['Paint', 'On the terrace', 'Stair', 'Electrical', 'Plumbing', 'Structure', 'Sun + breeze'], look: ['Wood + metal', 'Sofas + seats', 'Beds', 'Fabrics', 'Curtains', 'Decor', 'Lights at night'] };
 const CU_HEAD_DEF = { out: 'Extras', gf: 'More', ff: 'More', rf: 'On the terrace', look: 'More' };
 const CU_GROUP_HEAD = { Woodwork: 'Wood + metal', Lighting: 'Lights at night', 'Kitchen & bath': 'Kitchen + bath', Exterior: 'Outside' };
 // pictures for choices that come without a colour
@@ -10125,10 +10664,10 @@ function cuPlacements(o, reg) {
     else e = ['look'];
   }
   const list = Array.isArray(e[0]) ? e : [e];
-  return list.map(([place, head, label]) => {
+  return list.map(([place, head, label, sub]) => {
     const p = CU_PLACES.includes(place) ? place : 'look';
     const h = head || o.sub || (p === 'look' ? CU_GROUP_HEAD[o.group] || o.group || 'More' : CU_HEAD_DEF[p]);
-    return { o, place: p, head: h, label: label || o.label || id, rank, reg, key: p + '-' + id };
+    return { o, place: p, head: h, label: label || o.label || id, sub: sub || '', rank, reg, key: p + '-' + id };
   });
 }
 // styles that other parts still build with: the segmented rows of p17 (Settings › Walking › You)
@@ -10174,6 +10713,7 @@ function cuBuildUI() {
   try { if (typeof plPanelBuild === 'function') plPanelBuild(); } catch (e) { console.warn('plumbing panel', e); }
   try { if (typeof clPanelBuild === 'function') clPanelBuild(); } catch (e) { console.warn('sun + breeze panel', e); }
   try { if (typeof elPanelBuild === 'function') elPanelBuild(); } catch (e) { console.warn('electrical panel', e); }
+  try { if (typeof stPanelBuild === 'function') stPanelBuild(); } catch (e) { console.warn('structure panel', e); }
 }
 function cuSyncAll() { try { dzSyncAll(); } catch (e) { console.warn('option UI', e); } }
 function cuSyncOne(id) { try { dzSyncOne(id); } catch (e) { console.warn('option UI', e); } }
@@ -11905,6 +12445,7 @@ function trChapters(o, gold) {
   const fac = { 1: stone ? 'Facade 1: white texture paint, with ' + stone + ' only in two framed panels.' : 'Facade 1: white texture paint and two framed panels, with no stone.',
     2: stone ? 'Facade 2: ' + stone + ' only on the piers, where walls get knocked.' : 'Facade 2: painted piers and wood-look fins, with no stone.',
     3: 'Facade 3: two-tone paint, RCC chajjas and an MS railing, the lowest cost.' }[o.fa] || 'The facade keeps stone to a few panels, to suit the budget.';
+  const facNow = typeof lkCaption === 'function' ? lkCaption(o.fa) : '';   // the facade look on now (p4c), unless it is starting look o.fa
   const nsc = o.scoot || 0;
   const park = 'Inside the gate, an entry court where the dust stays: a shoe bench, the DB, the pump and a tap. ' + (nsc ? nsc + ' scooters park' : 'Scooters park') + ' nose-in along the shop wall.';
   const behind = o.screen ? 'Behind the green screen' : 'Beside the scooter aisle';
@@ -11914,7 +12455,7 @@ function trChapters(o, gold) {
   const ffo = { A: 'smart-storage (white + oak)', B: 'entertainer (walnut + brass)', C: 'library & calm (ash wood)' }[o.ff] || '';
   return [
     { title: 'Your corner plot', t0: 0, caps: [[0.4, 'Your 24′ × 39′-9″ corner plot: two shops and a guest area below, a 3 BHK above, a terrace on top.']] },
-    { title: 'Panjabi Colony Rd', t0: 6.5, caps: [[6.8, fac], [11.2, 'Two shops face the road: 10′-1½″ × 12′-0″ and 12′-9″ × 12′-0″.'], [14.3, 'A 2′ plinth, and 12′-6″ walls on every floor.']] },
+    { title: 'Panjabi Colony Rd', t0: 6.5, caps: [[6.8, facNow || fac], [11.2, 'Two shops face the road: 10′-1½″ × 12′-0″ and 12′-9″ × 12′-0″.'], [14.3, 'A 2′ plinth, and 12′-6″ walls on every floor.']] },
     { title: 'Guest area', t0: 17, caps: [[17.3, 'Round the corner into the lane, in through the gate.'], [21.6, park], [26.4, lounge], [28.9, water], [31.0, 'Toilet + bath on the lane-side wall, 11′-0″ × 6′-0″: a 4′-0″ WC and the bath, a door each.'], [32.6, 'One door from the hall opens into shop 1, right beside the kitchenette.'], [37.43, 'The kitchenette, 7′-4″ × 5′-3″, sits behind the smaller shop.'], [41.6, 'Guest room, 10′-3″ × 13′-6″.']] },
     { title: 'The open stair', t0: 43.5, caps: [[43.7, 'The open stair starts right beside the guest room door: three flights, two turns, 22 risers of about 7″ on 10″ treads, plain painted concrete underneath.'], [47.4, 'Look up: this skylight is the only daylight inside, apart from the street-side windows and balconies.']] },
     { title: 'First floor · 3 BHK', t0: 52.5, caps: [[52.9, 'Up the stair to the first floor, shown with the ' + ffo + ' interiors.'], [64.6, 'It arrives by the living room; bedroom 1 (10′-3″ × 13′-6″) is a few steps along, where the terrace flight starts.'], [67.5, 'Living + dining, 19′-3″ × 13′-9″, with the mandir and the kitchen (' + (typeof kitDims === 'function' ? kitDims() : '9′-0″ × 15′-5″') + ').'], [71.6, 'Bedroom 3, 13′-9″ × 12′-0″, opens onto the balcony.'], [74.3, 'A 3′-0″ balcony wraps round the lane and road sides.'], [77.2, 'Master bedroom, 14′-0″ × 11′-3″, with its own toilet.']] },
@@ -12447,18 +12988,11 @@ function glBalcony() {
   G.balGlass.visible = rail === 'glass' || !rail;
 }
 hook('view', () => { try { glBalcony(); } catch (e) { /* cosmetic */ } });
-// From here on the exterior options are restored and applied: a change of facade style (state.fa) now applies that
-// style's starting look (p4's view hook), and facade labels (stone, sandstone, slate or painted) follow the features.
+// From here on the exterior options are restored and applied: a change of state.fa (an old saved state's facade style)
+// now applies that style's starting look (p4's view hook), and facade labels (stone, sandstone, slate or painted) follow
+// the features. The looks themselves are picked in Design › Outside › Facade look (p4c).
 hook('boot', () => {
   try { EX.booted = true; glBalcony(); if (typeof exFeatRefresh === 'function') exFeatRefresh(); } catch (e) { console.warn('exterior glue', e); }
-  // Clicking the facade style that is already selected brings its starting look back (state.fa does not change, so the
-  // view hook could not tell). Capture phase: this runs before the button's own onclick (p8 renderOpts: #faopts
-  // buttons with data-k). With other markup it simply never matches.
-  try {
-    document.addEventListener('click', e => {
-      try { const b = e.target && e.target.closest ? e.target.closest('#faopts [data-k]') : null; if (b) EX.lookClick = { n: Number(b.dataset.k) || 0, t: performance.now() }; } catch (err) { /* ignore */ }
-    }, true);
-  } catch (e) { /* no DOM events here */ }
 });
 
 /* ---------------- pointer mode: a laser pointer and numbered pins, for talking the model through on a call ----------------
@@ -12896,11 +13430,11 @@ const SR_STEM = { jali: 'jaal', jaali: 'jaal', jaalis: 'jaal', jalis: 'jaal', ja
   frames: 'frame', doors: 'door', windows: 'window', lights: 'light', lamps: 'lamp', tiles: 'tile', curtains: 'curtain', aircon: 'ac',
   airconditioner: 'ac', batteries: 'inverter', battery: 'inverter', ups: 'inverter', puja: 'mandir', pooja: 'mandir', almirah: 'wardrobe',
   cupboard: 'wardrobe', loo: 'toilet', bathroom: 'toilet', washroom: 'toilet', wc: 'toilet', stairs: 'stair', staircase: 'stair', railings: 'railing',
-  paint: 'paint', painting: 'paint', photos: 'photo', pictures: 'picture', sofas: 'sofa', beds: 'bed', floors: 'floor', walls: 'wall' };
+  paint: 'paint', painting: 'paint', khamba: 'pillar', khambha: 'pillar', khambe: 'pillar', pillars: 'pillar', columns: 'column', beams: 'beam', photos: 'photo', pictures: 'picture', sofas: 'sofa', beds: 'bed', floors: 'floor', walls: 'wall' };
 // words that also stand for others (a query word matches if it or one of these matches)
 const SR_ALSO = { socket: ['6a', '16a'], heater: ['heater'], ac: ['ac', 'split'], light: ['lights', 'lamp', 'led'], wood: ['sangwan', 'sal', 'teak', 'walnut', 'oak'],
   teak: ['sangwan'], sangwan: ['teak'], frame: ['frames', 'chaukhat'], mumty: ['mumty', 'sitting'], terrace: ['roof'], roof: ['terrace'],
-  color: ['paint', 'colour'], paint: ['color', 'wall'], picture: ['photo', 'camera'], photo: ['picture', 'camera'], sofa: ['couch', 'seat'] };
+  color: ['paint', 'colour'], paint: ['color', 'wall'], picture: ['photo', 'camera'], photo: ['picture', 'camera'], sofa: ['couch', 'seat'], pillar: ['column'], column: ['pillar'], structure: ['pillar', 'beam'] };
 const srNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[′″'’]/g, '').replace(/[^a-z0-9.]+/g, ' ').trim();
 const srToks = s => srNorm(s).split(' ').filter(Boolean).map(w => SR_STEM[w] || w);
 const SR_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
@@ -12963,14 +13497,21 @@ function srIndex() {
     const path = SR_DRAWER[cat] ? [SR_DRAWER[cat], it && it.sec] : ['Design', C ? C.name : '', it && it.sec !== (C && C.name) ? it.sec : ''];
     const ch = Array.isArray(o.choices) ? o.choices : [];
     const cur = ch.length ? ch.find(c => c.v === state.custom[o.id]) : null;
-    srAdd(out, { kind: 'opt', id: o.id, title: (it && it.label) || o.label || o.id, path: path.filter(Boolean),
+    srAdd(out, { kind: 'opt', id: o.id, title: (it && (it.full || it.label)) || o.label || o.id, path: [...path, it && it.sub].filter(Boolean),
       keys: [o.label, o.group, o.sub, o.note, ...pls.map(p => [p.head, p.label, ({ gf: 'ground floor', ff: 'first floor', rf: 'terrace', out: 'outside', look: '' })[p.place]].join(' ')), ch.map(c => c.note).join(' ')].join(' '),
       choices: ch.map(c => c.label).filter(Boolean), place: it ? it.place : '', sw: cur ? cuBg(o, cur) : '', go: () => dzGoOption(o.id) });
   }
-  // furniture layouts and facade looks
-  const lay = [['gf', typeof GFDESC === 'object' ? GFDESC : {}, ['Furnish', 'Ground floor layout'], 'gf'], ['ff', typeof FFDESC === 'object' ? FFDESC : {}, ['Furnish', 'First floor furniture'], 'ff'], ['fa', typeof FADESC === 'object' ? FADESC : {}, ['Design', 'Outside', 'Facade look'], 'out']];
+  // furniture layouts
+  const lay = [['gf', typeof GFDESC === 'object' ? GFDESC : {}, ['Furnish', 'Ground floor layout'], 'gf'], ['ff', typeof FFDESC === 'object' ? FFDESC : {}, ['Furnish', 'First floor furniture'], 'ff']];
   for (const [key, desc, path, place] of lay) for (const [k, d] of Object.entries(desc)) {
-    srAdd(out, { kind: 'opt', title: `${d.name} (${key === 'fa' ? 'look ' : ''}${k})`, path, place, keys: [d.tag, ...(d.list || []), key === 'fa' ? 'facade style look elevation' : 'layout furniture option plan'].join(' '), go: () => dzGoLayout(key, k) });
+    srAdd(out, { kind: 'opt', title: `${d.name} (${k})`, path, place, keys: [d.tag, ...(d.list || []), 'layout furniture option plan'].join(' '), go: () => dzGoLayout(key, k) });
+  }
+  // facade looks (p4c): whole looks, and the tops and bottoms to mix; a result opens that list at it
+  const strip = sw => (Array.isArray(sw) && sw.length ? `linear-gradient(135deg,${sw.map((c, i) => `${c} ${Math.round(i * 100 / sw.length)}% ${Math.round((i + 1) * 100 / sw.length)}%`).join(',')})` : '');
+  if (typeof LK_LOOKS !== 'undefined') {
+    for (const L of LK_LOOKS) srAdd(out, { kind: 'opt', title: L.name, path: ['Design', 'Outside', 'Facade look'], place: 'out', sw: strip(L.sw), keys: L.note + ' facade look style elevation preset combination ' + (L.fa ? 'facade ' + L.fa : ''), go: () => lkGo('look', L.id) });
+    for (const [id, T] of Object.entries(LK_TOPS)) srAdd(out, { kind: 'opt', title: T.name + ' (top)', path: ['Design', 'Outside', 'Facade look', 'Top'], place: 'out', sw: strip(T.sw), keys: T.note + ' facade top first floor upper', go: () => lkGo('top', id) });
+    for (const [id, B] of Object.entries(LK_BOTS)) srAdd(out, { kind: 'opt', title: B.name + ' (bottom)', path: ['Design', 'Outside', 'Facade look', 'Bottom'], place: 'out', sw: strip(B.sw), keys: B.note + ' facade bottom ground floor base', go: () => lkGo('bot', id) });
   }
   // style presets
   if (typeof CU_PRESETS !== 'undefined') for (const p of CU_PRESETS) srAdd(out, { kind: 'opt', title: p.name, path: ['Design', 'Styles'], keys: p.tag + ' style preset look whole house theme', go: () => dzGoPreset(p.id) });
@@ -14174,7 +14715,7 @@ const HUD_PLACE = { out: 'Outside', gf: 'Ground floor', ff: 'First floor', rf: '
 const HUD_HEAD = {
   design: ['Design', 'Tap anything in the house to change it, or pick here.'],
   furnish: ['Furnish', 'Furniture layouts A, B, C, decor and what is around the house.'],
-  layers: ['Layers', 'Wiring, pipes, sun and breeze, for the floor you are on.'],
+  layers: ['Layers', 'Wiring, pipes, structure, sun and breeze, for the floor you are on.'],
 };
 const HUD_ICON = {
   design: '<rect x="3.5" y="3.5" width="13" height="5.5" rx="1.6" fill="currentColor" fill-opacity=".2"/><path d="M16.5 6.2h3v4.6H11v2.7"/><rect x="9.4" y="13.5" width="3.2" height="7" rx="1.1"/>',
@@ -14325,7 +14866,7 @@ function hudSync() {
       if (walking) s = state.third ? 'Walking · 3rd person' : state.sit ? 'Walking · sitting' : 'Walking';
       else if (v === 'gf') s = `Layout ${state.gf} · ${GFDESC[state.gf].name}`;
       else if (v === 'ff') s = `Furniture ${state.ff} · ${FFDESC[state.ff].name}`;
-      else if (v === 'out') s = `Facade ${state.fa} · ${FADESC[state.fa].name}`;
+      else if (v === 'out') s = 'Facade · ' + lkNow().name;                // the facade look (p4c)
       else if (v === 'rf') s = 'Terrace and mumty';
     } catch (e) { /* the tables are not ready */ }
     if (s !== HUD.lastSub) { HUD.lastSub = s; sub.textContent = s; }
@@ -14377,6 +14918,7 @@ function hudKey(e) {
   const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
   if (e.key === 'Escape') {
     if (typing && tgt.id === 'srq' && tgt.value) return;          // the search box clears itself first (p16)
+    if (dzDdIsOpen()) { dzDdClose(true); stop(); return; }        // an open dropdown list (p21) first
     if (dzPickIsOpen()) { dzPickClose(true); stop(); return; }
     if (HUD.pop) { hudPop(''); stop(); return; }
     if (typing) return;
@@ -14431,14 +14973,20 @@ hook('view', () => { try { hudSync(); if (HUD.coach === 'walk' && !hudWalking())
    1. where each option goes: a category of the Design drawer (Styles, Walls, Floors, Wood + metal, Fabrics,
       Kitchen + bath, Outside, Lights, More), Furnish (decor and the floors' plan options) or Layers. Built from the
       CUST registry and its placements (cuPlacements, CU_WHERE in p10), so a newly registered option shows by itself.
-   2. the catalog: big option cards that open their choices, small choices inline, style presets as cards
+   2. the catalog: each category in collapsible groups (a floor, a part of the house, a kind of thing) whose headers
+      carry a one-line summary of their choices and a dot when something differs from the start; inside, a row per
+      option (a switch, a slider, a row of buttons, or a line that opens its choices); rows that mean nothing at the
+      moment hide (DZ_SHOW_IF); a block may stand above a category's groups (DZ_CAT_TOP: the facade looks, p4c); style
+      presets as cards; a dropdown for long lists (dzDropdown)
    3. the choices of one option (big swatches or tiles with names and ₹ tags), shared by the drawer and the picker
    4. picking: what a mesh means (DZ_MATS: shared finish materials; dzGroupEntries: railings, feature walls, decor,
       doors, windows...; an option may also name its own targets with pick: [material or Object3D]), a raycast that
       skips hidden layouts, cut-away walls, glass and X-ray overlays, and a hover highlight in Design mode
    5. the floating picker: Design-mode taps, press-and-hold or right-click anywhere, "Change this" (F) in Walk
-   Raycasts run only on a tap, a hold, a key, or (Design mode, mouse) once the pointer rests: never per frame. */
+   Raycasts run only on a tap, a hold, a key, or (Design mode, mouse) once the pointer rests: never per frame. The
+   catalog's own DOM work runs only on clicks and option changes. */
 const DZ = { cat: 'styles', opt: null, lastHere: null, sync: new Map(), extra: [], items: new Map(), secs: [], catEls: new Map(), railEls: new Map(),
+  grps: new Map(), open: new Map(), ctl: new Map(), hide: new Set(), dd: null,
   mats: new Map(), groups: new Map(), gsig: '', built: false, drillSync: null, warmed: false, banT: 0,
   pick: { open: false, T: null, tab: 0, sync: null, x: 0, y: 0, ret: null, t: 0 },
   hov: { T: null, key: '', timer: 0, x: -1, y: -1, saved: new Map(), swaps: [], tipOn: false },
@@ -14469,12 +15017,12 @@ const DZ_CATS = [
   { id: 'wood', name: 'Wood + metal', pre: ['wood.', 'door.'], grp: ['Woodwork'], nat: ['Wood + metal'], sub: 'Furniture wood, doors, the stair railing, handles.' },
   { id: 'fabric', name: 'Fabrics', pre: ['fabric.'], grp: ['Fabrics'], nat: ['Fabrics', 'Curtains', 'Decor'], sub: 'Sofas, beds, cushions and curtains.' },
   { id: 'kitbath', name: 'Kitchen + bath', pre: ['kitchen.', 'bath.'], grp: ['Kitchen & bath'], nat: ['Kitchen', 'Kitchenette', 'Toilets'], sub: 'Shutters, counters and tiles.' },
-  { id: 'outside', name: 'Outside', pre: ['ext.'], grp: ['Exterior'], sub: 'Facade look, paint, stone, gate and terrace.' },
+  { id: 'outside', name: 'Outside', pre: ['ext.'], grp: ['Exterior'], sub: 'A facade look to start from, then any part of the house.' },
   { id: 'lights', name: 'Lights', pre: ['light.'], grp: ['Lighting'], nat: ['Lights at night'], sub: 'The lights inside, at night.' },
   { id: 'more', name: 'More', by: 'place', sub: 'Other choices.' },
 ];
 const DZ_CAT_BY = Object.fromEntries(DZ_CATS.map(c => [c.id, c]));
-const DZ_LAYER_PRE = ['elec.', 'plumb.', 'climate.'], DZ_LAYER_GRP = ['Electrical', 'Plumbing', 'Sun + breeze'];
+const DZ_LAYER_PRE = ['elec.', 'plumb.', 'climate.', 'struct.'], DZ_LAYER_GRP = ['Electrical', 'Plumbing', 'Sun + breeze', 'Structure'];
 const DZ_CURTAIN_IDS = ['decor.curtains', 'fabric.curtain', 'fabric.sheer', 'decor.hwGuest', 'decor.hwBed1'];
 const dzCurtainish = (o, pls) => DZ_CURTAIN_IDS.includes(o.id) || pls.some(p => p.head === 'Curtains') || /curtain|blind|sheer|drape/i.test(String(o.label || '') + ' ' + String(o.sub || ''));
 // 'layers', 'furnish' or a Design category id; an option may choose with dz: '<id>'
@@ -14487,16 +15035,20 @@ function dzCatOf(o) {
   for (const c of DZ_CATS) if ((c.pre || []).some(p => id.startsWith(p)) || (c.grp || []).includes(o.group)) return c.id;
   return 'more';
 }
-// the section an option shows in, its label there, and the floor it belongs to ('look' = whole house)
+// headings that join another group in a category (a terrace option placed by default lands in Outside › Terrace)
+const DZ_GRP_ALIAS = { 'On the terrace': 'Terrace' };
+// the group (sec) an option shows in, its sub-heading there, its label, a fuller name for search and its choices
+// view (full), and the floor it belongs to ('look' = whole house)
 function dzPlaceOf(o, cat, reg) {
   const id = String(o.id || ''), pls = cuPlacements(o, reg || 0);
-  const here = hudHere(), pl = pls.find(p => p.place === here) || pls[0] || { place: 'look', head: '', label: o.label || id };
+  const here = hudHere(), pl = (cat === 'outside' && pls.find(p => p.place === 'out')) || pls.find(p => p.place === here) || pls[0] || { place: 'look', head: '', label: o.label || id };
   const places = [...new Set(pls.map(p => p.place))], floors = places.filter(p => p !== 'look');
   const multi = floors.length > 1 || (places.includes('look') && places.length > 1);
   const C = DZ_CAT_BY[cat] || {}, nat = C.nat || [];
   const pre = (h, l) => (h && !nat.includes(h) && h !== CU_HEAD_DEF[pl.place] && !String(l).toLowerCase().includes(String(h).toLowerCase()) ? h + ': ' + l : l);
-  if (cat === 'fabric') return dzCurtainish(o, pls) ? { sec: 'Curtains', label: multi ? o.label : pre(pl.head, pl.label), place: 'look' } : { sec: '', label: pl.label, place: 'look' };
-  if (cat === 'outside') return { sec: pl.head || 'More', label: pl.label, place: pl.place };
+  if (cat === 'fabric') return dzCurtainish(o, pls) ? { sec: 'Curtains', label: multi ? o.label : pre(pl.head, pl.label), place: 'look' } : { sec: pl.head && pl.head !== 'Fabrics' ? pl.head : 'Fabrics', label: pl.label, place: 'look' };
+  // (inside a group the labels are short; the option's own label is often the fuller name: the longer one wins)
+  if (cat === 'outside') return { sec: DZ_GRP_ALIAS[pl.head] || pl.head || 'More', sub: pl.sub || '', label: pl.label, full: String(o.label || '').length > String(pl.label).length ? o.label : pl.label, place: pl.place };
   if (cat === 'kitbath') return { sec: id.startsWith('bath.') ? 'Toilets' : 'Kitchen + kitchenette', label: multi ? o.label : pre(pl.head, pl.label), place: multi ? 'look' : pl.place };
   if (cat === 'furnish') return { sec: pl.place === 'look' ? 'Decor' : DZ_PLACE_NAME[pl.place], head: pl.place === 'look' ? '' : pl.head, label: pl.label, place: pl.place };
   if (cat === 'layers') return { sec: pl.head, label: pl.label, place: pl.place };
@@ -14514,18 +15066,18 @@ function dzSet(id, v) { dzHL(null); const ok = cuSet(id, v); wake(1500); return 
 function dzReg(id, fn) { if (!DZ.sync.has(id)) DZ.sync.set(id, []); DZ.sync.get(id).push(fn); }
 
 /* ---- 2. controls ---- */
-// a card for an option with many choices: its current finish as a big swatch; a tap opens its choices
-function dzCard(o, label) {
-  const b = cuEl('button', 'dz-card'), sw = cuEl('i', 'sw'), vt = cuEl('em'), val = cuEl('small'), vn = document.createTextNode('');
-  b.type = 'button'; b.dataset.opt = o.id; val.append(vn, vt);
-  b.append(sw, cuEl('b', null, label), val);
+// a line for an option with many choices: its name, then the current choice (swatch, name, ₹); a tap opens its choices
+function dzLine(o, label) {
+  const b = cuEl('button', 'dz-line'), sw = cuEl('i', 'sw'), t = cuEl('span'), val = cuEl('small'), cost = cuEl('em');
+  b.type = 'button'; b.dataset.opt = o.id; t.append(cuEl('b', null, label), val);
+  b.append(sw, t, cost, cuEl('i', 'chev'));
   if (o.note) b.title = o.note;
   b.onclick = () => dzDrill(o.id);
   return { el: b, sync: () => {
-    const v = state.custom[o.id], c = dzChoice(o, v), bg = c ? cuBg(o, c) : '';
-    sw.className = 'sw' + (bg ? '' : ' tx'); sw.style.background = bg || ''; sw.textContent = bg ? '' : dzValText(o, v);
-    vn.textContent = dzValText(o, v); vt.textContent = dzCostOf(o, c);
-    b.classList.toggle('chg', dzChanged(o)); b.setAttribute('aria-label', `${label}: ${dzValText(o, v)}. Change`);
+    const v = state.custom[o.id], c = dzChoice(o, v), bg = c ? cuBg(o, c) : '', txt = dzValText(o, v);
+    sw.className = 'sw' + (!bg ? ' tx' : o.type === 'swatch' && !cuIsTex(o, c) ? ' rd' : ''); sw.style.background = bg || '';
+    val.textContent = txt; cost.textContent = dzCostOf(o, c);
+    b.classList.toggle('chg', dzChanged(o)); b.setAttribute('aria-label', `${label}: ${txt}. Change`);
   } };
 }
 // up to four choices: big buttons in a row, with their colour or picture
@@ -14571,15 +15123,17 @@ function dzRange(o, label) {
   wrap.append(lab, inp);
   return { el: wrap, sync: () => { const v = state.custom[o.id]; if (Number(inp.value) !== v) inp.value = String(v); val.textContent = cuFmt(o, v); wrap.classList.toggle('chg', dzChanged(o)); } };
 }
-// the right control for an option inside a list: switch, slider, a row of buttons, or a card that opens its choices
-function dzControl(o, label, cardOk = true) {
+// the right control for an option inside a list: switch, slider, a row of buttons or swatches, or a line that opens its
+// choices (lineOk false: everything inline, for Furnish and Layers, whose panes have no choices view)
+function dzControl(o, label, lineOk = true) {
   const n = Array.isArray(o.choices) ? o.choices.length : 0;
   if (o.type === 'toggle') return dzSwitch(o, label);
   if (o.type === 'range') return dzRange(o, label);
-  if (o.type === 'swatch' && o.ui !== 'accent' && n > 0 && (n <= 6 || !cardOk)) return dzSwatchRow(o, label);
-  if (!cardOk || (o.ui !== 'accent' && n > 0 && n <= 4)) return dzSegRow(o, label);
-  return dzCard(o, label);
+  if (o.type === 'swatch' && o.ui !== 'accent' && n > 0 && (n <= 6 || !lineOk)) return dzSwatchRow(o, label);
+  if (!lineOk || (o.ui !== 'accent' && n > 0 && n <= 4)) return dzSegRow(o, label);
+  return dzLine(o, label);
 }
+const dzOpensChoices = o => o.type !== 'toggle' && o.type !== 'range' && (o.ui === 'accent' || (Array.isArray(o.choices) ? o.choices.length : 0) > (o.type === 'swatch' ? 6 : 4));
 
 /* ---- 3. the choices of one option ---- */
 function dzTile(o, c, round) {
@@ -14644,9 +15198,244 @@ function dzAccent(o, host, label) {
   };
 }
 
+/* ---- 2c. rows that mean nothing at the moment hide ----
+   id → [shown(c) with c = state.custom, the option that decides it, a hint for search]; an option may also bring its own:
+   showIf: c => bool (with showDep: id, showWhy: text). Checked after every change (dzCondSync), never per frame. */
+const DZ_SHOW_IF = {
+  'ext.clGFm': [c => c['ext.clGF'] !== 'none', 'ext.clGF', 'Choose where the ground-floor cladding goes first.'],
+  'ext.clKitm': [c => c['ext.clKit'] !== 'none', 'ext.clKit', 'Choose where the kitchen-box cladding goes first.'],
+  'ext.clRoomm': [c => c['ext.clRoom'] !== 'none', 'ext.clRoom', 'Choose where the bedroom-box cladding goes first.'],
+  'ext.clBackm': [c => c['ext.clBack'] !== 'none', 'ext.clBack', 'Choose which balcony walls get cladding first.'],
+  'ext.clTopm': [c => c['ext.clTop'] !== 'none', 'ext.clTop', 'Switch on the parapet band first.'],
+  'ext.scrM': [c => c['ext.scr'] !== 'none', 'ext.scr', 'Choose where the balcony screen goes first.'],
+  'ext.kitDiv': [c => c['ext.kitchen'] === 'balcony', 'ext.kitchen', 'Only with the kitchen balcony: choose it under Kitchen opening.'],
+  'ext.scrK': [c => c['ext.kitchen'] === 'balcony', 'ext.kitchen', 'Only with the kitchen balcony: choose it under Kitchen opening.'],
+  'ext.slats': [c => c['ext.kitchen'] === 'box' || c['ext.kitchen'] === 'wide', 'ext.kitchen', 'Slats go on today’s kitchen window or the wide one.'],
+  'ext.stone': [c => !!(c['ext.stoneGate'] || c['ext.stonePiers'] || c['ext.stoneName'] || c['ext.stoneFF']), 'ext.stoneGate', 'Switch on a stone panel or the stone piers first.'],
+  'ext.railCap': [c => c['ext.railing'] !== 'clay', 'ext.railing', 'The terracotta jaali railing has its own coping.'],
+  'ext.cladLights': [c => ['ext.clGF', 'ext.clKit', 'ext.clRoom', 'ext.clBack', 'ext.clTop'].some(k => c[k] && c[k] !== 'none'), 'ext.clGF', 'Add some cladding first.'],
+  'ext.terraceGarden': [c => c['ext.laundry'] !== 'room', 'ext.laundry', 'The laundry room stands where the garden would go.'],
+  'decor.waterRF': [c => c['ext.laundry'] !== 'room', 'ext.laundry', 'The laundry room stands where the terrace garden would go.'],
+  'decor.buddhaSize': [c => c['decor.buddha'] !== 'none', 'decor.buddha', 'Choose a place for the statue first.'],
+  'decor.buddhaFinish': [c => c['decor.buddha'] !== 'none', 'decor.buddha', 'Choose a place for the statue first.'],
+};
+const dzShowRule = o => (!o ? null : typeof o.showIf === 'function' ? [o.showIf, o.showDep || '', o.showWhy || 'Not used with the choices you have now.'] : DZ_SHOW_IF[o.id] || null);
+function dzCondSync() {
+  const c = state.custom;
+  DZ.hide.clear();
+  for (const [id, els] of DZ.ctl) {
+    const r = dzShowRule(CUST.byId.get(id)); if (!r) continue;
+    let on = true; try { on = !!r[0](c); } catch (e) { on = true; }
+    if (!on) DZ.hide.add(id);
+    for (const el of els) if (el.hidden !== !on) el.hidden = !on;
+  }
+}
+// the control of option id that is on show (the first one if none is laid out yet)
+function dzCtlEl(id) { const els = DZ.ctl.get(id) || []; return els.find(e => e.offsetParent !== null && e.offsetParent !== undefined && !e.hidden) || els[0] || null; }
+
+/* ---- 2d. groups: collapsible sections with a one-line summary and a "changed" dot ----
+   One group per heading of a category (dzGroups); Furnish uses them too. A group starts open or closed by the
+   category's rule (dzGroups, dzPlaceChanged); once you open or close one, that is kept for the session (DZ.open). */
+// what one option adds to its group's summary ('' = nothing): the choice's name, a switched-on toggle's name; choices
+// that mean "none" say nothing. These say it better:
+const dzOptLabel = (id, v) => { const o = CUST.byId.get(id), c = o && dzChoice(o, v); return c ? c.label : ''; };
+const DZ_CL_NOUN = { clGF: { piers: 'piers', wall: 'lane wall', both: 'piers + lane wall' }, clKit: { strip: 'kitchen strip', column: 'round the kitchen window', full: 'kitchen box' },
+  clRoom: { panel: 'beside the master window', column: 'round the master window', full: 'bedroom box' }, clBack: { corner: 'corner walls', all: 'balcony walls' }, clTop: { band: 'parapet band' } };
+const dzCladSum = k => c => { const v = c['ext.' + k]; return !v || v === 'none' ? '' : dzOptLabel('ext.' + k + 'm', c['ext.' + k + 'm']) + ' ' + ((DZ_CL_NOUN[k] || {})[v] || String(v).toLowerCase()); };
+const DZ_ISUM = {
+  'ext.paint': c => dzOptLabel('ext.paint', c['ext.paint']) + ' walls', 'ext.frames': c => dzOptLabel('ext.frames', c['ext.frames']) + ' frames',
+  'ext.accent': c => dzOptLabel('ext.accent', c['ext.accent']) + ' bands', 'ext.gfPaint': c => ({ grey: 'Grey piers', twoTone: 'Warm grey below' })[c['ext.gfPaint']] || '',
+  'ext.clGF': dzCladSum('clGF'), 'ext.clKit': dzCladSum('clKit'), 'ext.clRoom': dzCladSum('clRoom'), 'ext.clBack': dzCladSum('clBack'), 'ext.clTop': dzCladSum('clTop'),
+  'ext.clGFm': () => '', 'ext.clKitm': () => '', 'ext.clRoomm': () => '', 'ext.clBackm': () => '', 'ext.clTopm': () => '', 'ext.scrM': () => '',
+  'ext.gate': c => (c['ext.gate'] === 'match' ? dzOptLabel('ext.frames', c['ext.frames']) : dzOptLabel('ext.gate', c['ext.gate'])) + ' gate',
+  'ext.gatePlants': c => ({ hedge: 'Hedge planter', pots: 'Two pots' })[c['ext.gatePlants']] || '',
+  'ext.kitchenBox': c => ({ charcoal: 'Charcoal box', woodpaint: 'Wood-texture box' })[c['ext.kitchenBox']] || '',
+  'ext.railing': c => dzOptLabel('ext.railing', c['ext.railing']) + ' railing',
+  'ext.scr': c => (c['ext.scr'] === 'none' ? '' : dzOptLabel('ext.scrM', c['ext.scrM']) + ', ' + dzOptLabel('ext.scr', c['ext.scr']).toLowerCase()),
+  'ext.scrK': c => (c['ext.scrK'] === 'none' ? '' : 'Screen: ' + dzOptLabel('ext.scrK', c['ext.scrK'])),
+  'ext.kitDiv': c => ({ louvre: 'Louvred divider', planter: 'Planter divider', none: 'Open to bedroom 3' })[c['ext.kitDiv']] || '',
+  'ext.grills': c => ({ bars: 'Bar grills', grid: 'Grid grills', diamond: 'Diamond grills', none: 'No grills' })[c['ext.grills']] || '',
+  'ext.nightlights': c => (c['ext.nightlights'] ? 'Facade lights' : 'No facade lights'),
+  'ext.solar': c => (c['ext.solar'] ? 'Solar on the mumty' : ''),
+};
+// choices that need a word round them to make sense alone ('%' is the choice's name); an option may bring its own: sum
+const DZ_SUM_FMT = { 'decor.level': '% decor', 'decor.art': '% art', 'decor.rugs': '% rugs', 'decor.showcase': '% in the showcase', 'gf.scooters': '% scooters',
+  'decor.buddha': 'Buddha: %', 'decor.buddhaSize': '% statue', 'decor.buddhaFinish': '% statue', 'decor.familyWall': 'Medals + photos: %' };
+function dzItemSum(it) {
+  const o = it.o, f = typeof o.sum === 'function' ? o.sum : DZ_ISUM[o.id];
+  if (f) { try { return String(f(state.custom) || ''); } catch (e) { return ''; } }
+  const v = state.custom[o.id];
+  if (o.type === 'toggle') return v ? it.label : '';
+  if (o.type === 'range') return it.label + ' ' + cuFmt(o, v);
+  const c = dzChoice(o, v);
+  if (!c || c.v === 'none' || c.kind === 'none' || /^(none|no|off)$/i.test(String(c.label))) return '';
+  const name = cuShort(o, c), fmt = typeof o.sum === 'string' ? o.sum : DZ_SUM_FMT[o.id];
+  if (fmt) return fmt.replace('%', name);
+  return name.length <= 3 || /^\d/.test(name) ? it.label + ' ' + name : name;      // '3' alone says nothing: 'Scooters 3'
+}
+const DZ_GRP_EMPTY = { 'Roof line': 'A plain parapet', Night: 'Facade lights off', Terrace: 'An open terrace' };
+// a group in host: a header button (title, summary, dot, chevron) over its rows. o: { def (open at first), inline
+// (rows only, no choices view), byPlace (a "you are here" mark), cat }
+function dzGroup(host, key, title, items, o = {}) {
+  const sid = 'dz-g-' + cuSafeId(key), w = cuEl('section', 'dz-grp'), h = cuEl('h4', 'dz-gh'), b = cuEl('button'), tt = cuEl('span', 'dz-gt'), nm = cuEl('b', null, title), sum = cuEl('small'), dot = cuEl('i', 'dz-gdot'), body = cuEl('div', 'dz-gb dz-grid');
+  b.type = 'button'; b.id = sid + '-h'; b.setAttribute('aria-controls', sid); b.setAttribute('aria-expanded', 'false');
+  let here = null; if (o.byPlace) { here = cuEl('em', null, 'you are here'); here.hidden = true; nm.appendChild(here); }
+  dot.hidden = true; dot.title = 'Changed from the start';
+  tt.append(nm, sum); b.append(tt, dot, cuEl('i', 'chev')); h.appendChild(b);
+  body.id = sid; body.hidden = true;                             // (no region role: many groups would flood the landmarks)
+  w.dataset.grp = key; w.here = here; w.append(h, body); host.appendChild(w);
+  const g = { key, title, cat: o.cat || '', items, w, btn: b, body, sum, dot, def: !!o.def, open: false, subs: [], empty: DZ_GRP_EMPTY[title] || 'Nothing added' };
+  let sub = null;
+  for (const it of items) {
+    if (it.sub && (!sub || sub.name !== it.sub)) { sub = { name: it.sub, el: cuEl('div', 'dz-gsub', it.sub), items: [] }; body.appendChild(sub.el); g.subs.push(sub); }
+    else if (!it.sub) sub = null;
+    if (sub) sub.items.push(it);
+    dzAdd(body, it, !o.inline); it.grp = key;
+  }
+  b.onclick = () => { dzGroupSet(g, !g.open, true); if (g.open) dzGroupReveal(g); };
+  b.onkeydown = e => dzGroupKey(g, e);
+  DZ.grps.set(key, g);
+  dzGroupSet(g, DZ.open.has(key) ? DZ.open.get(key) : g.def);
+  return g;
+}
+function dzGroupSet(g, on, byYou) {
+  g.open = !!on; g.body.hidden = !g.open; g.btn.setAttribute('aria-expanded', String(g.open)); g.w.classList.toggle('open', g.open);
+  if (byYou) DZ.open.set(g.key, g.open);
+}
+function dzGroupOpen(key) { const g = DZ.grps.get(key); if (g && !g.open) dzGroupSet(g, true, true); return g || null; }
+// after opening, scroll just enough to show the group's rows, never past its header
+function dzGroupReveal(g) {
+  requestAnimationFrame(() => {
+    try {
+      const sc = g.w.closest('.dz-pane, .dz-body'); if (!sc) return;
+      const r = g.w.getBoundingClientRect(), s = sc.getBoundingClientRect(), down = Math.min(r.bottom - s.bottom + 8, r.top - s.top - 8);
+      if (down > 0) sc.scrollTop += down;
+    } catch (e) { /* cosmetic */ }
+  });
+}
+// arrow keys move between the headers of one pane (accordion keys); Home / End go to the first / last
+function dzGroupKey(g, e) {
+  const k = e.key; if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(k)) return;
+  const pane = g.w.closest('.dz-catb, .dz-pane'); if (!pane) return;
+  const all = [...pane.querySelectorAll('.dz-gh > button')].filter(x => x.offsetParent !== null), i = all.indexOf(g.btn); if (i < 0) return;
+  const j = k === 'ArrowDown' ? Math.min(all.length - 1, i + 1) : k === 'ArrowUp' ? Math.max(0, i - 1) : k === 'Home' ? 0 : all.length - 1;
+  e.preventDefault(); all[j].focus();
+}
+function dzGroupSync(g) {
+  const parts = []; let chg = false;
+  for (const it of g.items) {
+    if (DZ.hide.has(it.o.id)) continue;
+    if (dzChanged(it.o)) chg = true;
+    const t = dzItemSum(it); if (t && !parts.includes(t)) parts.push(t);
+  }
+  for (const s of g.subs) { const off = s.items.every(it => DZ.hide.has(it.o.id)); if (s.el.hidden !== off) s.el.hidden = off; }
+  g.sum.textContent = parts.join(' · ') || g.empty;
+  g.dot.hidden = !chg; g.btn.classList.toggle('chg', chg);
+}
+function dzGroupsSync() { dzCondSync(); for (const g of DZ.grps.values()) { try { dzGroupSync(g); } catch (e) { console.warn('group ' + g.key, e); } } }
+
+/* ---- 2e. dropdown: a select-only combobox for long lists (the facade looks, p4c) ----
+   spec: { id, labelId (the visible label's id), big, groups: () => [{ name, items: [{ v, name, note, cost, sw: [css colours] }] }],
+   value: () => the current item's v or '', face: () => { name, note, sw, cost, mix } for the closed button, pick: v => {} }.
+   One list is open at a time (DZ.dd); it is built when it opens. Keys on the button: Down, Up, Enter or Space open it;
+   then Down / Up / Home / End / PageUp / PageDown move, Enter or Space picks, Escape (via the HUD's key handler) or Tab
+   closes, a letter jumps to the next name starting with it. A tap outside closes it; so do a category change and Design
+   closing. Returns { wrap, btn, list, sync(), open(v), close() }. */
+function dzStrip(sw, cls) {
+  const s = cuEl('span', cls || 'st');
+  const list = Array.isArray(sw) && sw.length ? sw : ['var(--card)'];
+  for (const c of list.slice(0, 4)) { const i = cuEl('i'); i.style.background = c; s.appendChild(i); }
+  return s;
+}
+function dzDropdown(spec) {
+  const id = 'dz-dd-' + cuSafeId(spec.id), wrap = cuEl('div', 'dz-dd' + (spec.big ? ' big' : '')), btn = cuEl('button', 'dz-ddb'), tx = cuEl('span', 'tx'), nm = cuEl('b'), note = cuEl('small'), cost = cuEl('em'), list = cuEl('div', 'dz-ddl');
+  let st = dzStrip([]);
+  btn.type = 'button'; btn.id = id + '-b';
+  btn.setAttribute('role', 'combobox'); btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', id + '-l');
+  if (spec.labelId) btn.setAttribute('aria-labelledby', spec.labelId + ' ' + btn.id);
+  tx.append(nm, note); btn.append(st, tx, cost, cuEl('i', 'chev'));
+  list.id = id + '-l'; list.setAttribute('role', 'listbox'); list.hidden = true; if (spec.labelId) list.setAttribute('aria-labelledby', spec.labelId);
+  list.onpointerdown = e => e.preventDefault();               // keep the focus on the button while picking
+  wrap.append(btn, list);
+  const D = { spec, wrap, btn, list, opts: [], act: -1, isOpen: false };
+  btn.onclick = () => (D.isOpen ? dzDdClose() : dzDdOpen(D));
+  btn.onkeydown = e => dzDdKey(D, e);
+  let swKey = '';
+  D.sync = () => {
+    let f = null; try { f = spec.face() || {}; } catch (e) { f = {}; }
+    const k = (f.sw || []).join(); if (k !== swKey) { swKey = k; const s2 = dzStrip(f.sw); btn.replaceChild(s2, st); st = s2; }
+    nm.textContent = f.name || ''; note.textContent = f.note || ''; note.hidden = !f.note; cost.textContent = cuCost(f.cost || 0);
+    btn.classList.toggle('mix', !!f.mix); btn.title = [f.name, f.note].filter(Boolean).join(': ');
+  };
+  D.open = v => dzDdOpen(D, v);
+  D.close = () => { if (DZ.dd === D) dzDdClose(); };
+  return D;
+}
+function dzDdOpen(D, want) {
+  if (DZ.dd && DZ.dd !== D) dzDdClose();
+  const { list, spec } = D; let cur = ''; try { cur = spec.value(); } catch (e) { cur = ''; }
+  list.textContent = ''; D.opts = [];
+  let groups = []; try { groups = spec.groups() || []; } catch (e) { console.warn('dropdown', e); }
+  groups.forEach((gr, gi) => {
+    const box = cuEl('div', 'dz-ddgr'); box.setAttribute('role', 'group');
+    if (gr.name) { const h = cuEl('div', 'dz-ddg', gr.name); h.id = list.id + '-g' + gi; box.setAttribute('aria-labelledby', h.id); box.appendChild(h); }
+    for (const it of gr.items || []) {
+      const i = D.opts.length, op = cuEl('div', 'dz-ddo'), t = cuEl('span'), b = cuEl('b', null, it.name);
+      op.id = list.id + '-' + i; op.setAttribute('role', 'option'); op.setAttribute('aria-selected', String(it.v === cur));
+      if (it.cost) b.appendChild(cuEl('em', null, cuCost(it.cost)));
+      t.appendChild(b); if (it.note) t.appendChild(cuEl('small', null, it.note));
+      op.append(dzStrip(it.sw), t);
+      op.onclick = () => dzDdPick(D, i);
+      op.onpointermove = () => { if (D.act !== i) dzDdAct(D, i, false); };
+      box.appendChild(op); D.opts.push({ v: it.v, name: String(it.name || ''), el: op });
+    }
+    list.appendChild(box);
+  });
+  D.isOpen = true; DZ.dd = D; list.hidden = false;
+  D.btn.setAttribute('aria-expanded', 'true'); D.wrap.classList.add('open');
+  const at = D.opts.findIndex(q => q.v === (want !== undefined ? want : cur));
+  dzDdAct(D, at < 0 ? 0 : at, true);
+  try { requestAnimationFrame(() => { if (D.isOpen) list.scrollIntoView({ block: 'nearest' }); }); } catch (e) { /* cosmetic */ }
+}
+function dzDdAct(D, i, scroll) {
+  const prev = D.opts[D.act]; if (prev) prev.el.classList.remove('act');
+  D.act = i; const q = D.opts[i]; if (!q) return;
+  q.el.classList.add('act'); D.btn.setAttribute('aria-activedescendant', q.el.id);
+  if (scroll) { try { q.el.scrollIntoView({ block: 'nearest' }); } catch (e) { /* cosmetic */ } }
+}
+function dzDdPick(D, i) { const q = D.opts[i]; dzDdClose(true); if (q) { try { D.spec.pick(q.v); } catch (e) { console.warn('dropdown pick', e); } } }
+// close the open list (focus: back to its button); true when one was open
+function dzDdClose(focus) {
+  const D = DZ.dd; if (!D) return false;
+  DZ.dd = null; D.isOpen = false; D.act = -1; D.list.hidden = true; D.list.textContent = ''; D.opts = [];
+  D.btn.setAttribute('aria-expanded', 'false'); D.btn.removeAttribute('aria-activedescendant'); D.wrap.classList.remove('open');
+  if (focus) { try { D.btn.focus({ preventScroll: true }); } catch (e) { /* cosmetic */ } }
+  return true;
+}
+const dzDdIsOpen = () => !!DZ.dd;
+function dzDdKey(D, e) {
+  const k = e.key;
+  if (!D.isOpen) { if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ') { e.preventDefault(); dzDdOpen(D); } return; }
+  if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); dzDdClose(true); return; }
+  if (k === 'Tab') { dzDdClose(); return; }
+  if (k === 'Enter' || k === ' ') { e.preventDefault(); dzDdPick(D, D.act); return; }
+  const n = D.opts.length; if (!n) return;
+  let j = -1;
+  if (k === 'ArrowDown') j = Math.min(n - 1, D.act + 1); else if (k === 'ArrowUp') j = Math.max(0, D.act - 1);
+  else if (k === 'Home') j = 0; else if (k === 'End') j = n - 1;
+  else if (k === 'PageDown') j = Math.min(n - 1, D.act + 5); else if (k === 'PageUp') j = Math.max(0, D.act - 5);
+  else if (k && k.length === 1 && /\S/.test(k)) { const ch = k.toLowerCase(); for (let s = 1; s <= n; s++) { const q = (D.act + s) % n; if (D.opts[q].name.toLowerCase().startsWith(ch)) { j = q; break; } } }
+  if (j >= 0) { e.preventDefault(); dzDdAct(D, j, true); }
+}
+
 /* ---- 2b. the catalog ---- */
+// a block above a category's groups (built with the catalog; it may push its own sync into DZ.extra)
+const DZ_CAT_TOP = { outside: host => lkBlock(host) };
 function dzBuild() {
+  dzDdClose();
   DZ.sync.clear(); DZ.extra.length = 0; DZ.items.clear(); DZ.secs.length = 0; DZ.catEls.clear(); DZ.railEls.clear(); DZ.drillSync = null; DZ.opt = null;
+  DZ.grps.clear(); DZ.ctl.clear(); DZ.hide.clear();                 // (DZ.open, the groups you opened, is kept)
+  DZ.extra.push(dzGroupsSync);                                       // first: hidden rows, then every summary that counts them
   const byCat = new Map();
   CUST.opts.forEach((o, reg) => {
     let cat = 'more'; try { cat = dzCatOf(o); } catch (e) { console.warn('category ' + o.id, e); }
@@ -14669,7 +15458,6 @@ function dzBuild() {
 }
 function dzBuildDesign(byCat) {
   const rail = $('dz-rail'), cats = $('dz-cats'); if (!rail || !cats) return;
-  { const fac = $('dz-facade'), body = $('dz-body'); if (fac && body) body.appendChild(fac); }   // keep the facade cards (p8) through a rebuild
   rail.textContent = ''; cats.textContent = '';
   for (const C of DZ_CATS) {
     const list = byCat.get(C.id) || [];
@@ -14686,8 +15474,8 @@ function dzBuildDesign(byCat) {
     body.appendChild(head);
     if (C.id === 'styles') dzPresets(body);
     else {
-      if (C.id === 'outside') { const f = $('dz-facade'); if (f) body.appendChild(f); }
-      dzSections(body, C, list);
+      if (DZ_CAT_TOP[C.id]) { try { DZ_CAT_TOP[C.id](body); } catch (e) { console.warn('top of ' + C.id, e); } }
+      dzGroups(body, C, list);
     }
     cats.appendChild(body); DZ.catEls.set(C.id, body);
     DZ.extra.push(() => {
@@ -14703,26 +15491,37 @@ function dzBuildDesign(byCat) {
   };
   const st = $('slot-custom'); if (st) st.textContent = '';
 }
-// sections of one category; by-floor categories put the floor you are on first (dzPlaceChanged keeps it so)
-function dzSections(body, C, list) {
+// the groups of one category, one per heading: in DZ_GRP_ORDER, then as they come. A category with a single group
+// shows its rows flat. Which start open: none in Outside (its facade look block comes first); all of a short
+// category (rows + headers 8 or fewer); in a by-floor category the floor you are on (dzPlaceChanged keeps that, and
+// puts it first); elsewhere the first group. Opening or closing one yourself is kept for the session.
+const DZ_GRP_ORDER = { outside: () => CU_HEADS.out || [], fabric: () => ['Sofas + seats', 'Beds', 'Curtains'], kitbath: () => ['Kitchen + kitchenette', 'Toilets'] };
+const DZ_FEW = 8;
+function dzGroups(body, C, list) {
   const secs = new Map();
-  for (const it of list) { if (!secs.has(it.sec)) secs.set(it.sec, []); secs.get(it.sec).push(it); }
-  let names = [...secs.keys()];
-  if (C.id === 'outside') { const known = [...(CU_HEADS.out || []), ...(CU_HEADS.rf || [])]; names.sort((a, b) => (known.indexOf(a) + 1 || 99) - (known.indexOf(b) + 1 || 99)); }
-  if (C.id === 'fabric') names.sort((a, b) => (a === 'Curtains') - (b === 'Curtains'));
-  if (C.id === 'kitbath') names.sort((a, b) => (a === 'Toilets') - (b === 'Toilets'));
-  for (const name of names) {
-    const w = cuEl('div', 'dz-secw'), grid = cuEl('div', 'dz-grid'); w.dataset.sec = name;
-    if (name && (names.length > 1 || C.by === 'place')) { const h = cuEl('div', 'dz-sec-h', name), em = cuEl('em', null, 'you are here'); em.hidden = true; h.appendChild(em); grid.appendChild(h); w.here = em; }
-    for (const it of secs.get(name)) dzAdd(grid, it);
-    w.appendChild(grid); body.appendChild(w);
-    DZ.secs.push({ C, w, name, place: (secs.get(name)[0] || {}).place, body });
+  for (const it of list) { const s = it.sec || ''; if (!secs.has(s)) secs.set(s, []); secs.get(s).push(it); }
+  const order = DZ_GRP_ORDER[C.id] ? DZ_GRP_ORDER[C.id]() : [];
+  const names = [...secs.keys()].filter(Boolean).sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99));
+  if (secs.has('') || names.length < 2) {                       // rows without a heading (or the only group): flat, first
+    const flat = names.length < 2 ? list : secs.get(''), grid = cuEl('div', 'dz-grid dz-flat');
+    for (const it of flat) dzAdd(grid, it);
+    body.appendChild(grid);
+    if (names.length < 2) return;
   }
+  const few = list.length + names.length <= DZ_FEW;
+  names.forEach((name, i) => {
+    const items = secs.get(name), place = (items[0] || {}).place;
+    const def = C.id === 'outside' ? false : few || (C.by !== 'place' && i === 0);
+    const g = dzGroup(body, C.id + ':' + name, name, items, { def, cat: C.id, byPlace: C.by === 'place' });
+    DZ.secs.push({ C, w: g.w, name, place, body, g });
+  });
 }
-function dzAdd(host, it, cardOk = true) {
+function dzAdd(host, it, lineOk = true) {
   try {
-    const r = dzControl(it.o, it.label, cardOk);
+    const r = dzControl(it.o, it.label, lineOk);
     host.appendChild(r.el); dzReg(it.o.id, r.sync); it.el = it.el || r.el;
+    if (!DZ.ctl.has(it.o.id)) DZ.ctl.set(it.o.id, []);
+    DZ.ctl.get(it.o.id).push(r.el);
     return r;
   } catch (e) { console.warn('option UI ' + it.o.id, e); return null; }
 }
@@ -14748,23 +15547,22 @@ function dzPresets(host) {
     reset.hidden = !CUST.opts.some(o => dzCatOf(o) !== 'layers' && dzChanged(o));
   });
 }
-// Furnish: decor (whole house), then each floor's plan options under its layout cards
+// Furnish: under each floor's layout cards, a closed group per part of it (Aangan, Baithak...); decor for the whole
+// house in one group. Rows are inline only: the choices view lives in Design.
 function dzBuildFurnish(list) {
-  const decor = $('dz-decor'); if (decor) decor.textContent = '';
   for (const e of document.querySelectorAll('#dz-furnish .dz-fx')) e.remove();
   const byPlace = new Map();
   for (const it of list) { const p = it.place === 'look' ? 'look' : it.place; if (!byPlace.has(p)) byPlace.set(p, []); byPlace.get(p).push(it); }
-  for (const it of byPlace.get('look') || []) if (decor) dzAdd(decor, it, false);   // inline only: the choices view lives in Design
+  const decor = $('fu-decor'), look = byPlace.get('look') || [];
+  if (decor && look.length) { const w = cuEl('div', 'dz-fx'); decor.appendChild(w); dzGroup(w, 'furnish:decor', 'Decor', look, { inline: true, cat: 'furnish' }); }
   for (const [p, items] of byPlace) {
     if (p === 'look') continue;
     let host = p === 'gf' ? $('fu-gf') : p === 'ff' ? $('fu-ff') : null;
-    if (!host) { const fu = $('dz-furnish'); if (!fu) continue; host = cuEl('div', 'dz-fsec dz-fx'); host.appendChild(cuEl('div', 'dz-sec-h', DZ_PLACE_NAME[p] || 'More')); fu.appendChild(host); }
-    const grid = cuEl('div', 'dz-grid dz-fx'); let head = null;
-    for (const it of items) {
-      if (it.head && it.head !== head) { head = it.head; grid.appendChild(cuEl('div', 'dz-sec-h', head)); }
-      dzAdd(grid, it, false);
-    }
-    host.appendChild(grid);
+    if (!host) { const fu = $('dz-furnish'); if (!fu) continue; host = cuEl('div', 'dz-fsec dz-fx'); host.appendChild(cuEl('div', 'dz-sec-h', DZ_PLACE_NAME[p] || 'More')); const around = $('fu-around'); if (around && around.parentNode === fu) fu.insertBefore(host, around); else fu.appendChild(host); }
+    const wrap = cuEl('div', 'dz-fgrps dz-fx'), heads = new Map();
+    for (const it of items) { const h = it.head || DZ_PLACE_NAME[p] || 'More'; if (!heads.has(h)) heads.set(h, []); heads.get(h).push(it); }
+    for (const [h, its] of heads) dzGroup(wrap, 'furnish:' + p + ':' + h, h, its, { inline: true, cat: 'furnish' });
+    host.appendChild(wrap);
   }
 }
 // Layers: one box per floor with the same headings as before, so the electrical, plumbing and climate parts can put
@@ -14795,6 +15593,7 @@ function dzBuildLayers(list) {
 function dzShowCat(cat) {
   if (!DZ_CAT_BY[cat]) cat = 'styles';
   if (!DZ.catEls.has(cat)) cat = 'styles';
+  dzDdClose();
   DZ.cat = cat; state.dzCat = cat;
   for (const [id, b] of DZ.railEls) { b.setAttribute('aria-selected', String(id === cat)); b.tabIndex = id === cat ? 0 : -1; }
   for (const [id, el] of DZ.catEls) el.hidden = id !== cat;
@@ -14803,17 +15602,18 @@ function dzShowCat(cat) {
 }
 function dzDrill(id) {
   const o = CUST.byId.get(id), it = DZ.items.get(id), host = $('dz-drill'); if (!o || !it || !host) return;
+  dzDdClose();
   DZ.opt = id; host.textContent = '';
   const C = DZ_CAT_BY[it.cat] || DZ_CAT_BY.more;
   const back = cuEl('button', 'dz-back'); back.type = 'button'; back.append(cuEl('i', 'chev'), C.name); back.onclick = () => dzDrillClose();
   const head = cuEl('div', 'dz-oh'), ht = cuEl('div'), reset = cuEl('button', 'lnk', 'Reset'); reset.type = 'button';
-  ht.append(cuEl('h3', null, it.label), cuEl('p', null, (it.sec && it.sec !== C.name ? it.sec : DZ_PLACE_NAME[it.place]) || ''));
+  ht.append(cuEl('h3', null, it.full || it.label), cuEl('p', null, [(it.sec && it.sec !== C.name ? it.sec : DZ_PLACE_NAME[it.place]) || '', it.sub || ''].filter(Boolean).join(' · ')));
   reset.title = 'Back to the start: ' + dzValText(o, o.def); reset.onclick = () => { dzHL(null); cuReset([id]); };
   head.append(ht, reset);
   const box = cuEl('div'), sync = dzChoices(o, box, it.label);
   host.append(back, head, box);
   // the other choices next to this one
-  const sib = [...DZ.items.values()].filter(q => q.cat === it.cat && q.sec === it.sec && q.o.id !== id && q.o.type !== 'toggle' && q.o.type !== 'range').slice(0, 6);
+  const sib = [...DZ.items.values()].filter(q => q.cat === it.cat && q.sec === it.sec && q.o.id !== id && q.o.type !== 'toggle' && q.o.type !== 'range' && !DZ.hide.has(q.o.id)).slice(0, 6);
   if (sib.length) {
     const rel = cuEl('div', 'dz-rel'); rel.appendChild(cuEl('span', null, 'Next to it'));
     for (const q of sib) {
@@ -14841,34 +15641,48 @@ function dzDrillClose(quiet) {
 }
 const dzAttr = s => String(s).replace(/["\\]/g, '');
 function dzFlash(el) { if (!el || !el.classList) return; el.classList.remove('sr-hit'); void el.offsetWidth; el.classList.add('sr-hit'); setTimeout(() => el.classList.remove('sr-hit'), 1900); try { el.scrollIntoView({ block: 'center', behavior: RQ_REDUCED ? 'auto' : 'smooth' }); } catch (e) { /* cosmetic */ } }
-// open the place where option id lives: its drawer, category and choices (search, the picker's "More" link)
+// open the place where option id lives: its drawer, category, group (opened) and choices (search, the picker's "More"
+// link). A row hidden for now (DZ_SHOW_IF) flashes the option that brings it back instead, with a hint.
 function dzGoOption(id) {
   const o = CUST.byId.get(id), it = DZ.items.get(id); if (!o || !it) return;
-  dzPickClose();
-  if (it.cat === 'layers' || it.cat === 'furnish') {
-    hudTool(it.cat, true);
-    requestAnimationFrame(() => { const all = [...document.querySelectorAll(`#dz-${it.cat} [data-opt="${dzAttr(id)}"]`)]; dzFlash(all.find(e => e.offsetParent !== null) || all[0]); });
+  dzPickClose(); dzDdClose();
+  const inDrawer = it.cat === 'layers' || it.cat === 'furnish';
+  if (inDrawer) hudTool(it.cat, true); else { hudTool('design', true); dzShowCat(it.cat); }
+  if (it.grp) dzGroupOpen(it.grp);
+  const rule = dzShowRule(o);
+  if (rule && DZ.hide.has(id)) {
+    const dep = DZ.items.get(rule[1]);
+    if (dep && dep.grp) dzGroupOpen(dep.grp);
+    requestAnimationFrame(() => dzFlash(dzCtlEl(rule[1])));
+    try { uiToast(rule[2], 3200); } catch (e) { /* cosmetic */ }
     return;
   }
-  hudTool('design', true); dzShowCat(it.cat);
-  const n = Array.isArray(o.choices) ? o.choices.length : 0;
-  if (o.type !== 'toggle' && o.type !== 'range' && (o.ui === 'accent' || n > 4)) dzDrill(id);
-  else requestAnimationFrame(() => dzFlash(DZ.catEls.get(it.cat) && DZ.catEls.get(it.cat).querySelector(`[data-opt="${dzAttr(id)}"]`)));
+  if (!inDrawer && dzOpensChoices(o)) { dzDrill(id); return; }
+  requestAnimationFrame(() => dzFlash(dzCtlEl(id)));
 }
 function dzGoLayout(key, k) {
   dzPickClose();
-  if (key === 'fa') { hudTool('design', true); dzShowCat('outside'); requestAnimationFrame(() => dzFlash(document.querySelector(`#faopts [data-k="${dzAttr(k)}"]`) || $('faopts'))); return; }
+  if (key === 'fa') { const L = typeof LK_LOOKS !== 'undefined' ? LK_LOOKS.find(q => q.fa === Number(k)) : null; lkGo('look', L ? L.id : undefined); return; }
   hudTool('furnish', true);
   requestAnimationFrame(() => dzFlash(document.querySelector(`#${key}opts [data-k="${dzAttr(k)}"]`) || $(key + 'opts')));
 }
 function dzGoPreset(pid) { dzPickClose(); hudTool('design', true); dzShowCat('styles'); requestAnimationFrame(() => dzFlash(document.querySelector(`.dz-pcard[data-preset="${dzAttr(pid)}"]`))); }
-// by-floor sections: the floor you are on first, marked "you are here"
+// by-floor groups: the floor you are on first, marked "you are here", and open until you open or close one yourself
 function dzPlaceChanged(here) {
   if (DZ.lastHere === here) return; DZ.lastHere = here;
   const rank = s => (s.place === here ? 0 : s.name === 'Whole house' ? 1 : 2 + ['gf', 'ff', 'rf', 'out', 'look'].indexOf(s.place));
   const byBody = new Map();
   for (const s of DZ.secs) { if (s.w.here) s.w.here.hidden = !(s.place === here && s.C.by === 'place'); if (s.C.by !== 'place') continue; if (!byBody.has(s.body)) byBody.set(s.body, []); byBody.get(s.body).push(s); }
-  for (const [body, list] of byBody) for (const s of [...list].sort((a, b) => rank(a) - rank(b))) body.appendChild(s.w);
+  for (const [body, list] of byBody) {
+    // open at first: the floor you are on; outside, the ground floor; else the first
+    const sorted = [...list].sort((a, b) => rank(a) - rank(b)), few = list.reduce((n, s) => n + s.g.items.length, 0) + list.length <= DZ_FEW;
+    const first = sorted.find(s => s.place === here) || sorted.find(s => s.place === 'gf') || sorted[0];
+    sorted.forEach(s => {
+      body.appendChild(s.w);
+      s.g.def = few || s === first;
+      if (!DZ.open.has(s.g.key)) dzGroupSet(s.g, s.g.def);
+    });
+  }
 }
 function dzWarm() { if (DZ.warmed) return; DZ.warmed = true; try { cuWarmAll(); } catch (e) { /* optional */ } }
 
@@ -14922,18 +15736,18 @@ const DZ_MATS = [
   [() => EX.gateSlat, ['ext.gate', 'ext.gateJaal'], 'Gate'], [() => EX.gateSlatH, ['ext.gate', 'ext.gateJaal'], 'Gate'], [() => EX.gateFrame, ['ext.gate', 'ext.gateJaal'], 'Gate'],
   [() => EX.grill, ['ext.grills'], 'Window grill'], [() => EX.ms, ['ext.railing'], 'Balcony railing'],
   [() => EX.light, ['ext.nightlights'], 'Facade light'], [() => EX.fixture, ['ext.nightlights'], 'Facade light'], [() => F.solar, ['ext.solar', 'ext.solarMore'], 'Solar panels'],
-  // cladding trials (p4b): a tap on a clad wall opens its finish, then its coverage
-  [() => CLD.mat.gf, ['ext.clGFm', 'ext.clGF'], 'Ground floor cladding'], [() => CLD.mat.kit, ['ext.clKitm', 'ext.clKit'], 'Kitchen side cladding'],
-  [() => CLD.mat.room, ['ext.clRoomm', 'ext.clRoom'], 'Bedroom side cladding'], [() => CLD.mat.back, ['ext.clBackm', 'ext.clBack'], 'Balcony wall cladding'],
+  // cladding (p4b): a tap on a clad wall opens its finish, then its coverage
+  [() => CLD.mat.gf, ['ext.clGFm', 'ext.clGF'], 'Ground floor cladding'], [() => CLD.mat.kit, ['ext.clKitm', 'ext.clKit'], 'Kitchen box cladding'],
+  [() => CLD.mat.room, ['ext.clRoomm', 'ext.clRoom'], 'Bedroom box cladding'], [() => CLD.mat.back, ['ext.clBackm', 'ext.clBack'], 'Balcony wall cladding'],
   [() => CLD.mat.top, ['ext.clTopm', 'ext.clTop'], 'Parapet band'],
 ];
 // Panel-only on purpose: overlays and readings with nothing of their own to tap in the 3D view (ids, or prefixes
 // ending in '.'). The smoke test fails for any other option that changes a finish material but cannot be picked.
-const DZ_PANEL_ONLY = ['elec.', 'plumb.', 'climate.', 'ext.trial'];
+const DZ_PANEL_ONLY = ['elec.', 'plumb.', 'climate.'];
 const dzPanelOnly = id => DZ_PANEL_ONLY.some(k => (k.endsWith('.') ? String(id).startsWith(k) : id === k));
-// facade features (p4/p7 EX.parts) by name: the option that shows each one
+// facade features (p4/p7 EX.parts) by name: the option that shows each one (and the picker's title, if not its label)
 const DZ_EXPART = [[/^cl\.gf/, 'ext.clGFm'], [/^cl\.kit/, 'ext.clKitm'], [/^cl\.room/, 'ext.clRoomm'], [/^cl\.back/, 'ext.clBackm'], [/^cl\.top/, 'ext.clTopm'],
-  [/^scrK\./, 'ext.scrK'], [/^scr\./, 'ext.scrM'], [/^kvDiv/, 'ext.kitDiv'], [/^kvx?\./, 'ext.kitchen'], [/^groove/, 'ext.grooves'],
+  [/^scrK\./, 'ext.scrK'], [/^scr\./, 'ext.scrM', 'Balcony screen'], [/^kvDiv/, 'ext.kitDiv'], [/^kvx?\./, 'ext.kitchen'], [/^groove/, 'ext.grooves'],
   [/^parapetPlants/, 'ext.parapetPlants'], [/^lau/, 'ext.laundry'], [/^stoneGate/, 'ext.stoneGate'], [/^stoneFF/, 'ext.stoneFF'], [/^stonePiers/, 'ext.stonePiers'], [/^(stoneName|nameOn)/, 'ext.stoneName'],
   [/^woodpaintFrame/, 'ext.kitchenBox'], [/^woodFrame/, 'ext.woodFrame'], [/^slats/, 'ext.slats'], [/^fins/, 'ext.fins'], [/^railCap/, 'ext.railCap'], [/^band/, 'ext.band'],
   [/^box/, 'ext.kitchenBox'], [/^chajja/, 'ext.chajjas'], [/^awnings/, 'ext.awnings'], [/^rail/, 'ext.railing'], [/^grill/, 'ext.grills'], [/^gateJaal/, 'ext.gateJaal'],
@@ -14962,7 +15776,7 @@ function dzGroupEntries() {
     if (r.level === 'S' || r.level === 'L') { ids.push('decor.level'); title = title || 'Decor'; }
     if (ids.length) add(r.g, { ids, title, pri: 3, hl: true });
   } });
-  tryAdd(() => { for (const p of EX.parts) { const m = DZ_EXPART.find(([re]) => re.test(p.name)); if (m) add(p.g, { ids: [m[1]], title: (CUST.byId.get(m[1]) || {}).label || 'Facade', pri: 4 }); } });
+  tryAdd(() => { for (const p of EX.parts) { const m = DZ_EXPART.find(([re]) => re.test(p.name)); if (m) add(p.g, { ids: m[1] === 'ext.scrM' ? ['ext.scrM', 'ext.scr'] : [m[1]], title: m[2] || (CUST.byId.get(m[1]) || {}).label || 'Facade', pri: 4 }); } });
   tryAdd(() => add(G.balGlass, { ids: ['ext.railing'], title: 'Balcony railing', pri: 6 }));
   tryAdd(() => { for (const [m] of CU.remap.splash) add(m, { ids: ['kitchen.splash', 'kitchen.counter'], title: 'Backsplash', pri: 6 }); for (const [m] of CU.remap.counter) add(m, { ids: ['kitchen.counter', 'kitchen.splash'], title: 'Counter top', pri: 6 }); });
   tryAdd(() => { for (const d of DOORS) add(d.pivot, { title: 'Door', pri: 1, act: { label: () => (doorIsOpen(d) ? 'Close the door' : 'Open the door'), go: () => doorToggle(d) } }); });
@@ -15148,7 +15962,7 @@ function dzPickRender(focus) {
   if (o) { const r = cuEl('button', 'btn'); r.type = 'button'; r.insertAdjacentHTML('afterbegin', dzSvg('reset')); r.append(cuEl('span', null, 'Reset')); r.title = 'Back to the start: ' + dzValText(o, o.def); r.onclick = () => { dzHL(null); cuReset([o.id]); }; foot.appendChild(r); P.resetEl = r; } else P.resetEl = null;
   const it = o && DZ.items.get(o.id);
   if (T.lay) { const l = cuEl('button', 'lnk'); l.type = 'button'; l.append(T.lay === 'gf' ? 'Ground floor layouts' : 'First floor layouts', cuEl('i', 'chev')); l.onclick = () => dzGoLayout(T.lay, T.lay === 'gf' ? state.gf : state.ff); foot.appendChild(l); }
-  else if (T.fac) { const l = cuEl('button', 'lnk'); l.type = 'button'; l.append('Facade looks', cuEl('i', 'chev')); l.onclick = () => dzGoLayout('fa', state.fa); foot.appendChild(l); }
+  else if (T.fac) { const l = cuEl('button', 'lnk'); l.type = 'button'; l.append('Facade looks', cuEl('i', 'chev')); l.onclick = () => lkGo('look'); foot.appendChild(l); }
   else if (it) { const l = cuEl('button', 'lnk'); l.type = 'button'; const where = it.cat === 'furnish' ? 'Furnish' : it.cat === 'layers' ? 'Layers' : (DZ_CAT_BY[it.cat] || DZ_CAT_BY.more).name; l.append(DZ_MORE_LINK[it.cat] || 'Open ' + where, cuEl('i', 'chev')); l.title = 'Open ' + where + ' in the panel'; l.onclick = () => dzGoOption(o.id); foot.appendChild(l); }
   el.appendChild(foot);
   dzPickSync();
@@ -15163,7 +15977,7 @@ function dzPickSync() {
     if (P.swEl) P.swEl.style.background = (c && cuBg(o, c)) || 'var(--card)';
     if (P.subEl) P.subEl.textContent = [dzValText(o, v), dzCostOf(o, c), it ? (DZ_CAT_BY[it.cat] || {}).name || (it.cat === 'furnish' ? 'Furnish' : 'Layers') : ''].filter(Boolean).join(' · ');
     if (P.resetEl) P.resetEl.hidden = !dzChanged(o);
-  } else if (P.subEl) P.subEl.textContent = T.lay ? (T.lay === 'gf' ? 'Ground floor layout ' + state.gf : 'First floor furniture ' + state.ff) : T.fac ? 'Facade look ' + state.fa : '';
+  } else if (P.subEl) P.subEl.textContent = T.lay ? (T.lay === 'gf' ? 'Ground floor layout ' + state.gf : 'First floor furniture ' + state.ff) : T.fac ? 'Facade · ' + lkNow().name : '';
 }
 // next to the tap (desktop), clear of the drawer and the bars; a bottom sheet on phones (CSS)
 function dzPickPlace() {
@@ -15225,6 +16039,7 @@ function dzBanner(msg, ms) {
 }
 // the HUD calls this when a tool opens or closes
 function dzOnTool(name, prev) {
+  if (prev && prev !== name) dzDdClose();
   if (prev === 'design' && name !== 'design') { dzHoverClear(); dzBanner(''); }
   if (name === 'design') {
     dzWarm();
@@ -15252,8 +16067,10 @@ function dzPressSetup() {
     if (DZ.press) return;                                                 // touch: the hold timer opens it
     dzPickAt(e.clientX, e.clientY, 'menu');
   });
-  // a press on the panel, a bar or a popover closes the picker; the 3D view keeps it (to look at the change)
+  // a press on the panel, a bar or a popover closes the picker; the 3D view keeps it (to look at the change). A press
+  // outside an open dropdown list closes it.
   document.addEventListener('pointerdown', e => {
+    if (DZ.dd) { const t = e.target; if (!(t && t.closest && t.closest('.dz-dd.open'))) dzDdClose(); }
     if (!DZ.pick.open) return;
     const t = e.target;
     if (t === el || (t && t.closest && t.closest('#dz-pick'))) return;

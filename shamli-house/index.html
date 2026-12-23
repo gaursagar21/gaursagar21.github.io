@@ -1131,9 +1131,10 @@ function texSplitFace(S = 1024, seed = 11, kind = 'marble') {
         const face = P.relief * f1[q] + P.relief * 0.45 * f2[q] + 0.05 * (grit[p] - 0.5) + P.reliefMid * (mid[p] - 0.5) + 0.12 * pil + (P.band ? P.band * Math.sin((iy + lay[p] * 40) * 0.9) : 0);
         hgt[p] = Math.max(0.03, (0.3 + 0.45 * depth + tx * u + ty * v + face) * (0.12 + 0.88 * Math.pow(b, 0.6)));
         let k = j * (1 + b1[q] * P.cvar * 0.9 + b2[q] * P.cvar * 0.5 + (grit[p] - 0.5) * P.cvar * 0.6 + (mid[p] - 0.5) * P.cvar * 1.2);
-        if (veined) { const vv = Math.abs(Math.sin(xx * vc + yy * vs + vein[p] * 9 + vph)); if (vv < 0.11) k *= 0.8 + vv * 1.6; }
+        let lv = 0;                                                    // light veins (white in black stone) add instead of darkening
+        if (veined) { const vv = Math.abs(Math.sin(xx * vc + yy * vs + vein[p] * 9 + vph)); if (P.veinLight) { if (vv < 0.07) lv = P.veinLight * (1 - vv / 0.07); } else if (vv < 0.11) k *= 0.8 + vv * 1.6; }
         if (P.band) k *= 1 + (lay[p] - 0.5) * 0.12;
-        col[p * 3] = tone[0] * k; col[p * 3 + 1] = tone[1] * k; col[p * 3 + 2] = tone[2] * k;
+        col[p * 3] = tone[0] * k + lv; col[p * 3 + 1] = tone[1] * k + lv; col[p * 3 + 2] = tone[2] * k + lv;
       }
     }
   };
@@ -1849,6 +1850,14 @@ EX.feat = {
   stoneGate: true, stoneFF: true, stonePiers: false, stoneName: false, woodFrame: true, slats: true, fins: false, railCap: true,
   gfPaint: 'grey', band: 'slim', kitchenBox: 'plain', chajjas: false, awnings: false, railing: 'glass', grills: 'bars',
   gatePlants: 'hedge', balconyPlants: false, terraceGarden: false, shade: 'none', solar: true, solarMore: false, gateJaal: true,
+  // plan variants (p3b, p7d): the kitchen's road-side opening, the kitchen balcony's divider, the terrace laundry room
+  kitchen: 'box', kitDiv: 'louvre', laundry: 'none',
+  // cladding trials (p4b): coverage of each zone (the finish of each zone is CL.cfg, it only recolours a material)
+  clGF: 'none', clKit: 'none', clRoom: 'none', clBack: 'none', clTop: 'none',
+  // balcony screens (p4b): where on the corner balcony, what it is made of; the kitchen balcony's own screen
+  scr: 'none', scrM: 'clayJaali', scrK: 'woodLouvre',
+  // expert extras (p4b): plaster grooves, planters on the street parapets, uplights on the cladding at night
+  grooves: 'none', parapetPlants: false, cladLights: true,
 };
 EX.featDef = { ...EX.feat };                       // option defaults = starting look 1 + extras off
 EX.LOOKS = {
@@ -3554,14 +3563,9 @@ function buildFF() {
     W(xWo, xWi, 0, zPo(xWo), y0, yT, WX);
     W(xSEo, xSEi, zSEo, 0, y0, yT, WX); W(xSEo, xSEeo, zSEo, zSEi, y0, yT, WX); W(xSEei, xSEeo, zSEo, 0, y0, yT, WX);
     W(xWi, xSEo, 0, zS, y0, yT, WX); W(xSEeo, EAST_FF, 0, zS, y0, yT, WX);
-    // kitchen projection east wall with window
-    const kw0 = Z(224.1), kw1 = Z(255.2);
-    W(xKe1, EAST_FF, zS, kw0, y0, yT, WX); W(xKe1, EAST_FF, kw1, zK2, y0, yT, WX);
-    sillW(xKe1, EAST_FF, kw0, kw1, y0, y0 + 3.5, WX); lintel(xKe1, EAST_FF, kw0, kw1, y0 + WH, yT, WX);
-    windowAt((xKe1 + EAST_FF) / 2, (kw0 + kw1) / 2, HP, kw0 - kw1, y0 + 3.5, y0 + WH, T4);
-    W(xShB2, 0, zK1, zK2, y0, yT, WI); W(0, EAST_FF, zK1, zK2, y0, yT, WX);      // kitchen / bedroom 3 wall; its balcony end is outside
-    // kitchen: 3" partition between the prep counter and the sink corner by the window (hides the dishes from the living room)
-    W(KIT_FIN[0], KIT_FIN[1], zS - 2.65, zS, y0, y0 + 7.25, WI);
+    // kitchen / bedroom 3 wall; the kitchen's road-side end (box walls, window or doors, the dish partition) is one of
+    // the kitchen versions (Outside › Kitchen opening, p3b: kitBuildFF, after this batch)
+    W(xShB2, 0, zK1, zK2, y0, yT, WI);
     // bedroom 3 east wall (glazed door to balcony) + north wall
     const dw0 = Z(347.2), dw1 = Z(390.6);
     W(xNEe, 0, zK2, dw0, y0, yT, WX); W(xNEe, 0, dw1, zNi(0), y0, yT, WX); lintel(xNEe, 0, dw0, dw1, y0 + WH, yT, WX);
@@ -3594,9 +3598,7 @@ function buildFF() {
     cuSkin('z', xWi, zStN2, zT1a, 1, y0 + 7.5, yC, WI);
     cuSkinN(zNi, xStE2, xT2e1, 1, y0 + 7.5, yC, WI);
     { const c10 = colBox(COLS[10]); cuSkin('x', c10.z1, xStE2, c10.x1, 1, y0 + 7.5, yC, WI); bxr(xStE2, c10.x1, y0, y0 + 7.5, c10.z1, c10.z1 + 0.03, A.bathW); }
-    cuSkin('x', zS, xShB2, xKe1, -1, y0, yC, WI);
-    cuSkin('z', xKe1, zK1, zS, -1, y0, yC, WI, [[kw1, kw0, y0 + 3.5, y0 + WH]]);
-    cuSkin('x', zK1, 0, xKe1, 1, y0, yC, WI);
+    cuSkin('x', zS, xShB2, xNEe, -1, y0, yC, WI);                                   // the rest of the kitchen is in its versions (p3b)
     // living + dining
     { const m = A.wallLiving;
       cuSkin('z', xStE2, zT2a, zStN1, 1, y0, yC, m, [[MDa, zT1b, y0, y0 + DH]]);
@@ -3634,7 +3636,7 @@ function buildFF() {
     cuAccent('stair', G.rf, 'z', xWi, zS, zStN1, 1, yT, H.mumty - H.slab);
     // floors, one material per zone
     floorP([[xStE2, zS], [xShB1, zS], [xShB1, zNi(xShB1)], [xT2e2, zNi(xT2e2)], [xT2e2, zT2a], [xStE2, zT2a]], y0, FL.cuLiving);
-    floorR(xShB2, xKe1, zS, zK1, y0, FL.cuKitchen);
+    floorR(xShB2, xNEe, zS, zK1, y0, FL.cuKitchen);
     floorR(xSEi, xSEei, zSEi, zBw, y0, FL.cuBed);
     floorP([[xWi, zT1b], [xStE1, zT1b], [xStE1, zPi(xStE1)], [xWi, zPi(xWi)]], y0, FL.cuBed);
     floorP([[xShB2, zK2], [xNEe, zK2], [xNEe, zNi(xNEe)], [xShB2, zNi(xShB2)]], y0, FL.cuBed);
@@ -3682,14 +3684,199 @@ function buildFF() {
     duct(-14.30, xShB1, -1.62, zS, A.wallLiving);
     skirting(y0);
   });
+  kitBuildFF(y0, yT, WI, WX);
   CAPB.flush(G.ffCaps, { cast: false, receive: false }); CAPB = null;
   hwBuild(y0, 'bed1', G.ff); hwShow();
   const ly = H.ff + 4.5;
-  label('ff', 'Living + dining', '19′-3″ × 13′-9″', -20.5, ly, -10); label('ff', 'Kitchen', '9′-0″ × 15′-5″', -5, ly, -5.2);
+  label('ff', 'Living + dining', '19′-3″ × 13′-9″', -20.5, ly, -10);
   label('ff', 'Bedroom 1', '10′-3″ × 13′-6″', -30.3, ly, 3.6); label('ff', 'Bedroom 2 (master)', '14′-0″ × 11′-3″', -33, ly, -22.4);
   label('ff', 'Bedroom 3', '13′-9″ × 12′-0″', -6.8, ly, -16.5); label('ff', 'Toilet (attached)', 'old shaft added', -32.5, ly - 0.5, -13.2);
   label('ff', 'Toilet 2', '5′-1½″ × 8′-0″', -22.6, ly - 0.5, -23); label('ff', 'Balcony', '3′-0″', -8, ly - 0.5, -27.2); label('ff', 'Mandir', '', -15.6, ly - 1.2, -2.0);
   label('ff', 'Open stair + skylight above', 'daylight comes down the well', -32.5, ly + 1.5, -5.2);
+}
+
+/* ---------------- plan variants: the kitchen's road-side opening (Outside › Kitchen opening) ----------------
+   The first-floor kitchen sits in the box that projects 3'-0" over the road. Four versions, each built once and shown
+   by EX.feat.kitchen (walls, windows and doors follow it, with their walk collision, daylight and wall caps):
+   - box:     today's 2'-10" window over the sink corner.
+   - wide:    a 6'-11" window across the aisle and the counter ends, its sill at counter height (3'-0").
+   - french:  a pair of half-glazed doors in the aisle, floor to 8'-0", opening in, with a glass Juliet rail outside.
+   - balcony: the kitchen's east wall moves back to the line of bedroom 3 and the shop fronts below (x = 0, on the
+              beam), so the kitchen is 12'-0" long and a 3'-0" utility balcony runs along its end, continuous with
+              the road-side balcony. Two half-glazed doors (5'-0" together) open onto it from the aisle, a small window
+              over the sink. The washing area moves here (or a utensil sink, when the laundry is on the terrace);
+              a louvred divider can close it off from bedroom 3's balcony; its road side gets its own screen (p4b).
+   'Never plain glass' holds for every outside door: they use the balcony-door leaves (wood below, glass + grille). */
+const KV = {
+  box: { w1: Z(255.2), w0: Z(224.1), sill: 3.5, head: WH, label: '9′-0″ × 15′-5″' },
+  wide: { w1: -8.45, w0: -1.55, sill: 3.0, head: WH, panes: 3, label: '9′-0″ × 15′-5″, wide window' },
+  french: { w1: -7.7, w0: -2.8, sill: 0, head: WH, door: true, label: '9′-0″ × 15′-5″, glass doors' },
+  balcony: { d1: -7.75, d0: -2.75, s1: -2.55, s0: -0.95, label: '9′-0″ × 12′-0″ + 3′ utility balcony' },
+};
+const KB_FIN = [KIT_FIN[0] - 3.4, KIT_FIN[1] - 3.4];     // the dish partition moves west with the sink in the balcony version
+const kitV = c => (KV[(c || EX.feat).kitchen] ? (c || EX.feat).kitchen : 'box');
+const kitBox = c => kitV(c) !== 'balcony';                // the kitchen still fills the projecting box
+EX.CHOICES.kitchen = [['box', 'Today’s window', '2′-10″ over the sink', 1], ['wide', 'Wide window', '6′-11″, sill at counter height', 1],
+  ['french', 'Glass doors', 'floor to 8′, Juliet rail', 2], ['balcony', 'Kitchen balcony', 'kitchen 12′ long + 3′ balcony', 2]];
+EX.CHOICES.kitDiv = [['louvre', 'Louvred screen', 'closes it off from bedroom 3'], ['planter', 'Planter', 'waist-high, plants on top'], ['none', 'Open', 'one long balcony']];
+EX.CHOICES.laundry = [['none', 'No', 'washing stays on the first floor'], ['room', 'Laundry room', 'enclosed, beside the mumty', 2]];
+exChoOpt('kitchen', 'Kitchen opening', 'Kitchen opening', 35, 'More daylight and a view down the kitchen from the stair. The balcony version moves the kitchen wall back onto the beam line of the shops below.');
+exChoOpt('kitDiv', 'Kitchen balcony divider', 'Kitchen opening', 36, 'Only with the kitchen balcony: between it and bedroom 3’s balcony.');
+exChoOpt('laundry', 'Laundry on the terrace', EXS_TER, 73, 'An enclosed washing room built onto the mumty’s east wall, with a canopy over both doors. The washing machine moves up from the first floor.');
+
+// a part (exPart, p4) whose walls' walk collision, windows' daylight and wall caps (floor views) follow its visibility
+function exVarPart(name, floor, vis, fn, opts) {
+  const n0 = COLL.length, o0 = OPENINGS.length, cb = new Batcher(), prev = CAPB;
+  CAPB = floor === 'gf' || floor === 'ff' ? cb : null;
+  let g;
+  try { g = exPart(name, floor, vis, fn, opts); } finally { CAPB = prev; }
+  for (const c of COLL.splice(n0)) EX.colls.push({ c, vis });
+  for (let i = o0; i < OPENINGS.length; i++) OPENINGS[i].vis = () => exVis(vis);
+  if (cb.map.size) {
+    const cg = new THREE.Group(); cg.name = 'caps ' + name; cb.flush(cg, { cast: false, receive: false });
+    (floor === 'gf' ? G.gfCaps : G.ffCaps).add(cg); EX.parts.push({ name: name + '.caps', g: cg, vis }); cg.visible = exVis(vis);
+  }
+  return g;
+}
+// glass Juliet rail / balcony rail run (as p3's balcony railing): panes, posts, handrail; collision is the caller's
+function kvGlassRail(p0, p1, y0, rh = 3.5) {
+  const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), n = Math.max(1, Math.round(L / 4));
+  for (let k = 0; k < n; k++) {
+    const a = k / n, b = (k + 1) / n, xa = p0[0] + (p1[0] - p0[0]) * a, za = p0[1] + (p1[1] - p0[1]) * a, xb2 = p0[0] + (p1[0] - p0[0]) * b, zb = p0[1] + (p1[1] - p0[1]) * b;
+    at((xa + xb2) / 2, 0, (za + zb) / 2, -Math.atan2(zb - za, xb2 - xa), () => bx(L / n - 0.1, rh - 0.5, 0.05, 0, y0 + 0.25, 0, A.glass));
+    bar([xa, y0, za], [xa, y0 + rh, za], 0.12, A.steel);
+  }
+  bar([p1[0], y0, p1[1]], [p1[0], y0 + rh, p1[1]], 0.12, A.steel);
+  bar([p0[0], y0 + rh, p0[1]], [p1[0], y0 + rh, p1[1]], 0.14, A.steel);
+}
+// first floor: the walls, openings, inside paint, floors and rail of each kitchen version (called from buildFF)
+function kitBuildFF(y0, yT, WI, WX) {
+  const yC = yT - H.slab, xm = (xKe1 + EAST_FF) / 2;
+  for (const v of ['box', 'wide', 'french']) {
+    const K = KV[v];
+    exVarPart('kv.' + v, 'ff', c => kitV(c) === v, () => {
+      W(xKe1, EAST_FF, zS, K.w0, y0, yT, WX); W(xKe1, EAST_FF, K.w1, zK2, y0, yT, WX);
+      lintel(xKe1, EAST_FF, K.w0, K.w1, y0 + K.head, yT, WX);
+      if (K.door) {
+        const mid = (K.w0 + K.w1) / 2;
+        doorway('z', xm, K.w1, mid, T4, y0, { glass: true, balcony: true, side: -1, open: 0 });
+        doorway('z', xm, K.w0, mid, T4, y0, { glass: true, balcony: true, side: -1, open: 0 });
+        OPENINGS.push({ kind: 'window', x: xm, z: mid, rot: HP, w: K.w0 - K.w1, y0: y0 + 3.2, y1: y0 + K.head, th: T4 });
+        bxr(xKe1 - 0.05, EAST_FF + 0.05, y0, y0 + 0.04, K.w1, K.w0, A.marble);                       // threshold
+        kvGlassRail([EAST_FF + 0.2, K.w1 - 0.1], [EAST_FF + 0.2, K.w0 + 0.1], y0);                     // Juliet rail
+        coll([[EAST_FF + 0.12, K.w1 - 0.1], [EAST_FF + 0.3, K.w1 - 0.1], [EAST_FF + 0.3, K.w0 + 0.1], [EAST_FF + 0.12, K.w0 + 0.1]], y0, y0 + 3.5);
+      } else {
+        sillW(xKe1, EAST_FF, K.w0, K.w1, y0, y0 + K.sill, WX);
+        windowAt(xm, (K.w0 + K.w1) / 2, HP, K.w0 - K.w1, y0 + K.sill, y0 + K.head, T4, K.panes ? { panes: K.panes } : {});
+      }
+      W(0, EAST_FF, zK1, zK2, y0, yT, WX);                                     // the box's north wall: its balcony end is outside
+      W(KIT_FIN[0], KIT_FIN[1], zS - 2.65, zS, y0, y0 + 7.25, WI);             // 3" partition: hides the dishes from the living room
+      cuSkin('x', zS, xNEe, xKe1, -1, y0, yC, WI);
+      cuSkin('z', xKe1, zK1, zS, -1, y0, yC, WI, [[K.w1, K.w0, y0 + K.sill, y0 + K.head]]);
+      cuSkin('x', zK1, 0, xKe1, 1, y0, yC, WI);
+      floorR(xNEe, xKe1, zS, zK1, y0, FL.cuKitchen);
+    });
+  }
+  const B = KV.balcony, xa = xNEe, xc = xNEe / 2;
+  exVarPart('kv.balcony', 'ff', c => kitV(c) === 'balcony', () => {
+    W(xa, 0, zS, B.s0, y0, yT, WX);
+    sillW(xa, 0, B.s0, B.s1, y0, y0 + 3.0, WX); lintel(xa, 0, B.s0, B.s1, y0 + 7.0, yT, WX);
+    windowAt(xc, (B.s0 + B.s1) / 2, HP, B.s0 - B.s1, y0 + 3.0, y0 + 7.0, T9, { panes: 2 });
+    W(xa, 0, B.s1, B.d0, y0, yT, WX);
+    lintel(xa, 0, B.d0, B.d1, y0 + DH, yT, WX);
+    const mid = (B.d0 + B.d1) / 2;
+    doorway('z', xc, B.d1, mid, T9, y0, { glass: true, balcony: true, side: -1, open: 0 });
+    doorway('z', xc, B.d0, mid, T9, y0, { glass: true, balcony: true, side: -1, open: 0 });
+    OPENINGS.push({ kind: 'window', x: xc, z: mid, rot: HP, w: B.d0 - B.d1, y0: y0 + 3.2, y1: y0 + DH, th: T9 });
+    bxr(xa - 0.05, 0.05, y0, y0 + 0.04, B.d1, B.d0, A.marble);                                         // threshold
+    W(xa, 0, B.d1, zK1, y0, yT, WX);
+    W(KB_FIN[0], KB_FIN[1], zS - 2.65, zS, y0, y0 + 7.25, WI);
+    cuSkin('z', xa, zK1, zS, -1, y0, yC, WI, [[B.d1, B.d0, y0, y0 + DH], [B.s1, B.s0, y0 + 3.0, y0 + 7.0]]);
+    floorR(0, EAST_FF, zS, zK2, y0, FL.kota);
+  });
+  // the balcony's rail carries on along the kitchen balcony (glass here; the other railings are drawn with the facade)
+  const pK0 = [EAST_FF - 0.25, zK2 - 0.1], pK1 = [EAST_FF - 0.25, zS + 0.02];
+  exPart('railGlassK', 'ff', c => kitV(c) === 'balcony' && (c.railing === 'glass' || !c.railing), () => kvGlassRail(pK0, pK1, y0));
+  { const w = 0.06; exColl([[pK0[0] - w, pK0[1]], [pK0[0] + w, pK0[1]], [pK1[0] + w, pK1[1]], [pK0[0] - w, pK1[1]]], y0, y0 + 3.5, c => kitV(c) === 'balcony'); }
+  // divider between the kitchen balcony and bedroom 3's balcony
+  const xd0 = 0.06, xd1 = EAST_FF - 0.36, zd = zK2 + 0.12, divOn = k => c => kitV(c) === 'balcony' && c.kitDiv === k;
+  exPart('kvDiv.louvre', 'ff', divOn('louvre'), () => {
+    bxr(xd0, xd1, y0, y0 + 0.12, zd - 0.14, zd + 0.14, EX.ms); bxr(xd0, xd1, yC - 0.12, yC, zd - 0.14, zd + 0.14, EX.ms);
+    for (const x of [xd0 + 0.06, xd1 - 0.06]) bxr(x - 0.06, x + 0.06, y0, yC, zd - 0.14, zd + 0.14, EX.ms);
+    for (let x = xd0 + 0.3; x < xd1 - 0.2; x += 0.36) at(x, 0, zd, 0.62, () => bx(0.07, yC - y0 - 0.24, 0.34, 0, y0 + 0.12, 0, A.woodF));
+  });
+  exColl([[xd0, zd - 0.15], [xd1, zd - 0.15], [xd1, zd + 0.15], [xd0, zd + 0.15]], y0, yC, divOn('louvre'));
+  exPart('kvDiv.planter', 'ff', divOn('planter'), () => {
+    bxr(xd0, xd1, y0, y0 + 2.6, zd - 0.05, zd + 1.0, EX.planter); bxr(xd0 - 0.05, xd1 + 0.05, y0 + 2.6, y0 + 2.7, zd - 0.1, zd + 1.05, EX.coping);
+    bxr(xd0 + 0.15, xd1 - 0.15, y0 + 2.56, y0 + 2.62, zd + 0.1, zd + 0.85, F.soil);
+    const r = rng(5151); for (let k = 0; k < 4; k++) exSph(0.42, xd0 + 0.45 + k * 0.62, y0 + 3.1 + r() * 0.2, zd + 0.48, EX.hedge, 1, 1.05, 0.9, 9);
+    for (let k = 0; k < 7; k++) exSph(0.1, xd0 + 0.3 + r() * 2.2, y0 + 3.2 + r() * 0.5, zd + 0.2 + r() * 0.6, EX.flower, 1, 0.8, 1, 6);
+  });
+  exColl([[xd0, zd - 0.05], [xd1, zd - 0.05], [xd1, zd + 1.05], [xd0, zd + 1.05]], y0, y0 + 2.7, divOn('planter'));
+  // room name + size follows the version
+  for (const v of Object.keys(KV)) exLabel('ff', c => kitV(c) === v, () => ['Kitchen', KV[v].label], [v === 'balcony' ? -6.6 : -5, H.ff + 4.5, -5.2]);
+}
+// called by exFeatRefresh (p4) after a change: things that are not parts (tour captions read kitDims())
+function kitRefresh() { /* nothing to sync yet: kept as the hook for plan-variant side effects */ }
+function kitDims() { return KV[kitV()].label; }
+// outside: the box's plaster skins round its opening and the sky-reflecting glass, or the kitchen balcony's skins,
+// soffit drip and downlights (called from buildFacades, p4, after the common shell)
+function kitBuildExt() {
+  const f = H.ff, ys = H.ff - H.slab, yt = H.rf - H.slab, o = EXO, m = A.ext, kx = (xKe1 + EAST_FF) / 2;
+  for (const v of ['box', 'wide', 'french']) {
+    const K = KV[v];
+    exPart('kvx.' + v, 'ff', c => kitV(c) === v, () => {
+      bxr(EAST_FF, EAST_FF + o, ys, yt, zK2, K.w1, m); bxr(EAST_FF, EAST_FF + o, ys, yt, K.w0, 0, m);
+      bxr(EAST_FF, EAST_FF + o, ys, f + K.sill, K.w1, K.w0, m); bxr(EAST_FF, EAST_FF + o, f + K.head, yt, K.w1, K.w0, m);
+      bxr(0, EAST_FF, f, yt, zK2 - o, zK2, m);                                                    // the box's north face, on the balcony
+      if (K.door) exPaneE(kx, (K.w0 + K.w1) / 2, K.w0 - K.w1 - 0.3, f + 3.25, K.head - 3.5);
+      else exPaneE(kx, (K.w0 + K.w1) / 2, K.w0 - K.w1 - 0.2, f + K.sill + 0.1, K.head - K.sill - 0.2);
+    });
+  }
+  const B = KV.balcony;
+  exPart('kvx.balcony', 'ff', c => kitV(c) === 'balcony', () => {
+    bxr(EAST_FF, EAST_FF + o, ys, f, zK2, 0, m);                                                  // slab edge under the kitchen balcony
+    for (const [a, b, y0, y1] of cuRects(zK2, zS, f, yt, [[B.d1, B.d0, f, f + DH], [B.s1, B.s0, f + 3.0, f + 7.0]])) bxr(0, o, y0, y1, a, b, m);
+    bxr(0, EAST_FF, f, yt, zS - o, zS, m);                                                        // the party wall's end, facing the balcony
+    exPaneE(xNEe / 2, (B.d0 + B.d1) / 2, B.d0 - B.d1 - 0.3, f + 3.25, DH - 3.5);
+    exPaneE(xNEe / 2, (B.s0 + B.s1) / 2, B.s0 - B.s1 - 0.2, f + 3.1, 3.8);
+    for (const z of [-3.6, -7.6]) { exDownlight(1.5, yt, z); at(1.5, f + 0.045, z, 0, () => exPH(2.6, 3.0, 0, 0, 0, EX.glow)); }
+  });
+  exPart('kvxDrip.balcony', 'rf', c => kitV(c) === 'balcony', () => bxr(EAST_FF - 0.14, EAST_FF - 0.08, yt - 0.07, yt, zK2, zS + 0.05, A.ext));
+}
+// the kitchen balcony's corners (called from p6 after the washing nook): the washing machine at its south end against
+// the party wall (or, when the laundry is on the terrace, a stone platform with a low tap for big utensils), a utility
+// sink with the gas cylinders in its cabinet at the north end, a pulley drying rack under the soffit
+function kitBuildBalcony() {
+  const y = H.ff, yt = H.rf - H.slab, on = c => kitV(c) === 'balcony', wash = c => on(c) && c.laundry !== 'room', util = c => on(c) && c.laundry === 'room';
+  exVarPart('kbal.wash', 'ff', wash, () => {
+    FY = y;
+    place(1.3, zS, FACE.n, () => {
+      bx(2.2, 0.12, 2.0, 0, 0, 1.12, F.dgrey); at(0, 0.12, 0.14, 0, () => washer());
+      cyl(0.05, 0.05, 0.3, 0.75, 3.1, 0.06, F.chrome, 8, HP, 0);                                   // inlet tap
+      bx(2.3, 1.5, 1.0, 0, 5.7, 0.5, dcNookBody); bx(1.12, 1.44, 0.04, -0.57, 5.73, 1.02, dcNookWood); bx(1.12, 1.44, 0.04, 0.57, 5.73, 1.02, dcNookWood);   // cabinet: detergent, pegs
+      cyl(0.16, 0.16, 0.7, -0.7, 0, 2.35, lauP().blue, 12); cyl(0.42, 0.36, 0.9, 0.7, 0, 2.45, lauP().white, 14);      // bucket, basket
+    });
+    coll([[0.2, zS], [2.4, zS], [2.4, zS - 2.2], [0.2, zS - 2.2]], y, y + 3.0);
+  });
+  exVarPart('kbal.util', 'ff', util, () => {
+    FY = y;
+    place(1.3, zS, FACE.n, () => {
+      bx(2.3, 0.9, 1.9, 0, 0, 0.95, F.granite); bx(2.36, 0.06, 1.96, 0, 0.9, 0.95, F.granite);      // platform for big utensils
+      cyl(0.05, 0.05, 0.32, 0, 2.0, 0.08, F.chrome, 8, HP, 0); cyl(0.03, 0.03, 0.2, 0, 1.85, 0.25, F.chrome, 6);   // low tap
+      cyl(0.5, 0.45, 0.35, 0.5, 0.96, 1.1, F.steel || F.chrome, 16); cyl(0.3, 0.26, 0.25, -0.55, 0.96, 1.2, F.chrome, 14);       // parat + patila
+    });
+    coll([[0.15, zS], [2.45, zS], [2.45, zS - 2.0], [0.15, zS - 2.0]], y, y + 1.0);
+  });
+  exVarPart('kbal.common', 'ff', on, () => {
+    FY = y;
+    place(0, -8.85, FACE.e, () => utilitySink());                                                   // sink, cylinders in its cabinet
+    coll([[0, -9.75], [1.75, -9.75], [1.75, -7.95], [0, -7.95]], y, y + 2.7);
+    const yr = y + 8.4, z0 = -3.3, z1 = -7.3;                                                       // pulley drying rack
+    for (const zz of [z0, z1]) { bx(2.2, 0.08, 0.1, 1.33, yr - 0.04, zz, A.steel); rod([0.45, yr, zz], [0.45, yt, zz], 0.012, F.mblack); rod([2.2, yr, zz], [2.2, yt, zz], 0.012, F.mblack); }
+    for (let k = 0; k < 6; k++) { const xx = 0.38 + k * 0.38; rod([xx, yr, z0], [xx, yr, z1], 0.028, F.chrome, 6); }
+  });
+  exLabel('ff', on, c => ['Kitchen balcony', c.laundry === 'room' ? 'utensil platform, sink, cylinders' : 'washing machine, sink, cylinders'], [1.4, y + 6.2, -5.2]);
 }
 
 /* ---------------- facade: mix-and-match features ----------------
@@ -3720,10 +3907,29 @@ function exVis(vis) { try { return !!vis(EX.feat); } catch (e) { return false; }
 function exPart(name, floor, vis, fn, opts) {
   const g = new THREE.Group(); g.name = 'exf.' + name + '.' + floor;
   (floor === 'gf' ? G.gf : floor === 'ff' ? G.ff : G.rf).add(g);
-  try { withBatch(g, fn, opts); } catch (e) { console.warn('facade feature ' + name, e); }
+  // opts.lazy: drawn the first time it shows (balcony screens: many variants, few ever seen)
+  const lazy = !!(opts && opts.lazy), rec = { name, g, vis, lazy: lazy ? fn : null, opts };
+  if (!lazy) { try { withBatch(g, fn, opts); } catch (e) { console.warn('facade feature ' + name, e); } }
   (G.exf[name] || (G.exf[name] = {}))[floor] = g;
-  EX.parts.push({ name, g, vis }); g.visible = exVis(vis);
+  EX.parts.push(rec); g.visible = exVis(vis);
+  if (lazy && g.visible) exPartBuild(rec);
   return g;
+}
+function exPartBuild(rec) {
+  const fn = rec.lazy; rec.lazy = null; if (!fn) return;
+  try { withBatch(rec.g, fn, rec.opts); } catch (e) { console.warn('facade feature ' + rec.name, e); }
+  try { if (typeof rqShadowDirty === 'function') rqShadowDirty(); } catch (e) { /* before p1 */ }
+}
+// a plan-variant expression on EX.feat, used by electrical/plumbing points ('v:kitchen=balcony&laundry=none') and
+// parts: '&' joins conditions, '|' lists the values a key may have, '!=' negates one condition
+function exLay(expr) {
+  try {
+    const c = EX.feat;
+    return String(expr).split('&').every(t => {
+      const neg = t.includes('!='), [k, vs] = t.split(neg ? '!=' : '='), ok = String(vs).split('|').includes(String(c[k.trim()]));
+      return neg ? !ok : ok;
+    });
+  } catch (e) { return true; }
 }
 // walk-mode collision that follows a feature (terrace beds, pergola posts): added to COLL only while it shows
 function exColl(poly, y0, y1, vis) { EX.colls.push({ c: { poly, y0, y1 }, vis }); }
@@ -3823,14 +4029,11 @@ function exShellFF() {
   bxr(xWo - o, xWi, ys, yt, zPo(xWo) - o, zPo(xWo), m);
   slant(zPo, xWi, nw0, -o, 0, ys, yt, m); slant(zPo, nw1, xStE2, -o, 0, ys, yt, m);
   slant(zPo, nw0, nw1, -o, 0, ys, f + 3.0, m); slant(zPo, nw0, nw1, -o, 0, f + WH, yt, m);
-  // balcony slab edge (north + east), kitchen box with its window (east)
+  // balcony slab edge (north + east); the kitchen box (east) is one of the kitchen versions (p3b: kitBuildExt)
   slant(zPo, xStE2, EAST_FF + o, -o, 0, ys, f, m); bxr(EAST_FF, EAST_FF + o, ys, f, zPo(EAST_FF) - o, zK2, m);
-  bxr(EAST_FF, EAST_FF + o, ys, yt, zK2, kw1, m); bxr(EAST_FF, EAST_FF + o, ys, yt, kw0, 0, m);
-  bxr(EAST_FF, EAST_FF + o, ys, f + 3.5, kw1, kw0, m); bxr(EAST_FF, EAST_FF + o, f + WH, yt, kw1, kw0, m);
   // walls behind the balcony: north at zNo (toilet 2, living glazing head, bedroom 3), east at x = 0, ends
   slant(zNo, xStE2, xT2e2, -o, 0, f, yt, m); slant(zNo, xT2e2, xShB1, -o, 0, f + WH, yt, m); slant(zNo, xShB1, o, -o, 0, f, yt, m);
   bxr(0, o, f, yt, dw0FF, zK2, m); bxr(0, o, f + WH, yt, dw1FF, dw0FF, m); bxr(0, o, f, yt, zNo(0), dw1FF, m);
-  bxr(0, EAST_FF, f, yt, zK2 - o, zK2, m);
   bxr(xStE2, xStE2 + o, f, yt, zPo(xStE2), zPi(xStE2), m); bxr(xStE2, xStE2 + o, f + DH, yt, zPi(xStE2), zNo(xStE2), m);
   // party walls
   bxr(xWo - o, xWo, ys, yt, zPo(xWo), o, m); bxr(xWo, xSEo, ys, yt, 0, o, m);
@@ -3867,8 +4070,6 @@ function exCommonDetails() {
     // glass that reflects the sky on the street windows (the grills are a feature: see exGrills)
     const nx = (nw0 + nw1) / 2, nz = zPo(nx) + T4 * nrm / 2, nW = (nw1 - nw0) * nrm;
     exPaneN(nx, nz, nW - 0.2, f + 3.1, 4.8);
-    const kx = (xKe1 + EAST_FF) / 2, kz = (kw0 + kw1) / 2, kW = kw0 - kw1;
-    exPaneE(kx, kz, kW - 0.2, f + 3.6, WH - 3.7);
     const lx = (xT2e2 + xShB1) / 2; exPaneN(lx, zNo(lx) + T9 * nrm / 2, (xShB1 - xT2e2) * nrm - 0.2, f + 0.1, WH - 0.2);
     exPaneE(xNEe / 2, (dw0FF + dw1FF) / 2, dw0FF - dw1FF - 0.2, f + 0.1, WH - 0.2);
     // balcony: downlights in the roof-slab soffit and their light pools on the kota floor
@@ -3877,7 +4078,7 @@ function exCommonDetails() {
   });
   withBatch(G.rf, () => {
     exShellRF();
-    slant(zPo, xStE2, EAST_FF - 0.08, 0.08, 0.14, yt - 0.07, yt, A.ext); bxr(EAST_FF - 0.14, EAST_FF - 0.08, yt - 0.07, yt, zPo(EAST_FF) + 0.14, zK2, A.ext);
+    slant(zPo, xStE2, EAST_FF - 0.08, 0.08, 0.14, yt - 0.07, yt, A.ext); bxr(EAST_FF - 0.14, EAST_FF - 0.08, yt - 0.07, yt, zPo(EAST_FF) + 0.14, zK2, A.ext);   // (on over the kitchen balcony: p3b)
     copingStreet(EX.accent);                                                                               // precast coping, grime streaks under it
     for (const [x, w] of [[-34.0, 7.5], [-24.0, 6.0], [-13.5, 8.0], [-4.2, 6.5]]) at(x, 0, zPo(x), ANG, () => exStreak(w, 2.4, 0, exYP - 0.02, -EXO - 0.012));
     exPE(9.0, 2.2, EAST_FF + EXO + 0.012, exYP - 2.22, -13.0, EX.grime);
@@ -3891,14 +4092,16 @@ function exRailRuns(o = 0.25) {
 // run fn(L) in a frame centred on segment a-b: local +x along it, local +z towards the balcony (inside), y world
 function exAlong(a, b, fn) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, -Math.atan2(b[1] - a[1], b[0] - a[0]), () => fn(L)); }
 // wood-look (or chosen finish) handrail cap on the railing's top rail (every railing's top rail ends at FF + 3.57)
-function exRailCap(m) {
+// the kitchen balcony's run (p3b), o inside the slab edge, on from the end of the east run to the party wall
+function exRailRunK(o = 0.25) { return [[[EAST_FF - o, zK2 - 0.1], [EAST_FF - o, zS + 0.02]]]; }
+function exRailCap(m, runs) {
   const y = H.ff + 3.57, p0 = [xStE2, zPo(xStE2) + 0.25], p1 = [EAST_FF - 0.25, zPo(EAST_FF - 0.25) + 0.25], p2 = [EAST_FF - 0.25, zK2 - 0.1];
-  for (const [a, b] of [[p0, p1], [p1, p2]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, -Math.atan2(b[1] - a[1], b[0] - a[0]), () => bx(L + 0.3, 0.1, 0.3, 0, y, 0, m)); }
+  for (const [a, b] of runs || [[p0, p1], [p1, p2]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, -Math.atan2(b[1] - a[1], b[0] - a[0]), () => bx(L + 0.3, 0.1, 0.3, 0, y, 0, m)); }
 }
 // budget MS railing on the glass line: 3.4" gaps, flat top rail, posts every ~5 ft
-function exMsRail() {
+function exMsRail(runs) {
   const y = H.ff, m = EX.ms;
-  for (const [a, b] of exRailRuns()) exAlong(a, b, L => {
+  for (const [a, b] of runs || exRailRuns()) exAlong(a, b, L => {
     const n = Math.round(L / 0.33), np = Math.max(1, Math.round(L / 5));
     bx(L + 0.1, 0.07, 0.17, 0, y + 3.5, 0, m); bx(L, 0.06, 0.1, 0, y + 0.12, 0, m);
     for (let i = 0; i <= n; i++) bx(0.045, 3.32, 0.045, -L / 2 + i * L / n, y + 0.18, 0, m);
@@ -3906,9 +4109,9 @@ function exMsRail() {
   });
 }
 // laser-cut MS jaali panels (one alpha-tested quad each) in a powder-coated frame, posts every ~4 ft
-function exJaaliRail() {
+function exJaaliRail(runs) {
   const y = H.ff, m = EX.ms;
-  for (const [a, b] of exRailRuns()) exAlong(a, b, L => {
+  for (const [a, b] of runs || exRailRuns()) exAlong(a, b, L => {
     const n = Math.max(1, Math.round(L / 4)), s = L / n, w = s - 0.12, h = 3.22;
     bx(L + 0.1, 0.07, 0.17, 0, y + 3.5, 0, m); bx(L, 0.08, 0.08, 0, y + 0.12, 0, m);
     for (let i = 0; i <= n; i++) bx(0.12, 3.5, 0.12, -L / 2 + i * s, y, 0, m);
@@ -3917,9 +4120,9 @@ function exJaaliRail() {
 }
 // terracotta jaali: clay jaali blocks between solid terracotta piers, on a clay plinth course, cement coping on top;
 // flush with the slab edge (it is thicker than a railing), so balcony pots keep their room
-function exClayRail() {
+function exClayRail(runs) {
   const y = H.ff, J = (typeof CU_JAALI !== 'undefined' && CU_JAALI && CU_JAALI.isMaterial) ? CU_JAALI : EX.jaali;
-  for (const [a, b] of exRailRuns(0.18)) exAlong(a, b, L => {
+  for (const [a, b] of runs || exRailRuns(0.18)) exAlong(a, b, L => {
     const n = Math.max(1, Math.round(L / 4.5)), s = L / n, w = s - 0.36, h = 3.12;
     bx(L + 0.2, 0.25, 0.36, 0, y, 0, EX.clay); bx(L + 0.3, 0.2, 0.55, 0, y + 3.37, 0, EX.coping);
     for (let i = 0; i <= n; i++) bx(0.36, h, 0.36, -L / 2 + i * s, y + 0.25, 0, EX.clay);
@@ -3978,7 +4181,11 @@ function buildFacades() {
   const g = H.gf, f = H.ff, r = H.rf, c9 = colBox(COLS[9]), gx = (c9.x0 + c9.x1) / 2;
   EX.stoneFeat = { gate: 0, gateS: 0, ff: 0, piers: 0, name: 0 };
   exCommonDetails();
-  const sur = c => c.kitchenBox === 'charcoal' && !c.slats;          // wood surround of the charcoal kitchen box (slats replace it)
+  kitBuildExt();                                                    // the kitchen box or the kitchen balcony, outside (p3b)
+  const sur = c => c.kitchenBox === 'charcoal' && !c.slats && kitBox(c) && c.clKit === 'none';   // wood surround of the charcoal kitchen box (slats replace it)
+  // stone features step aside where a cladding trial (p4b) covers their wall
+  const clW = c => c.clGF === 'wall' || c.clGF === 'both', clP = c => c.clGF === 'piers' || c.clGF === 'both';
+  const sg = c => c.stoneGate && !clW(c), sn = c => c.stoneName && !clW(c), sp = c => c.stonePiers && !clP(c), sf = c => c.stoneFF && c.clRoom === 'none';
 
   /* ground-floor paint: grey piers + beams, or the whole ground floor in warm grey (two-tone), or nothing extra */
   exPart('gfGrey', 'gf', c => c.gfPaint === 'grey', () => gfStreetSkin(A.extGrey));
@@ -3994,13 +4201,13 @@ function buildFacades() {
     slant(zNo, xa + 0.05, xb - 0.05, -0.37, -0.31, y1 - 0.03, y1, EX.light);              // hidden LED under the top member
     at((xa + xb) / 2, 0, zNo((xa + xb) / 2), ANG, () => exPN((xb - xa) * nrm - 0.1, 4.6, 0, y1 - 4.6, -0.145, EX.lin));
   };
-  exPart('stoneGate', 'gf', c => c.stoneGate && !c.stoneName, () => gatePanel('gate', -38.2, -29.4));
-  exPart('stoneGateShort', 'gf', c => c.stoneGate && c.stoneName, () => gatePanel('gateS', -38.2, -32.0));   // room for the nameplate panel
-  exPart('stoneFF', 'ff', c => c.stoneFF, () => {
+  exPart('stoneGate', 'gf', c => sg(c) && !sn(c), () => gatePanel('gate', -38.2, -29.4));
+  exPart('stoneGateShort', 'gf', c => sg(c) && sn(c), () => gatePanel('gateS', -38.2, -32.0));   // room for the nameplate panel
+  exPart('stoneFF', 'ff', sf, () => {
     stoneN('ff', zPo, -38.95, -34.6, f + 1.0, f + 10.0); frameN(zPo, -38.95, -34.6, f + 1.0, f + 10.0, 0.22, 0.2, EX.accent);
     at(-36.775, 0, zPo(-36.775), ANG, () => { bx(0.5, 0.12, 0.16, 0, f + 1.0 - 0.12, -0.22, EX.fixture); bx(0.4, 0.02, 0.1, 0, f + 1.0, -0.22, EX.light); exPN(4.2, 6.5, 0, f + 1.02, -0.145, EX.wash); });
   });
-  exPart('stonePiers', 'gf', c => c.stonePiers, () => {
+  exPart('stonePiers', 'gf', sp, () => {
     const ph = gB - g, pier = (x0, x1, z0, z1, face) => { bxr(x0, x1, g, gB, z0, z1, A.stone); EX.stoneFeat.piers += face * ph; };
     pier(-0.55, 0.25, -9.5, -11.5, 2.0 + 0.8 + 0.8);                       // between the shops
     pier(-1.8, 0.25, -23.05, zNo(-0.8) - 0.25, 1.3 + 2.05 + 0.8 + 0.8);    // corner
@@ -4009,7 +4216,7 @@ function buildFacades() {
     for (const [z, w] of [[-10.5, 1.7], [-23.74, 1.2]]) { bx(0.3, 0.12, 0.3, 0.55, g, z, EX.fixture); bx(0.2, 0.02, 0.2, 0.55, g + 0.12, z, EX.light); exPE(w, 7.5, 0.27, g + 0.12, z, EX.wash); }
     at(gx, 0, zNo(gx), ANG, () => { bx(0.3, 0.12, 0.3, 0, 0, -1.05, EX.fixture); bx(0.2, 0.02, 0.2, 0, 0.12, -1.05, EX.light); exPN(1.8, 8.5, 0, 0.12, -0.77, EX.wash); });
   });
-  exPart('stoneName', 'gf', c => c.stoneName, () => {
+  exPart('stoneName', 'gf', sn, () => {
     const xa = -31.0, xb = -28.0, cx = (xa + xb) / 2;
     stoneN('name', zNo, xa, xb, g + 1.2, g + 7.2);
     at(cx, 0, zNo(cx), ANG, () => { bx(1.7, 0.95, 0.08, 0, g + 4.9, -0.21, EX.fixture); exPN(1.5, 0.75, 0, g + 5.0, -0.258, EX.name); });
@@ -4017,11 +4224,13 @@ function buildFacades() {
     wallLight(cx, g + 7.6, zNo(cx) - EXS, ANG, 0.075);
   });
   // exactly one nameplate + house number: the nameplate panel has its own; else on the gate panel, the stone gate pier or the wall
-  exPart('nameOnPanel', 'gf', c => c.stoneGate && !c.stoneName, () => { exNameplate(-31.7, g + 4.3, 0.13); exHouseNo(-30.2, g + 4.36, 0.13); });
-  exPart('nameOnPier', 'gf', c => c.stonePiers && !c.stoneGate && !c.stoneName, () => { exNameplate(gx, g + 4.0, 0.75); exHouseNo(gx, g + 5.2, 0.75); });
-  exPart('nameOnWall', 'gf', c => !c.stoneGate && !c.stonePiers && !c.stoneName, () => { exNameplate(-31.7, g + 4.3, EXO); exHouseNo(-30.2, g + 4.36, EXO); });
+  exPart('nameOnPanel', 'gf', c => sg(c) && !sn(c), () => { exNameplate(-31.7, g + 4.3, 0.13); exHouseNo(-30.2, g + 4.36, 0.13); });
+  exPart('nameOnPier', 'gf', c => sp(c) && !sg(c) && !sn(c), () => { exNameplate(gx, g + 4.0, 0.75); exHouseNo(gx, g + 5.2, 0.75); });
+  exPart('nameOnWall', 'gf', c => !sg(c) && !sp(c) && !sn(c) && !clW(c), () => { exNameplate(-31.7, g + 4.3, EXO); exHouseNo(-30.2, g + 4.36, EXO); });
+  exPart('nameOnClad', 'gf', c => !sp(c) && clW(c), () => { exNameplate(-31.7, g + 4.3, CL_FRONT); exHouseNo(-30.2, g + 4.36, CL_FRONT); });
   // wall lights: on the east gate pier unless the stone gate pier covers it; on the lane wall where the gate panel is not
-  exPart('lightGatePier', 'gf', c => !c.stonePiers, () => wallLight(gx, g + 7.4, c9.z0 - EXS, 0));
+  exPart('lightGatePier', 'gf', c => !sp(c) && !clP(c), () => wallLight(gx, g + 7.4, c9.z0 - EXS, 0));
+  exPart('lightGatePierClad', 'gf', c => !sp(c) && clP(c), () => wallLight(gx, g + 7.4, c9.z0 - CL_PIER, 0));
   // fixed jaal over the main gate: three panels of laser-cut MS jaali in a black frame fill the gap between the gate
   // top (6'-11") and the beam (10'-0"); it sits in the outer part of the wall, so the sliding leaves pass under it
   exPart('gateJaal', 'gf', c => c.gateJaal, () => {
@@ -4032,7 +4241,8 @@ function buildFacades() {
       for (let i = 0; i < n; i++) add(exUV(new THREE.PlaneGeometry(s - 0.14, h - 0.26), s - 0.14, h - 0.26), EX.jaali, -L / 2 + (i + 0.5) * s, y0 + h / 2, 0);
     });
   });
-  exPart('lightLaneWall', 'gf', c => !c.stoneGate, () => wallLight(-33.8, g + 7.4, zNo(-33.8) - EXO, ANG, 0.05));
+  exPart('lightLaneWall', 'gf', c => !sg(c) && !clW(c), () => wallLight(-33.8, g + 7.4, zNo(-33.8) - EXO, ANG, 0.05));
+  exPart('lightLaneClad', 'gf', c => !sg(c) && clW(c), () => wallLight(-33.8, g + 7.4, zNo(-33.8) - CL_FRONT, ANG, 0.05));
 
   /* greenery by the gate, shop awnings */
   exPart('hedge', 'gf', c => c.gatePlants === 'hedge', () => planterN(-38.8, -28.8));
@@ -4048,17 +4258,23 @@ function buildFacades() {
 
   /* first floor: wood-look details */
   exPart('woodFrame', 'ff', c => c.woodFrame, () => frameN(zPo, nw0, nw1, f + 3.0, f + WH, 0.7, 0.45, A.woodF));
-  const slats = top => {
-    for (let z = kw0 + 0.45; z >= kw1 - 0.5; z -= 0.5) bxr(EAST_FF + 0.3, EAST_FF + 0.62, f + 0.8, top, z - 0.11, z + 0.11, A.woodF);
-    bxr(EAST_FF + EXO, EAST_FF + 0.66, top, top + 0.25, kw0 + 0.75, kw1 - 0.75, EX.woodH); bxr(EAST_FF + EXO, EAST_FF + 0.66, f + 0.55, f + 0.8, kw0 + 0.75, kw1 - 0.75, EX.woodH);
+  // kitchen-window slats, frames, chajja, grills and streak follow the kitchen version (Outside › Kitchen opening, p3b):
+  // the box and wide windows get slats and grills, the glass doors their Juliet rail, the kitchen balcony a screen (p4b)
+  const KB = ['box', 'wide', 'french'], kv = v => c => kitV(c) === v;
+  const slats = (K, top) => {
+    for (let z = K.w0 + 0.45; z >= K.w1 - 0.5; z -= 0.5) bxr(EAST_FF + 0.3, EAST_FF + 0.62, f + 0.8, top, z - 0.11, z + 0.11, A.woodF);
+    bxr(EAST_FF + EXO, EAST_FF + 0.66, top, top + 0.25, K.w0 + 0.75, K.w1 - 0.75, EX.woodH); bxr(EAST_FF + EXO, EAST_FF + 0.66, f + 0.55, f + 0.8, K.w0 + 0.75, K.w1 - 0.75, EX.woodH);
   };
-  exPart('slats', 'ff', c => c.slats && !c.chajjas, () => slats(f + 11.6));
-  exPart('slatsShort', 'ff', c => c.slats && c.chajjas, () => slats(f + WH));               // stop under the kitchen chajja
+  for (const v of ['box', 'wide']) {
+    exPart('slats.' + v, 'ff', c => c.slats && !c.chajjas && kv(v)(c), () => slats(KV[v], f + 11.6));
+    exPart('slatsShort.' + v, 'ff', c => c.slats && c.chajjas && kv(v)(c), () => slats(KV[v], f + WH));   // stop under the kitchen chajja
+  }
   const fins = (lo, hi) => { for (let k = 0; k < 15; k++) { const x = -38.85 + k * 0.82; if (x >= lo && x < hi) at(x, 0, zPo(x), ANG, () => bx(0.18, H.ceil - 0.4, 0.62, 0, f + 0.2, -0.33, A.woodF)); } };
-  exPart('finsWest', 'ff', c => c.fins && !c.stoneFF, () => fins(-99, -34.3));               // where the first-floor stone panel goes
+  exPart('finsWest', 'ff', c => c.fins && !sf(c), () => fins(-99, -34.3));                   // where the first-floor stone panel goes
   exPart('finsWindow', 'ff', c => c.fins && !c.woodFrame && !c.chajjas, () => fins(-34.3, -29.3));   // across the master window
   exPart('finsEast', 'ff', c => c.fins, () => fins(-29.3, 99));
   exPart('railCap', 'ff', c => c.railCap && c.railing !== 'clay', () => exRailCap(EX.woodH));
+  exPart('railCapK', 'ff', c => c.railCap && c.railing !== 'clay' && kitV(c) === 'balcony', () => exRailCap(EX.woodH, exRailRunK()));
 
   /* bands + kitchen box */
   exPart('bandSlim', 'ff', c => c.band === 'slim', () => { slant(zPo, xWo, EAST_FF + 0.12, -0.12, 0, f - 0.5, f + 0.1, EX.accent); bxr(EAST_FF, EAST_FF + 0.12, f - 0.5, f + 0.1, 0.0, zPo(EAST_FF), EX.accent); });
@@ -4066,44 +4282,51 @@ function buildFacades() {
     slant(zPo, xWo, EAST_FF + 0.12, -0.12, 0, f - 0.65, f + 0.45, EX.accent); bxr(EAST_FF, EAST_FF + 0.12, f - 0.65, f + 0.45, 0.05, zPo(EAST_FF), EX.accent);
     bxr(EAST_FF - 0.55, EAST_FF + 0.09, f + 0.45, r - 0.5, zPo(EAST_FF) + 0.05, zPo(EAST_FF) + 0.75, EX.accent);       // corner post
   });
-  exPart('bandFrame', 'rf', c => c.band === 'frame', () => { slant(zPo, xWo, EAST_FF + 0.12, -0.12, 0, r - 0.5, exYP + 0.2, EX.accent); bxr(EAST_FF, EAST_FF + 0.12, r - 0.5, exYP + 0.2, 0.05, zPo(EAST_FF), EX.accent); });
-  exPart('boxCharcoal', 'ff', c => c.kitchenBox === 'charcoal', () => {
-    const m = EX.accent, e0 = EAST_FF, e1 = EAST_FF + 0.09, top = r - 0.5, b = f + 0.1;
-    bxr(e0, e1, b, top, 0.05, kw0, m); bxr(e0, e1, b, top, kw1, zK2, m); bxr(e0, e1, b, f + 3.5, kw0, kw1, m); bxr(e0, e1, f + WH, top, kw0, kw1, m);
-  });
-  exPart('boxSurround', 'ff', sur, () => {
-    const e0 = EAST_FF;
-    bxr(e0, e0 + 0.7, f + WH, f + WH + 0.5, kw0 + 0.5, kw1 - 0.5, EX.woodH); bxr(e0, e0 + 0.7, f + 3.0, f + 3.5, kw0 + 0.5, kw1 - 0.5, EX.woodH);
-    bxr(e0, e0 + 0.7, f + 3.5, f + WH, kw0 + 0.5, kw0, A.woodF); bxr(e0, e0 + 0.7, f + 3.5, f + WH, kw1, kw1 - 0.5, A.woodF);
-  });
-  exPart('boxWoodpaint', 'ff', c => c.kitchenBox === 'woodpaint', () => {
-    const m = A.woodPaint, e0 = EAST_FF, e1 = EAST_FF + EXS, top = r - 0.5;
-    bxr(e0, e1, f + 0.1, top, 0.05, kw0, m); bxr(e0, e1, f + 0.1, top, kw1, zK2, m); bxr(e0, e1, f + 0.1, f + 3.5, kw0, kw1, m); bxr(e0, e1, f + WH, top, kw0, kw1, m);
-  });
-  exPart('woodpaintFrame', 'ff', c => c.kitchenBox === 'woodpaint' && !c.woodFrame, () => frameN(zPo, nw0, nw1, f + 3.0, f + WH, 0.6, 0.1, A.woodPaint));   // the deep frame covers it
+  exPart('bandFrame', 'rf', c => c.band === 'frame' && c.clTop === 'none', () => { slant(zPo, xWo, EAST_FF + 0.12, -0.12, 0, r - 0.5, exYP + 0.2, EX.accent); bxr(EAST_FF, EAST_FF + 0.12, r - 0.5, exYP + 0.2, 0.05, zPo(EAST_FF), EX.accent); });
+  const boxFace = (K, m, e1, b) => {
+    const e0 = EAST_FF, top = r - 0.5;
+    bxr(e0, e1, b, top, 0.05, K.w0, m); bxr(e0, e1, b, top, K.w1, zK2, m); bxr(e0, e1, b, f + K.sill, K.w0, K.w1, m); bxr(e0, e1, f + K.head, top, K.w0, K.w1, m);
+  };
+  for (const v of KB) {
+    const K = KV[v], bare = c => kv(v)(c) && c.clKit === 'none';
+    exPart('boxCharcoal.' + v, 'ff', c => c.kitchenBox === 'charcoal' && bare(c), () => boxFace(K, EX.accent, EAST_FF + 0.09, f + 0.1));
+    exPart('boxSurround.' + v, 'ff', c => sur(c) && kv(v)(c), () => {
+      const e0 = EAST_FF, s = f + Math.max(K.sill, 0.5);
+      bxr(e0, e0 + 0.7, f + K.head, f + K.head + 0.5, K.w0 + 0.5, K.w1 - 0.5, EX.woodH);
+      if (K.sill > 0.6) bxr(e0, e0 + 0.7, s - 0.5, s, K.w0 + 0.5, K.w1 - 0.5, EX.woodH);
+      bxr(e0, e0 + 0.7, s, f + K.head, K.w0 + 0.5, K.w0, A.woodF); bxr(e0, e0 + 0.7, s, f + K.head, K.w1, K.w1 - 0.5, A.woodF);
+    });
+    exPart('boxWoodpaint.' + v, 'ff', c => c.kitchenBox === 'woodpaint' && bare(c), () => boxFace(K, A.woodPaint, EAST_FF + EXS, f + 0.1));
+  }
+  exPart('woodpaintFrame', 'ff', c => c.kitchenBox === 'woodpaint' && !c.woodFrame && c.clRoom === 'none', () => frameN(zPo, nw0, nw1, f + 3.0, f + WH, 0.6, 0.1, A.woodPaint));   // the deep frame covers it
 
   /* sun + rain: chajjas sit higher over a frame or window surround */
   const nx = (nw0 + nw1) / 2, nL = (nw1 - nw0) * nrm, kc = (kw0 + kw1) / 2;
   const chM = y => at(nx, 0, zPo(nx), ANG, () => exChajja(nL + 1.6, y, 1.6, A.ext));
-  const chK = y => at(EAST_FF, 0, kc, -HP, () => exChajja(kw0 - kw1 + 2.0, y, 1.5, A.ext));
+  const chK = (K, y) => at(EAST_FF, 0, (K.w0 + K.w1) / 2, -HP, () => exChajja(K.w0 - K.w1 + 2.0, y, 1.5, A.ext));
   exPart('chajjaMaster', 'ff', c => c.chajjas && !c.woodFrame, () => chM(f + WH + 0.62));
   exPart('chajjaMasterHigh', 'ff', c => c.chajjas && c.woodFrame, () => chM(f + WH + 0.75));
-  exPart('chajjaKitchen', 'ff', c => c.chajjas && !sur(c), () => chK(f + WH + 0.3));
-  exPart('chajjaKitchenHigh', 'ff', c => c.chajjas && sur(c), () => chK(f + WH + 0.55));
-  exPart('sillStreaks', 'ff', c => c.chajjas, () => {
-    at(nx, 0, zPo(nx), ANG, () => exStreak(nL + 0.3, 1.6, 0, f + 2.88, -0.052));
-    at(EAST_FF, 0, kc, -HP, () => exStreak(kw0 - kw1 + 0.3, 1.4, 0, f + 3.38, -0.1));
-  });
+  for (const v of KB) {
+    exPart('chajjaKitchen.' + v, 'ff', c => c.chajjas && !sur(c) && kv(v)(c), () => chK(KV[v], f + WH + 0.3));
+    exPart('chajjaKitchenHigh.' + v, 'ff', c => c.chajjas && sur(c) && kv(v)(c), () => chK(KV[v], f + WH + 0.55));
+  }
+  exPart('sillStreaks', 'ff', c => c.chajjas, () => at(nx, 0, zPo(nx), ANG, () => exStreak(nL + 0.3, 1.6, 0, f + 2.88, -0.052)));
+  for (const v of ['box', 'wide']) { const K = KV[v]; exPart('sillStreakK.' + v, 'ff', c => c.chajjas && kv(v)(c), () => at(EAST_FF, 0, (K.w0 + K.w1) / 2, -HP, () => exStreak(K.w0 - K.w1 + 0.3, 1.4, 0, f + K.sill - 0.12, -0.1))); }
 
   /* balcony railing (the glass one is p3's G.balGlass: see glBalcony in p13), window grills, balcony planters */
-  exPart('railMs', 'ff', c => c.railing === 'ms', exMsRail);
-  exPart('railMsJaali', 'ff', c => c.railing === 'msJaali', exJaaliRail);
-  exPart('railClay', 'ff', c => c.railing === 'clay', exClayRail);
-  const nz = zPo(nx) + T4 * nrm / 2, kx = (xKe1 + EAST_FF) / 2, kW = kw0 - kw1;
-  const grills = fn => { at(nx, 0, nz, ANG + PI, () => fn(nL - 0.12, WH - 3.06, f + 3.03, 0.15)); at(kx, 0, kc, HP, () => fn(kW - 0.12, WH - 3.56, f + 3.53, 0.15)); };
-  exPart('grillBars', 'ff', c => c.grills === 'bars', () => grills(exGrill));
-  exPart('grillGrid', 'ff', c => c.grills === 'grid', () => grills(exGrillGrid));
-  exPart('grillDiamond', 'ff', c => c.grills === 'diamond', () => grills(exGrillDiamond));
+  exPart('railMs', 'ff', c => c.railing === 'ms', () => exMsRail());
+  exPart('railMsJaali', 'ff', c => c.railing === 'msJaali', () => exJaaliRail());
+  exPart('railClay', 'ff', c => c.railing === 'clay', () => exClayRail());
+  const onK = c => kitV(c) === 'balcony';
+  exPart('railMsK', 'ff', c => c.railing === 'ms' && onK(c), () => exMsRail(exRailRunK()));
+  exPart('railMsJaaliK', 'ff', c => c.railing === 'msJaali' && onK(c), () => exJaaliRail(exRailRunK()));
+  exPart('railClayK', 'ff', c => c.railing === 'clay' && onK(c), () => exClayRail(exRailRunK(0.18)));
+  const nz = zPo(nx) + T4 * nrm / 2, kx = (xKe1 + EAST_FF) / 2;
+  const grillK = (K, fn) => at(kx, 0, (K.w0 + K.w1) / 2, HP, () => fn(K.w0 - K.w1 - 0.12, K.head - K.sill - 0.06, f + K.sill + 0.03, 0.15));
+  for (const [nm, k, fn] of [['grillBars', 'bars', exGrill], ['grillGrid', 'grid', exGrillGrid], ['grillDiamond', 'diamond', exGrillDiamond]]) {
+    exPart(nm, 'ff', c => c.grills === k, () => at(nx, 0, nz, ANG + PI, () => fn(nL - 0.12, WH - 3.06, f + 3.03, 0.15)));
+    for (const v of ['box', 'wide']) exPart(nm + 'K.' + v, 'ff', c => c.grills === k && kv(v)(c), () => grillK(KV[v], fn));
+  }
   exPart('balconyPlants', 'ff', c => c.balconyPlants, () => {
     const rr = rng(4242), [rn, re] = exRailRuns();
     exAlong(rn[0], rn[1], L => { for (const s of [6.5, 17.0, 24.4]) exRailPlanter(-L / 2 + s, 2.6, rr); });
@@ -4111,13 +4334,13 @@ function buildFacades() {
   });
 
   /* labels that follow the features (S = 'Stone' / 'Sandstone' / 'Slate' / 'Painted') */
-  exLabel('out', c => c.stoneGate, (c, S) => [S + ' panel' + (c.gatePlants === 'hedge' ? ' + hedge planter' : ''), 'beside the gate'], c => (c.stoneName ? [-35.3, g + 10.0, zNo(-35.3) - 1.2] : [-33.8, g + 9.2, zNo(-33.8) - 1.2]));
-  exLabel('out', c => c.stoneFF, (c, S) => [S + ' panel', 'next to master bedroom window'], [-36.8, f + 11.0, zPo(-36.8) - 0.9]);
-  exLabel('out', c => c.slats || c.kitchenBox === 'woodpaint', c => (c.slats ? ['Wood-look slats', c.kitchenBox === 'woodpaint' ? 'kitchen window, wood-texture box' : 'kitchen window'] : ['Wood-texture paint', 'kitchen box']), [EAST_FF + 1.0, f + 12.3, -5.2]);
-  exLabel('out', c => c.stonePiers, (c, S) => [S + ' piers', 'shop + corner piers'], [1.2, gB + 1.0, -16.5]);
-  exLabel('out', c => c.stonePiers, (c, S) => [S + ' gate pier', ''], [-12.4, gB + 1.0, zNo(-12.4) - 1.4]);
-  exLabel('out', c => c.fins, () => ['Wood-look fins', 'master bedroom box'], c => (c.stoneFF ? [-31.0, f + 14.6, zPo(-31.0) - 1.0] : [-33.0, f + 12.8, zPo(-33.0) - 1.0]));
-  exLabel('out', c => c.stoneName, (c, S) => [S + ' nameplate panel', c.stoneGate ? 'next to the gate panel' : 'beside the gate'], c => [-29.5, c.stoneGate ? g + 7.7 : g + 8.6, zNo(-29.5) - 0.9]);
+  exLabel('out', sg, (c, S) => [S + ' panel' + (c.gatePlants === 'hedge' ? ' + hedge planter' : ''), 'beside the gate'], c => (sn(c) ? [-35.3, g + 10.0, zNo(-35.3) - 1.2] : [-33.8, g + 9.2, zNo(-33.8) - 1.2]));
+  exLabel('out', sf, (c, S) => [S + ' panel', 'next to master bedroom window'], [-36.8, f + 11.0, zPo(-36.8) - 0.9]);
+  exLabel('out', c => ((c.slats && (kv('box')(c) || kv('wide')(c))) || (c.kitchenBox === 'woodpaint' && kitBox(c))) && c.clKit === 'none', c => (c.slats ? ['Wood-look slats', c.kitchenBox === 'woodpaint' ? 'kitchen window, wood-texture box' : 'kitchen window'] : ['Wood-texture paint', 'kitchen box']), [EAST_FF + 1.0, f + 12.3, -5.2]);
+  exLabel('out', sp, (c, S) => [S + ' piers', 'shop + corner piers'], [1.2, gB + 1.0, -16.5]);
+  exLabel('out', sp, (c, S) => [S + ' gate pier', ''], [-12.4, gB + 1.0, zNo(-12.4) - 1.4]);
+  exLabel('out', c => c.fins, () => ['Wood-look fins', 'master bedroom box'], c => (sf(c) ? [-31.0, f + 14.6, zPo(-31.0) - 1.0] : [-33.0, f + 12.8, zPo(-33.0) - 1.0]));
+  exLabel('out', sn, (c, S) => [S + ' nameplate panel', sg(c) ? 'next to the gate panel' : 'beside the gate'], c => [-29.5, sg(c) ? g + 7.7 : g + 8.6, zNo(-29.5) - 0.9]);
   exLabel('out', c => c.chajjas || c.railing !== 'glass', c => {
     const long = { ms: 'MS railing', msJaali: 'MS jaali railing', clay: 'Terracotta jaali railing' }[c.railing], short = { ms: 'MS railing', msJaali: 'MS jaali', clay: 'clay jaali' }[c.railing];
     const sub = c.chajjas && c.railing === 'ms' ? 'cheapest details' : c.railing === 'clay' ? 'clay jaali blocks + coping' : c.railing === 'msJaali' ? 'laser-cut, powder coated' : c.chajjas ? 'over the windows' : 'powder coated';
@@ -4168,9 +4391,15 @@ function exCollRefresh() {
 }
 // show each feature part by its rule; idempotent, never throws, safe before boot (parts not built yet: nothing to do)
 function exFeatRefresh() {
-  try { for (const p of EX.parts) { const v = exVis(p.vis); if (p.g.visible !== v) p.g.visible = v; } } catch (e) { console.warn('facade features', e); }
+  try { for (const p of EX.parts) { const v = exVis(p.vis); if (v && p.lazy) exPartBuild(p); if (p.g.visible !== v) p.g.visible = v; } } catch (e) { console.warn('facade features', e); }
   try { if (typeof glBalcony === 'function') glBalcony(); } catch (e) { console.warn('balcony railing', e); }
   try { exCollRefresh(); } catch (e) { console.warn('feature collision', e); }
+  try { if (typeof doorsColl === 'function') doorsColl(); } catch (e) { /* doors not built yet */ }
+  try { for (const L of EX.layGroups || []) L.g.visible = exLay(L.expr); } catch (e) { console.warn('variant points', e); }
+  try { if (typeof elSync === 'function' && EL.tags.length) elSync(); } catch (e) { /* electrical not built yet */ }
+  try { if (typeof plSync === 'function' && PL.groups.length) plSync(); } catch (e) { /* plumbing not built yet */ }
+  try { if (typeof kitRefresh === 'function') kitRefresh(); } catch (e) { console.warn('kitchen variant', e); }
+  try { if (typeof clSync === 'function') clSync(); } catch (e) { console.warn('cladding finishes', e); }
   try { exLabelsRefresh(); } catch (e) { console.warn('facade labels', e); }
   try { exStoneTally(); } catch (e) { console.warn('stone tally', e); }
   try { SOLAR.on = !!EX.feat.solar; } catch (e) { /* p7 not run yet */ }
@@ -4212,11 +4441,13 @@ hook('view', () => {
 
 /* ---- stone tally + texts ---- */
 function exStoneArea(c) {
-  const S = EX.stoneFeat || {}; let a = 0;
-  if (c.stoneGate) a += (c.stoneName ? S.gateS : S.gate) || 0;
-  if (c.stoneFF) a += S.ff || 0;
-  if (c.stonePiers) a += S.piers || 0;
-  if (c.stoneName) a += S.name || 0;
+  const S = EX.stoneFeat || {}, clW = c.clGF === 'wall' || c.clGF === 'both', clP = c.clGF === 'piers' || c.clGF === 'both';
+  const sg = c.stoneGate && !clW, sn = c.stoneName && !clW;
+  let a = 0;
+  if (sg) a += (sn ? S.gateS : S.gate) || 0;
+  if (c.stoneFF && (c.clRoom || 'none') === 'none') a += S.ff || 0;
+  if (c.stonePiers && !clP) a += S.piers || 0;
+  if (sn) a += S.name || 0;
   return Math.round(a / 5) * 5;
 }
 // STONE[n] = stone of starting look n; STONE[state.fa] = what is switched on now; 'No stone' means no tile to buy
@@ -4267,6 +4498,549 @@ function exFacadeSummary() {
     return 'Facade: ' + a.join(', ') + '.';
   } catch (e) { return ''; }
 }
+
+/* ---------------- cladding trials, balcony screens, expert extras (Outside › Material trials, Cladding, Balcony screen) ----------------
+   Cladding: five parts of the facade, each with a coverage and a finish, to mix and match:
+     gf   ground floor street faces: the piers (shop fronts, corner, gate) and/or the lane wall west of the gate
+     kit  the kitchen side: the box over the road (or, with the kitchen balcony, the kitchen's wall behind it)
+     room the master bedroom's box over the lane
+     back the walls behind the corner balcony (bedroom 3's corner, or all of them)
+     top  the street parapets, as a band at the roof line
+   A coverage is geometry (a facade part per zone, coverage and kitchen version, drawn once); a finish only changes the
+   maps of that zone's material, so trying finishes costs nothing. 42 finishes in seven families (the elevation tiles
+   you found are among them, by their names), textured the first time they are picked.
+   Screens: the street corner of the balcony, partly screened, in nine materials; each segment is drawn the first time
+   it shows. The kitchen balcony (p3b) has its own screen.
+   Trials: combinations that set everything at once. Extras: plaster grooves, parapet planters, uplights on cladding. */
+const CL_S0 = EXO + 0.006, CL_T = 0.06, CL_FRONT = CL_S0 + CL_T;   // cladding: just in front of the plaster skin, 18 mm thick
+const CL_PIER = 0.14;                                                // pier cladding front (the sign band, at 0.15, stays proud)
+const CL_ZONES = ['gf', 'kit', 'room', 'back', 'top'];
+const CLD = { cfg: { gf: 'noir', kit: 'teak', room: 'desertSand', back: 'teak', top: 'hplCharcoal' }, tex: new Map(), mat: {}, areas: [], trial: 'mine', busy: false };
+for (const z of CL_ZONES) CLD.mat[z] = arch({ color: 0xd9d4cc, roughness: 0.85 });
+CLD.wash = exDecal(EX.t.wash, { color: 0xffcf96, opacity: 0, blending: THREE.AdditiveBlending, clippingPlanes: CLIP });
+CLD.wash.noCast = true; CLD.wash.visible = false;
+
+/* ---- textures ----
+   Rectangular units (bricks, slabs, tiles, panels) are painted into a seamless canvas by clUnits: each unit its own tone
+   and depth with a bevelled edge into the joint; wood planks and flutes have their own painters; stacked stone uses the
+   split-face painter of p2 with new colourways. Every texture is memoised by finish id. */
+const CL_PX = 512;
+function clUnits(S, SV, units, P, r) {
+  const N = S * SV, col = new Float32Array(N * 3), hgt = new Float32Array(N);
+  const n1 = exNoise(S, SV, S / 8, SV / 8, r), n2 = exFbm(S, SV, 6, Math.max(1, Math.round(6 * SV / S)), 4, 0.55, r), grit = exNoise(S, SV, S / 2, SV / 2, r);
+  for (let i = 0; i < N; i++) { col[i * 3] = P.joint[0]; col[i * 3 + 1] = P.joint[1]; col[i * 3 + 2] = P.joint[2]; }
+  const jt = (P.jointPx || 3) / 2, bev = P.bevel || 2.5;
+  for (const [ux, uy, uw, uh, tone, depth] of units) {
+    for (let y = Math.floor(uy); y < Math.ceil(uy + uh); y++) {
+      const yy = ((y % SV) + SV) % SV, dy = Math.min(y + 0.5 - uy, uy + uh - y - 0.5) - jt;
+      if (dy <= 0) continue;
+      for (let x = Math.floor(ux); x < Math.ceil(ux + uw); x++) {
+        const xx = ((x % S) + S) % S, dx = Math.min(x + 0.5 - ux, ux + uw - x - 0.5) - jt;
+        if (dx <= 0) continue;
+        const p = yy * S + xx, b = Math.min(1, Math.min(dx, dy) / bev);
+        const k = 1 + (n1[p] - 0.5) * (P.var1 ?? 0.12) + n2[p] * (P.var2 ?? 0.25) + (grit[p] - 0.5) * (P.grit ?? 0.08);
+        col[p * 3] = tone[0] * k; col[p * 3 + 1] = tone[1] * k; col[p * 3 + 2] = tone[2] * k;
+        hgt[p] = (depth + n2[p] * (P.relief ?? 0.3) + (grit[p] - 0.5) * (P.rough ?? 0.12)) * (0.3 + 0.7 * Math.sqrt(b));
+      }
+    }
+  }
+  return [col, hgt];
+}
+// units on a tu x tv ft tile: P.bw x P.bh ft each, running bond (or stack), tones picked at random, speckles, veins
+function clTexUnits(seed, P) {
+  const S = CL_PX, SV = Math.round(S * P.tv / P.tu), r = rng(seed), units = [];
+  const per = Math.round(P.tu / P.bw), rows = Math.round(P.tv / P.bh), bw = S / per, bh = SV / rows;
+  let wsum = 0; for (const t of P.tones) wsum += t[3] ?? 1;
+  const pick = () => { let q = r() * wsum; for (const t of P.tones) { q -= t[3] ?? 1; if (q <= 0) return t; } return P.tones[0]; };
+  for (let j = 0; j < rows; j++) {
+    const off = P.stack ? 0 : (j % 2) * bw * (P.shift ?? 0.5);
+    for (let i = 0; i < per; i++) { const t = pick(), v = 1 - (P.tvar ?? 0.12) / 2 + r() * (P.tvar ?? 0.12); units.push([i * bw + off, j * bh, bw, bh, [t[0] * v, t[1] * v, t[2] * v], 0.55 + r() * 0.25]); }
+  }
+  const [col, hgt] = clUnits(S, SV, units, P, r);
+  if (P.speck) for (let n = 0, m = S * SV * P.speck; n < m; n++) {
+    const p = (r() * S * SV) | 0, c = P.speckC[(r() * P.speckC.length) | 0], rad = r() < 0.3 ? 1 : 0;
+    for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) { const q = (((p / S | 0) + dy + SV) % SV) * S + ((p % S) + dx + S) % S; if (hgt[q] > 0.08) for (let d = 0; d < 3; d++) col[q * 3 + d] = c[d]; }
+  }
+  if (P.veins) {
+    const vn = exFbm(S, SV, 3, 2, 4, 0.55, r), ang = r() * 3, ca = Math.cos(ang) * 0.02, sa = Math.sin(ang) * 0.02;
+    for (let p = 0; p < S * SV; p++) { const x = p % S, y = p / S | 0, vv = Math.abs(Math.sin(x * ca + y * sa + vn[p] * 14)); if (vv < 0.05 && hgt[p] > 0.08) { const t = 1 - vv / 0.05; for (let d = 0; d < 3; d++) col[p * 3 + d] += (P.veins[d] - col[p * 3 + d]) * t * 0.6; } }
+  }
+  if (P.holes) for (let i = 0; i < P.holes.length; i++) {                                      // tie holes (board-formed concrete)
+    const [hx, hy] = P.holes[i], cx = hx * S, cy = hy * SV, rr = S * 0.012;
+    for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr); x <= cx + rr; x++) { const d = Math.hypot(x - cx, y - cy); if (d > rr) continue; const p = ((y + SV) % SV) * S + (x + S) % S; hgt[p] -= 0.4 * (1 - d / rr); for (let k = 0; k < 3; k++) col[p * 3 + k] *= 0.62; }
+  }
+  if (P.screws) for (let j = 0; j < rows; j++) for (let i = 0; i < per; i++) for (const [fx, fy] of [[0.12, 0.1], [0.88, 0.1], [0.12, 0.9], [0.88, 0.9], [0.5, 0.1], [0.5, 0.9]]) {
+    const cx = (i + fx) * bw + (P.stack ? 0 : (j % 2) * bw * 0.5), cy = (j + fy) * bh;
+    for (let y = Math.floor(cy - 2); y <= cy + 2; y++) for (let x = Math.floor(cx - 2); x <= cx + 2; x++) { if (Math.hypot(x - cx, y - cy) > 2.2) continue; const p = ((y + SV) % SV) * S + ((x % S) + S) % S; for (let k = 0; k < 3; k++) col[p * 3 + k] *= 0.7; }
+  }
+  return { col: exRGB(col, S, SV), nrm: exNormalCanvas(hgt, S, SV, P.k || 2.4), tu: P.tu, tv: P.tv };
+}
+// horizontal planks (wood-look HPL, board-formed concrete): grain along the plank, a groove between rows, butt joints
+function clTexPlanks(seed, P) {
+  const S = CL_PX, SV = Math.round(S * P.tv / P.tu), r = rng(seed), N = S * SV, rows = Math.round(P.tv / P.ph), rh = SV / rows;
+  const wA = exNoise(S, SV, 2, 4, r), wB = exNoise(S, SV, 3, 9, r), cl = exFbm(S, SV, 2, 4, 3, 0.5, r), pore = exNoise(S, SV, 14, SV / 2, r), fig = exNoise(S, SV, 1, 10, r);
+  const col = new Float32Array(N * 3), hgt = new Float32Array(N), jt = P.groove || 2.5, buts = [];
+  for (let j = 0; j < rows; j++) { const n = 1 + (r() * 2 | 0), off = r() * S; buts.push([...Array(n)].map((_, k) => (off + k * S / n) % S)); }
+  for (let y = 0; y < SV; y++) {
+    const j = Math.min(rows - 1, y / rh | 0), dy = Math.min(y + 0.5 - j * rh, (j + 1) * rh - y - 0.5), tone = 1 + ((j * 7919 % 13) / 13 - 0.5) * (P.rowVar ?? 0.12);
+    for (let x = 0; x < S; x++) {
+      const p = y * S + x;
+      let dxb = 1e9; for (const bx0 of buts[j]) dxb = Math.min(dxb, Math.abs(((x - bx0 + S * 1.5) % S) - S / 2));   // wrapped distance to a butt joint
+      const e = Math.min(dy, dxb) - jt / 2;
+      if (e <= 0) { col[p * 3] = P.joint[0]; col[p * 3 + 1] = P.joint[1]; col[p * 3 + 2] = P.joint[2]; hgt[p] = 0; continue; }
+      const s0 = (y / SV) * P.rings + wA[p] * 2.2 + wB[p] * 0.5 + fig[p] * 1.6, s = s0 - Math.floor(s0), late = Math.pow(s, 4);
+      const k = tone * (1 + (P.contrast ?? 1) * (0.06 - 0.28 * late + cl[p] * 0.3 - Math.max(0, 0.55 - pore[p]) * 0.35)) + (r() - 0.5) * 0.03;
+      col[p * 3] = P.base[0] * k; col[p * 3 + 1] = P.base[1] * k * (1 - late * 0.03); col[p * 3 + 2] = P.base[2] * k * (1 - late * 0.06);
+      hgt[p] = (0.6 - late * (P.emboss ?? 0.1)) * Math.min(1, e / 2.5);
+    }
+  }
+  if (P.holes) for (const [hx, hy] of P.holes) { const cx = hx * S, cy = hy * SV, rr = S * 0.013; for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr); x <= cx + rr; x++) { const d = Math.hypot(x - cx, y - cy); if (d > rr) continue; const p = ((y + SV) % SV) * S + (x + S) % S; hgt[p] = 0.2; for (let k = 0; k < 3; k++) col[p * 3 + k] *= 0.6; } }
+  return { col: exRGB(col, S, SV), nrm: exNormalCanvas(hgt, S, SV, P.k || 2.0), tu: P.tu, tv: P.tv };
+}
+// fluted terracotta: rounded vertical ribs, pieces 1 ft tall with a thin joint, a tone per piece
+function clTexFlute(seed, P) {
+  const S = CL_PX, r = rng(seed), N = S * S, ribs = Math.round(2 / P.pitch), rw = S / ribs, rowsN = 2, rh = S / rowsN;
+  const n1 = exNoise(S, S, 6, 6, r), grit = exNoise(S, S, S / 2, S / 2, r), col = new Float32Array(N * 3), hgt = new Float32Array(N), tones = [];
+  for (let j = 0; j < rowsN; j++) for (let i = 0; i < ribs; i++) tones.push(0.9 + r() * 0.2);
+  for (let y = 0; y < S; y++) {
+    const j = y / rh | 0, dy = Math.min(y + 0.5 - j * rh, (j + 1) * rh - y - 0.5);
+    for (let x = 0; x < S; x++) {
+      const p = y * S + x, i = x / rw | 0, u = (x + 0.5) / rw - i, prof = Math.sqrt(Math.max(0, 1 - Math.pow(2 * u - 1, 2)));
+      const k = tones[j * ribs + i] * (0.8 + 0.25 * prof) * (1 + (n1[p] - 0.5) * 0.15 + (grit[p] - 0.5) * 0.08);
+      const jn = dy < 1.6;
+      col[p * 3] = jn ? P.joint[0] : P.base[0] * k; col[p * 3 + 1] = jn ? P.joint[1] : P.base[1] * k; col[p * 3 + 2] = jn ? P.joint[2] : P.base[2] * k;
+      hgt[p] = jn ? 0 : prof * 0.9 + (grit[p] - 0.5) * 0.05;
+    }
+  }
+  return { col: exRGB(col, S, S), nrm: exNormalCanvas(hgt, S, S, 3.2), tu: 2, tv: 2 };
+}
+// stacked stone (ledgestone) colourways for p2's split-face painter: bigger, deeper ledges than the owner's mosaic
+const CL_LEDGE = { rows: 8, lmin: 0.14, lmax: 0.48, splitP: 0.28, gap: 0.9, chip: 3.0, bevel: 9, relief: 0.62, reliefMid: 0.35, cvar: 0.15, veinP: 0, band: 0.05, k: 5.2 };
+Object.assign(EX_STONE, {
+  noir: { ...CL_LEDGE, joint: [18, 18, 20], tones: [[[52, 52, 54], 0.3], [[70, 70, 72], 0.24], [[36, 36, 38], 0.24], [[96, 95, 93], 0.13], [[150, 147, 142], 0.09]] },
+  midnight: { ...CL_LEDGE, veinP: 0.75, veinLight: 150, joint: [14, 14, 15], tones: [[[30, 30, 32], 0.4], [[42, 42, 44], 0.3], [[58, 58, 60], 0.2], [[84, 84, 86], 0.1]] },
+  charcoalRed: { ...CL_LEDGE, joint: [22, 20, 20], tones: [[[60, 57, 56], 0.33], [[44, 42, 42], 0.25], [[150, 72, 52], 0.18], [[118, 60, 46], 0.13], [[84, 78, 75], 0.11]] },
+  mistyGrey: { ...CL_LEDGE, joint: [70, 72, 74], tones: [[[152, 154, 156], 0.3], [[128, 130, 133], 0.25], [[172, 172, 170], 0.2], [[106, 109, 113], 0.15], [[192, 190, 186], 0.1]] },
+  desertSand: { ...CL_LEDGE, joint: [120, 104, 82], tones: [[[224, 202, 162], 0.3], [[206, 181, 139], 0.25], [[234, 218, 188], 0.2], [[190, 164, 124], 0.15], [[242, 231, 208], 0.1]] },
+  organicBrown: { ...CL_LEDGE, joint: [44, 34, 28], tones: [[[122, 94, 70], 0.3], [[100, 76, 58], 0.25], [[142, 112, 84], 0.2], [[80, 62, 48], 0.15], [[164, 134, 102], 0.1]] },
+  camel: { ...CL_LEDGE, joint: [96, 78, 58], tones: [[[200, 172, 132], 0.3], [[182, 152, 112], 0.3], [[212, 188, 152], 0.2], [[162, 132, 98], 0.2]] },
+  autumn: { ...CL_LEDGE, joint: [48, 38, 30], tones: [[[164, 98, 60], 0.24], [[122, 82, 58], 0.2], [[198, 152, 98], 0.2], [[92, 76, 64], 0.16], [[212, 182, 132], 0.2]] },
+});
+// [family, label, note, cost, texture recipe, swatch colours]; recipes: ledge kind | units | planks | flute | plaster
+const CL_KINDS = [['ledge', 'Stacked stone', 1], ['brick', 'Brick tiles', 1], ['stone', 'Natural stone', 2], ['wood', 'Wood-look', 2], ['panel', 'Panels', 2], ['clay', 'Terracotta', 3], ['plaster', 'Plaster + concrete', 1]];
+const clBrick = (tones, joint, o) => ({ u: { tu: 3, tv: 2, bw: 0.75, bh: 0.25, jointPx: 4, bevel: 2, k: 2.6, var1: 0.1, var2: 0.22, grit: 0.14, joint, tones, ...o }, rough: 0.9 });
+const clSlabR = (tones, o) => ({ u: { tu: 4, tv: 2, bw: 2, bh: 1, stack: true, jointPx: 2.5, bevel: 3, k: 1.6, var1: 0.16, var2: 0.3, grit: 0.06, relief: 0.15, rough: 0.05, joint: [120, 116, 110], tones, ...o }, rough: 0.8 });
+const clPanelR = (tones, o, mat) => ({ u: { tu: 4, tv: 4, bw: 2, bh: 4, stack: true, jointPx: 4, bevel: 1.5, k: 1.2, var1: 0.05, var2: 0.08, grit: 0.03, relief: 0.05, rough: 0.02, joint: [22, 22, 24], tones, tvar: 0.05, ...o }, ...mat });
+const CL_LIB = {
+  noir: ['ledge', 'Noir black', 'ledgestone tile TL 00132 D: charcoal, graphite and jet black · ₹79/sq ft', 1, { ledge: 'noir' }, ['#2c2c2e', '#4a4a4c', '#8f8c87']],
+  midnight: ['ledge', 'Midnight black', 'TL 00112 E: black ledges with white veins · ₹69/sq ft', 1, { ledge: 'midnight' }, ['#1e1e20', '#3a3a3c', '#bdbdbd']],
+  charcoalRed: ['ledge', 'Charcoal red', 'TL 00105 B: charcoal with brick-red ledges · ₹69/sq ft', 1, { ledge: 'charcoalRed' }, ['#3a3838', '#8e4434', '#5a5452']],
+  mistyGrey: ['ledge', 'Misty grey', 'TL 00112 B: cool greys · ₹69/sq ft', 1, { ledge: 'mistyGrey' }, ['#7e8184', '#a6a8aa', '#c4c2be']],
+  desertSand: ['ledge', 'Desert sand', 'TL 00114 B buff beige: ivory, cream, honey · ₹69/sq ft', 1, { ledge: 'desertSand' }, ['#c9a979', '#e2cfa8', '#b49064']],
+  organicBrown: ['ledge', 'Organic brown', 'TL 00112 D: warm browns · ₹69/sq ft', 1, { ledge: 'organicBrown' }, ['#5e4636', '#8a6a4e', '#a3835f']],
+  camel: ['ledge', 'Camel beige', 'TL 00079 B, vitrified 9 mm (better outside) · ₹119/sq ft', 1, { ledge: 'camel' }, ['#a98a62', '#c9ab80', '#8f7150']],
+  autumn: ['ledge', 'Autumn rust', 'multicolour rust, gold and brown', 1, { ledge: 'autumn' }, ['#9a5f3c', '#c79a62', '#5e4c40']],
+  marble: ['ledge', 'Your split-face marble', 'the white/grey mosaic tile you have', 2, { ledge: 'marble' }, ['#e4e2dc', '#b9bbbd', '#8c9096']],
+  terracottaBrick: ['brick', 'Terracotta', 'brick tile TL 00071 C, terracotta nut, vitrified · ₹119/sq ft', 1, clBrick([[168, 86, 56], [150, 74, 48], [182, 98, 64], [140, 70, 50]], [200, 192, 180]), ['#a85a3a', '#c06a44', '#d8cdbd']],
+  crimson: ['brick', 'Crimson red', 'TL 00122 C, terracotta crimson · ₹61/sq ft', 1, clBrick([[170, 62, 46], [152, 52, 40], [186, 76, 56]], [205, 198, 188]), ['#a83c2c', '#c24e38', '#dcd2c4']],
+  mudBrown: ['brick', 'Mud brown', 'TL 00071 A, vitrified · ₹119/sq ft', 1, clBrick([[124, 92, 70], [108, 80, 62], [140, 106, 80]], [176, 168, 156]), ['#7a5a44', '#94704f', '#c0b5a5']],
+  rustBrick: ['brick', 'Rust brown', 'TL 00134 · ₹79/sq ft', 1, clBrick([[150, 84, 52], [128, 70, 46], [166, 100, 64], [112, 64, 44]], [70, 60, 52]), ['#8e5032', '#a8643e', '#3e3630']],
+  chocolateBrick: ['brick', 'Chocolate brick', 'TL 00133 · ₹79/sq ft', 1, clBrick([[88, 58, 44], [74, 48, 38], [100, 68, 50]], [190, 182, 170]), ['#583a2c', '#6c4834', '#cfc6b8']],
+  greyBrick: ['brick', 'Grey brick', 'greys and charcoal, like the house in your photo', 1, clBrick([[120, 118, 116], [98, 97, 96], [140, 138, 134], [80, 80, 82], [156, 150, 142]], [200, 198, 194]), ['#76746f', '#9a9893', '#d6d4cf']],
+  whiteBrick: ['brick', 'White brick', 'TL 00144, white-washed · ₹79/sq ft', 1, clBrick([[232, 230, 224], [218, 216, 210], [240, 238, 232]], [170, 168, 162], { var2: 0.12 }), ['#e8e6e0', '#d6d3cc', '#a9a7a1']],
+  speckle: ['brick', 'Chocolate speckle block', 'TL 00125: russet blocks flecked cream and tan · ₹79/sq ft', 1, clBrick([[110, 62, 44], [100, 56, 40], [118, 68, 48]], [44, 34, 30], { bw: 1.0, bh: 1 / 3, tu: 3, tv: 2, speck: 0.03, speckC: [[214, 196, 170], [178, 140, 102], [56, 40, 34]], var2: 0.1 }), ['#6c3e2c', '#7a4632', '#d6c4aa']],
+  dholpur: ['stone', 'Dholpur beige', 'sand-blasted Dholpur sandstone', 2, clSlabR([[216, 192, 164], [206, 182, 154], [224, 202, 176]], { veins: null }), ['#d4bea2', '#c8af90', '#e0ceb4']],
+  jaisalmer: ['stone', 'Jaisalmer yellow', 'golden limestone, tiny fossil specks', 2, clSlabR([[214, 178, 106], [204, 166, 96], [222, 188, 120]], { speck: 0.004, speckC: [[180, 140, 80], [232, 206, 150]] }), ['#cfa864', '#c29a58', '#dcbc80']],
+  kota: ['stone', 'Kota blue', 'leather-finish Kota stone', 1, clSlabR([[118, 132, 128], [106, 120, 118], [128, 140, 132]], { var2: 0.22 }), ['#6f7f7c', '#7d8c86', '#5f6f6d']],
+  greyGranite: ['stone', 'Grey granite', 'flamed, speckled (Sadarahalli-type)', 2, clSlabR([[150, 150, 148], [140, 140, 140]], { speck: 0.08, speckC: [[60, 60, 62], [200, 200, 198], [110, 110, 112]], var2: 0.1 }), ['#8f8f8d', '#a6a6a4', '#5e5e60']],
+  blackGranite: ['stone', 'Black granite', 'leather finish', 3, clSlabR([[44, 44, 46], [38, 38, 40]], { speck: 0.05, speckC: [[90, 90, 92], [24, 24, 26]], var2: 0.1 }), ['#262628', '#3a3a3c', '#555557']],
+  agraRed: ['stone', 'Agra red', 'red sandstone, as on the old forts', 2, clSlabR([[160, 86, 66], [148, 78, 60], [172, 98, 76]], { veins: [190, 120, 96] }), ['#9c5a44', '#b06a50', '#8a4c3a']],
+  teak: ['wood', 'Teak', 'exterior HPL planks, 6″, teak', 2, { pl: { tu: 4, tv: 2, ph: 0.5, rings: 34, base: [156, 98, 60], joint: [36, 24, 16] }, rough: 0.5 }, ['#9a5e3a', '#b47448', '#6e4028']],
+  walnut: ['wood', 'Walnut', 'exterior HPL planks, walnut', 2, { pl: { tu: 4, tv: 2, ph: 0.5, rings: 30, base: [98, 64, 44], joint: [24, 16, 12] }, rough: 0.5 }, ['#5e3e2a', '#74503a', '#3e281c']],
+  oak: ['wood', 'Light oak', 'exterior HPL planks, natural oak', 2, { pl: { tu: 4, tv: 2, ph: 0.5, rings: 40, base: [196, 160, 116], joint: [80, 62, 44], contrast: 0.8 }, rough: 0.55 }, ['#c4a074', '#d6b88c', '#9c7c56']],
+  ash: ['wood', 'Ash grey', 'exterior HPL planks, weathered grey', 2, { pl: { tu: 4, tv: 2, ph: 0.5, rings: 36, base: [150, 142, 132], joint: [52, 50, 48], contrast: 0.7 }, rough: 0.6 }, ['#958d84', '#aaa39a', '#6e6860']],
+  hplCharcoal: ['panel', 'Charcoal HPL', 'exterior compact laminate, 2′ × 4′, open joints', 2, clPanelR([[58, 60, 63]], {}, { rough: 0.45 }), ['#3a3c3f', '#45474a', '#161618']],
+  hplConcrete: ['panel', 'Concrete HPL', 'concrete-look laminate panels', 2, clPanelR([[150, 148, 144], [142, 140, 136]], { var1: 0.14, var2: 0.2, grit: 0.08, speck: 0.01, speckC: [[110, 108, 104]] }, { rough: 0.7 }), ['#94928e', '#a3a19c', '#2a2a2c']],
+  hplTerra: ['panel', 'Terracotta HPL', 'solid-colour laminate in a clay red', 2, clPanelR([[166, 92, 66]], {}, { rough: 0.5 }), ['#a65c42', '#b8694c', '#24201e']],
+  fcPlank: ['panel', 'Fibre-cement planks', '8″ planks with a wood-grain emboss, painted', 1, { pl: { tu: 4, tv: 2, ph: 2 / 3, rings: 22, base: [190, 186, 178], joint: [96, 94, 90], contrast: 0.25, emboss: 0.35, groove: 4, rowVar: 0.03 }, rough: 0.8 }, ['#bcb8b0', '#a8a49c', '#5e5c58']],
+  acp: ['panel', 'ACP, champagne', 'aluminium composite: a shop-front look; dents, and check it is FR grade', 2, clPanelR([[196, 180, 150]], { var1: 0.02, var2: 0.03, grit: 0.01 }, { rough: 0.32, metal: 0.55 }), ['#c4b496', '#d6c8ac', '#1e1e1e']],
+  corten: ['panel', 'Corten-look', 'rust-finish panels', 3, clPanelR([[134, 70, 40], [120, 62, 36], [146, 80, 46]], { var1: 0.3, var2: 0.4, grit: 0.12, speck: 0.03, speckC: [[90, 44, 26], [168, 98, 56]] }, { rough: 0.85 }), ['#86462a', '#9a5432', '#5a2e1c']],
+  fluted: ['clay', 'Fluted terracotta', 'clay tiles with 2″ vertical ribs', 3, { fl: { pitch: 1 / 6, base: [176, 92, 60], joint: [120, 70, 50] }, rough: 0.85 }, ['#ae5c3c', '#c46c48', '#8e4a30']],
+  fluteBuff: ['clay', 'Fluted buff clay', 'the same ribs in a sand-fired clay', 3, { fl: { pitch: 1 / 6, base: [206, 170, 126], joint: [150, 120, 90] }, rough: 0.85 }, ['#c9a77c', '#dab890', '#a88a64']],
+  clayTile: ['clay', 'Terracotta tiles', 'flat 12″ × 6″ clay tiles, stack bond', 2, clBrick([[178, 96, 64], [166, 86, 58], [188, 106, 70]], [150, 120, 100], { bw: 1, bh: 0.5, tu: 4, tv: 2, stack: true, jointPx: 2.5, var2: 0.15 }), ['#b0603e', '#c06e48', '#94765e']],
+  romanBrick: ['clay', 'Slim Roman brick', 'long, thin clay bricks (18″ × 2″)', 2, clBrick([[170, 108, 78], [150, 92, 66], [186, 126, 92], [128, 82, 60]], [210, 200, 186], { bw: 1.5, bh: 1 / 6, tu: 3, tv: 2, jointPx: 3, shift: 0.33 }), ['#a86c4e', '#bc7e5c', '#d9cfc0']],
+  lime: ['plaster', 'Lime plaster', 'warm white, hand-trowelled', 2, { pt: { hex: '#ece4d4', seed: 211, rough: 0.8 }, rough: 0.95 }, ['#ece4d4', '#e0d6c4', '#f4eee2']],
+  limeOchre: ['plaster', 'Ochre lime', 'earthy yellow lime wash', 2, { pt: { hex: '#d6aa64', seed: 213, rough: 0.8 }, rough: 0.95 }, ['#d4a862', '#c89a56', '#e0bc7c']],
+  micro: ['plaster', 'Microcement', 'seamless grey, a soft cloud', 2, { pt: { hex: '#a7a5a0', seed: 217, rough: 0.4 }, rough: 0.6 }, ['#a6a49f', '#9a9893', '#b8b6b1']],
+  board: ['plaster', 'Board-formed concrete', 'the look of shuttered concrete', 2, { pl: { tu: 4, tv: 2, ph: 1 / 3, rings: 18, base: [150, 148, 144], joint: [120, 118, 114], contrast: 0.35, emboss: 0.4, groove: 1.5, rowVar: 0.08, holes: [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] }, rough: 0.85 }, ['#93918c', '#a3a19c', '#7c7a76']],
+  rustic: ['plaster', 'Rustic texture paint', 'roller texture in the wall colour: the cheapest', 1, { pt: { hex: '#e8e2d6', seed: 219, rough: 2.2 }, rough: 0.95 }, ['#e6e0d4', '#d8d2c6', '#f0ebe1']],
+};
+// the textures and material values of a finish, made the first time it is used
+function clMake(id) {
+  if (CLD.tex.has(id)) return CLD.tex.get(id);
+  const L = CL_LIB[id] || CL_LIB.noir, R = L[4];
+  let out = null;
+  try {
+    if (R.ledge) {
+      if (R.ledge === 'marble') out = { map: EX.t.stone.marble.map, nrm: EX.t.stone.marble.nrm, rough: 0.55, ns: 1.0 };
+      else { const sf = texSplitFace(CL_PX, 31 + Object.keys(EX_STONE).indexOf(R.ledge), R.ledge); out = { map: TX(sf[0], 2), nrm: TX(sf[2], 2, false), rough: 0.78, ns: 1.1 }; }
+    } else if (R.u || R.pl || R.fl) {
+      const t = R.u ? clTexUnits(101 + id.length * 7, R.u) : R.pl ? clTexPlanks(131 + id.length * 5, R.pl) : clTexFlute(151, R.fl);
+      out = { map: TX(t.col, t.tu, true, t.tv), nrm: TX(t.nrm, t.tu, false, t.tv), rough: R.rough ?? 0.8, metal: R.metal || 0, ns: 1.0 };
+    } else if (R.pt) {
+      out = { map: TX(texPlaster(R.pt.hex, R.pt.seed), 6), nrm: TX(exTexPlasterN(R.pt.seed, 512, R.pt.rough), 2.2, false), rough: R.rough ?? 0.95, ns: 0.8 };
+    }
+  } catch (e) { console.warn('cladding texture ' + id, e); }
+  if (!out) out = { map: EX.t.plaster, nrm: EX.t.plasterN, rough: 0.9, ns: 0.7 };
+  CLD.tex.set(id, out);
+  return out;
+}
+// give zone z the finish now chosen for it
+function clApply(z) {
+  const m = CLD.mat[z], id = CL_LIB[CLD.cfg[z]] ? CLD.cfg[z] : 'noir', t = clMake(id);
+  try {
+    exMap(m, 'map', t.map); exMap(m, 'normalMap', t.nrm);
+    m.color.setHex(0xffffff); m.roughness = t.rough ?? 0.8; m.metalness = t.metal || 0; m.normalScale.set(t.ns ?? 1, t.ns ?? 1);
+  } catch (e) { console.warn('cladding finish ' + z, e); }
+}
+// swatch (a CSS background) for a finish, from its family and three colours
+function clSwatch(id) {
+  const [fam, , , , , c] = CL_LIB[id];
+  if (fam === 'ledge') return `linear-gradient(0deg,${c[0]} 0 12%,${c[1]} 12% 27%,${c[2]} 27% 33%,${c[1]} 33% 55%,${c[0]} 55% 63%,${c[2]} 63% 80%,${c[1]} 80%)`;
+  if (fam === 'brick') return `repeating-linear-gradient(90deg,${c[0]} 0 13px,${c[2]} 13px 14.5px,${c[1]} 14.5px 27px,${c[2]} 27px 28.5px),repeating-linear-gradient(0deg,transparent 0 7px,${c[2]} 7px 8.5px)`;
+  if (fam === 'stone') return `linear-gradient(90deg,transparent 49%,rgba(0,0,0,.22) 49% 51%,transparent 51%),linear-gradient(135deg,${c[0]},${c[2]} 55%,${c[1]})`;
+  if (fam === 'wood') return `repeating-linear-gradient(0deg,${c[0]} 0 8px,${c[1]} 8px 9.5px,${c[0]} 9.5px 10px,${c[2]} 10px 11px)`;
+  if (fam === 'panel') return `linear-gradient(90deg,${c[0]} 0 48%,${c[2]} 48% 52%,${c[1]} 52%)`;
+  if (fam === 'clay') return id.startsWith('flut') ? `repeating-linear-gradient(90deg,${c[2]} 0 1px,${c[0]} 1px 4px,${c[1]} 4px 6px)` : `repeating-linear-gradient(0deg,${c[0]} 0 6px,${c[2]} 6px 7px,${c[1]} 7px 13px,${c[2]} 13px 14px)`;
+  return `radial-gradient(circle at 30% 30%,${c[2]},${c[0]} 60%,${c[1]})`;
+}
+
+/* ---- geometry ---- */
+// a slab on face F ({ p: point at u = 0, du: along (to the right seen from outside), dn: out }), u0..u1 along, y0..y1 up,
+// from s0 to s0 + t out of the face; UVs in feet in the face (u, y), so courses and planks line up across a window
+function clSlab(F, u0, u1, y0, y1, s0, t, m) {
+  if (u1 - u0 < 1e-3 || y1 - y0 < 1e-3) return 0;
+  const s1 = s0 + t, P = (u, s, y) => [F.p[0] + F.du[0] * u + F.dn[0] * s, y, F.p[1] + F.du[1] * u + F.dn[1] * s];
+  const pos = [], nor = [], uv = [];
+  const quad = (a, b, c, d, n, ta, tb, tc, td) => {
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const cx = e1[1] * e2[2] - e1[2] * e2[1], cy = e1[2] * e2[0] - e1[0] * e2[2], cz = e1[0] * e2[1] - e1[1] * e2[0];
+    const V = cx * n[0] + cy * n[1] + cz * n[2] >= 0 ? [[a, ta], [b, tb], [c, tc], [a, ta], [c, tc], [d, td]] : [[a, ta], [c, tc], [b, tb], [a, ta], [d, td], [c, tc]];
+    for (const [p, q] of V) { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); uv.push(q[0], q[1]); }
+  };
+  const N = [F.dn[0], 0, F.dn[1]], D = [F.du[0], 0, F.du[1]];
+  quad(P(u0, s1, y0), P(u1, s1, y0), P(u1, s1, y1), P(u0, s1, y1), N, [u0, y0], [u1, y0], [u1, y1], [u0, y1]);
+  quad(P(u0, s0, y0), P(u0, s1, y0), P(u0, s1, y1), P(u0, s0, y1), [-D[0], 0, -D[2]], [s0, y0], [s1, y0], [s1, y1], [s0, y1]);
+  quad(P(u1, s0, y0), P(u1, s1, y0), P(u1, s1, y1), P(u1, s0, y1), D, [s0, y0], [s1, y0], [s1, y1], [s0, y1]);
+  quad(P(u0, s0, y1), P(u1, s0, y1), P(u1, s1, y1), P(u0, s1, y1), [0, 1, 0], [u0, s0], [u1, s0], [u1, s1], [u0, s1]);
+  quad(P(u0, s0, y0), P(u1, s0, y0), P(u1, s1, y0), P(u0, s1, y0), [0, -1, 0], [u0, s0], [u1, s0], [u1, s1], [u0, s1]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  add(g, m);
+  return (u1 - u0) * (y1 - y0);
+}
+const clFE = x => ({ p: [x, 0], du: [0, -1], dn: [1, 0] });                                // an east face at x: u = -z
+const clFN = fz => ({ p: [0, fz(0)], du: [-1 / nrm, -kN / nrm], dn: [kN / nrm, -1 / nrm] });  // a north face on line fz: u = -x·nrm
+const clUN = x => -x * nrm;
+// slabs over [u0, u1, y0, y1, holes] rectangles on a face; returns the clad area (sq ft)
+function clSlabs(F, m, list) { let a = 0; for (const [u0, u1, y0, y1, holes] of list) for (const [p, q, ya, yb] of cuRects(u0, u1, y0, y1, holes || [])) a += clSlab(F, p, q, ya, yb, CL_S0, CL_T, m); return a; }
+// the street piers' cladding: like their paint skins (p4 exPierSkins) at offset o, without the beams (the sign band covers them)
+function clPierSkins(m, o) {
+  const g = H.gf, top = H.gf + 10.0, c5 = colBox(COLS[5]), c6 = colBox(COLS[6]), c8 = colBox(COLS[8]), c9 = colBox(COLS[9]), c10 = colBox(COLS[10]);
+  bxr(0, o, g, top, c5.z0, c5.z1, m); bxr(-0.3, o, g, top, c5.z0 - o, c5.z0, m);
+  bxr(0, o, g, top, c6.z0, c6.z1, m); bxr(-0.3, o, g, top, c6.z0 - o, c6.z0, m); bxr(-0.3, o, g, top, c6.z1, c6.z1 + o, m);
+  bxr(0, o, g, top, c8.z0, c8.z1, m); bxr(c8.x0, o, g, top, c8.z0 - o, c8.z0, m); bxr(-0.3, o, g, top, c8.z1, c8.z1 + o, m); bxr(c8.x0 - o, c8.x0, g, top, c8.z0 - o, c8.z0 + 0.3, m);
+  bxr(c9.x0, c9.x1, g, top, c9.z0 - o, c9.z0, m); bxr(c9.x0 - o, c9.x0, g, top, c9.z0 - o, c9.z1, m); bxr(c9.x1, c9.x1 + o, g, top, c9.z0 - o, c9.z0 + 0.3, m);
+  bxr(c10.x0, c10.x1, g, top, c10.z0 - o, c10.z0, m); bxr(c10.x1, c10.x1 + o, g, top, c10.z0 - o, c10.z1, m);
+  const w = (c5.z1 - c5.z0) + 0.3 + (c6.z1 - c6.z0) + 0.6 + (c8.z1 - c8.z0) + (-c8.x0) + 0.6 + (c9.x1 - c9.x0) + (c9.z1 - c9.z0) + 0.3 + (c10.x1 - c10.x0) + (c10.z1 - c10.z0);
+  return w * (top - g);
+}
+// uplight at the foot of cladding: a small fixture and a soft wash up the face (shows at night with Cladding uplights)
+function clWash(F, u, y, s, h, w) {
+  const P = [F.p[0] + F.du[0] * u + F.dn[0] * s, F.p[1] + F.du[1] * u + F.dn[1] * s], ry = Math.atan2(F.dn[0], F.dn[1]);
+  at(P[0], 0, P[1], ry, () => { bx(0.3, 0.1, 0.22, 0, y, 0.12, EX.fixture); bx(0.2, 0.02, 0.14, 0, y + 0.1, 0.12, EX.light); add(new THREE.PlaneGeometry(w, h), CLD.wash, 0, y + 0.12 + h / 2, 0.012); });
+}
+// one facade part per zone, coverage (and kitchen version for the kitchen side); records its clad area for the labels
+function clZone(z, name, floor, vis, fn) {
+  const rec = { z, name, vis, a: 0 };
+  exPart('cl.' + name, floor, vis, () => { rec.a = fn(CLD.mat[z]) || 0; });
+  CLD.areas.push(rec);
+}
+function clAreaNow(z) { let a = 0; for (const r of CLD.areas) if (r.z === z && exVis(r.vis)) a += r.a; return Math.round(a / 5) * 5; }
+function buildCladding() {
+  const g = H.gf, f = H.ff, r = H.rf, yt = r - H.slab, gC = H.ff - H.slab, F = CL_FRONT, uK2 = -zK2;
+  const FE = clFE, FN = clFN, uN = clUN, FK = { p: [EAST_FF, zK2], du: [-1, 0], dn: [0, -1] };
+  // ground floor: the piers and/or the lane wall west of the gate (under the first-floor projection, plinth to soffit)
+  clZone('gf', 'gf.piers', 'gf', c => c.clGF === 'piers' || c.clGF === 'both', m => {
+    const a = clPierSkins(m, CL_PIER);
+    for (const z of [-10.5, -23.6]) clWash(FE(0), -z, g, CL_PIER, 8.5, 1.6);
+    return a;
+  });
+  clZone('gf', 'gf.wall', 'gf', c => c.clGF === 'wall' || c.clGF === 'both', m => {
+    const a = clSlabs(FN(zNo), m, [[uN(xStE1), uN(xWo), g, gC]]);
+    for (const x of [-37.4, -30.0]) clWash(FN(zNo), uN(x), g, F, 9.5, 2.2);
+    return a;
+  });
+  // kitchen side: the box face between the slab bands, round the version's opening (or the wall behind the kitchen balcony)
+  const yk0 = f + 0.1, yk1 = r - 0.5;
+  for (const v of ['box', 'wide', 'french']) {
+    const K = KV[v], hole = [[-K.w0, -K.w1, f + K.sill, f + K.head]];
+    const cov = { strip: [[7.13, uK2 + F, yk0, yk1, hole]], column: [[Math.max(0.05, -K.w0 - 1.0), Math.min(uK2 + F, -K.w1 + 1.0), yk0, yk1, hole]], full: [[0.05, uK2 + F, yk0, yk1, hole]] };
+    for (const k of ['strip', 'column', 'full']) clZone('kit', 'kit.' + k + '.' + v, 'ff', c => c.clKit === k && kitV(c) === v, m => {
+      let a = clSlabs(FE(EAST_FF), m, cov[k]);
+      if (k === 'full') a += clSlabs(FK, m, [[-F, EAST_FF - 0.02, f, yt]]);
+      const [u0, u1] = cov[k][0]; for (const u of k === 'strip' ? [8.6] : [u0 + 1.0, u1 - 1.0]) if (!(u > -K.w0 - 0.4 && u < -K.w1 + 0.4)) clWash(FE(EAST_FF), u, yk0, F, 8.0, 2.0);
+      return a;
+    });
+  }
+  { const B = KV.balcony, holes = [[-B.d0, -B.d1, f, f + DH], [-B.s0, -B.s1, f + 3.0, f + 7.0]];
+    const cov = { strip: [[7.13, uK2, f, yt, holes]], column: [[1.75, 8.75, f, yt, holes]], full: [[-zS, uK2, f, yt, holes]] };
+    for (const k of ['strip', 'column', 'full']) clZone('kit', 'kit.' + k + '.balcony', 'ff', c => c.clKit === k && kitV(c) === 'balcony', m => clSlabs(FE(0), m, cov[k])); }
+  // bedroom side: the master bedroom's box over the lane
+  const yr0 = f + 0.1, yr1 = r - 0.5, wn = [[uN(nw1), uN(nw0), f + 3.0, f + WH]];
+  const rc = { panel: [[uN(-34.6), uN(-38.95), yr0, yr1]], column: [[uN(nw1) - 1.2, uN(nw0) + 1.2, yr0, yr1, wn]], full: [[uN(xStE2), uN(xWo), yr0, yr1, wn]] };
+  for (const k of ['panel', 'column', 'full']) clZone('room', 'room.' + k, 'ff', c => c.clRoom === k, m => {
+    const a = clSlabs(FN(zPo), m, rc[k]);
+    for (const x of k === 'panel' ? [-36.8] : k === 'column' ? [-34.0, -29.9] : [-37.6, -34.2, -29.6, -27.6]) clWash(FN(zPo), uN(x), yr0, F, 8.5, 2.0);
+    return a;
+  });
+  // the walls behind the corner balcony (floor to soffit): bedroom 3's two walls, or all of them
+  const lg = [[uN(xShB1), uN(xT2e2), f, f + WH]], dg = [[-dw0FF, -dw1FF, f, f + WH]], east = m => clSlabs(FE(0), m, [[uK2, -zNo(0) + F, f, yt, dg]]);
+  clZone('back', 'back.corner', 'ff', c => c.clBack === 'corner', m => clSlabs(FN(zNo), m, [[-F, uN(xShB1), f, yt]]) + east(m));
+  clZone('back', 'back.all', 'ff', c => c.clBack === 'all', m => clSlabs(FN(zNo), m, [[-F, uN(xStE2), f, yt, lg]]) + east(m));
+  // the street parapets: a band from the roof slab to the coping
+  const yp0 = r - 0.5, yp1 = exYP - 0.07;
+  clZone('top', 'top.band', 'rf', c => c.clTop === 'band', m => clSlabs(FN(zPo), m, [[uN(EAST_FF) - F, uN(xWo), yp0, yp1]]) + clSlabs(FE(EAST_FF), m, [[0.05, -zPo(EAST_FF) + F, yp0, yp1]]));
+  // labels: the finish, its area, where
+  const word = z => { const L = CL_LIB[CLD.cfg[z]] || CL_LIB.noir, fam = { ledge: 'ledgestone', brick: 'brick tiles', stone: '', wood: 'wood-look', panel: '', clay: '', plaster: '' }[L[0]]; return L[1] + (fam ? ' ' + fam : ''); };
+  const where = { gf: c => ({ piers: 'piers', wall: 'lane wall', both: 'piers + lane wall' })[c.clGF], kit: c => (kitV(c) === 'balcony' ? 'kitchen wall, on the balcony' : 'kitchen box'), room: () => 'master bedroom box', back: () => 'balcony walls', top: () => 'street parapets' };
+  const pos = { gf: c => (c.clGF === 'piers' ? [1.6, g + 9.0, -16.5] : [-33.6, g + 11.3, zNo(-33.6) - 1.6]), kit: [EAST_FF + 1.4, f + 10.6, -8.4], room: [-36.4, f + 11.8, zPo(-36.4) - 1.3], back: [-5.5, f + 10.2, zNo(-5.5) - 1.7], top: [-12.0, r + 4.4, zPo(-12) - 1.1] };
+  const zk = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: 'clTop' };
+  for (const z of CL_ZONES) exLabel('out', c => c[zk[z]] && c[zk[z]] !== 'none', c => [word(z), `≈ ${clAreaNow(z)} sq ft · ${where[z](c)}`], pos[z]);
+  buildScreens(); buildExtras();
+}
+// finishes are textured when their zone first shows (and again when picked): exFeatRefresh (p4) calls this
+function clSync() {
+  const zk = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: 'clTop' };
+  CLD.applied = CLD.applied || {};
+  for (const z of CL_ZONES) if (EX.feat[zk[z]] && EX.feat[zk[z]] !== 'none' && CLD.applied[z] !== CLD.cfg[z]) { clApply(z); CLD.applied[z] = CLD.cfg[z]; }
+  try { CLD.wash.opacity = EX.wash.opacity; CLD.wash.visible = !!EX.feat.cladLights && EX.wash.visible; } catch (e) { /* before p2b2 */ }
+}
+hook('sun', () => { try { CLD.wash.opacity = EX.wash.opacity; CLD.wash.visible = !!EX.feat.cladLights && EX.wash.visible; } catch (e) { /* cosmetic */ } });
+
+/* ---- balcony screens ----
+   Full height (balcony floor to the roof soffit) or a top band, fixed just outside the slab edge so the railing stays
+   inside as the guard. Segments: N1 in front of toilet 2, N2 the living-room glass, N3 bedroom 3's north wall, N4 the
+   last 7 ft to the corner, E1 the first 7 ft down the road side, E2 the rest of bedroom 3's side; K the kitchen balcony. */
+const SCR_D = 0.3;                                                       // screen centre line, out of the slab edge
+const SCR_T = {
+  clayJaali: ['Terracotta jaali', 'clay jaali blocks in a slim steel frame', 2, 'repeating-radial-gradient(circle at 25% 25%,#4a2a1c 0 3px,#b0603e 3.5px 7px)'],
+  clayBaguette: ['Terracotta baguettes', 'horizontal clay rods on steel posts', 3, 'repeating-linear-gradient(0deg,#b4643f 0 4px,rgba(0,0,0,.55) 4px 7px)'],
+  clayFin: ['Terracotta fins', 'vertical clay baguettes', 3, 'repeating-linear-gradient(90deg,#b4643f 0 4px,rgba(0,0,0,.55) 4px 8px)'],
+  woodLouvre: ['Wood-look louvres', 'angled aluminium fins, wood finish', 2, 'repeating-linear-gradient(60deg,#9a5e3a 0 4px,#5a3a26 4px 6px,rgba(0,0,0,.5) 6px 9px)'],
+  msJaali: ['MS jaali', 'laser-cut steel, powder coated', 2, 'repeating-radial-gradient(circle,#2e3135 0 2px,#d8d4cc 2.5px 4px)'],
+  grc: ['White GRC jaali', 'precast fibre-concrete panels', 3, 'repeating-radial-gradient(circle,#ece9e2 0 4px,#6a6f75 4.5px 6px)'],
+  perf: ['Perforated metal', 'bronze powder-coated aluminium', 2, 'repeating-radial-gradient(circle,#2a2a2a 0 1.2px,#7a6450 1.6px 4px)'],
+  green: ['Creeper screen', 'steel mesh with creepers (madhumalti, bougainvillea)', 1, 'radial-gradient(circle at 30% 40%,#5f8a3c,#3e6428 60%,#2b2d30)'],
+  chik: ['Bamboo chiks', 'roll-down blinds: cheapest, seasonal', 1, 'repeating-linear-gradient(0deg,#c9a25e 0 3px,#8a6a38 3px 4px)'],
+};
+const SCR_COV = { none: [], corner: ['N4', 'E1'], road: ['E1', 'E2'], cornerRoad: ['N4', 'E1', 'E2'], wrap: ['N1', 'N3', 'N4', 'E1', 'E2'], band: ['N1', 'N2', 'N3', 'N4', 'E1', 'E2'] };
+// screen materials, made when a screen is first drawn
+function scrMat(k) {
+  CLD.sm = CLD.sm || {};
+  if (CLD.sm[k]) return CLD.sm[k];
+  const S = 256, alpha = (fn, w = S, h = S) => { const [c, x] = cv(w, h), im = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = fn(i / w, j / h) ? 255 : 0, o = (j * w + i) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; } x.putImageData(im, 0, 0); return c; };
+  let m;
+  if (k === 'jaaliClay') {                                                // 8" clay blocks, four round openings each, 4 x 4 blocks
+    const [c, x] = cv(512), r = rng(71), B = 128;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const t = 0.88 + r() * 0.22; x.fillStyle = `rgb(${176 * t | 0},${94 * t | 0},${60 * t | 0})`; x.fillRect(i * B, j * B, B, B); x.fillStyle = 'rgba(70,40,28,.85)'; x.fillRect(i * B, j * B, B, 4); x.fillRect(i * B, j * B, 4, B); }
+    const holes = (u, v) => { const a = (u * 4) % 1, b = (v * 4) % 1; return [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]].some(([p, q]) => Math.hypot(a - p, b - q) < 0.17); };
+    m = arch({ map: TX(c, 8 / 3), alphaMap: TX(alpha((u, v) => !holes(u, v), 512, 512), 8 / 3, false), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.88 });
+  } else if (k === 'grc') {
+    m = arch({ color: 0xece9e2, alphaMap: TX(alpha((u, v) => Math.abs(Math.sin(PI * u * 2) * Math.sin(PI * v * 2)) < 0.62 || Math.abs(Math.sin(PI * (u + v) * 2)) < 0.12), 2, false), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 });
+  } else if (k === 'perf') {
+    m = arch({ color: 0x7a6450, alphaMap: TX(alpha((u, v) => { const a = (u * 4) % 1, b = (v * 4) % 1, a2 = (u * 4 + 0.5) % 1, b2 = (v * 4 + 0.5) % 1; return Math.hypot(a - 0.5, b - 0.5) > 0.28 && Math.hypot(a2 - 0.5, b2 - 0.5) > 0.28; }), 0.5, false), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.45, metalness: 0.5 });
+  } else if (k === 'mesh') {
+    m = arch({ color: 0x2b2d30, alphaMap: TX(alpha((u, v) => (u * 4) % 1 < 0.06 || (v * 4) % 1 < 0.06), 1, false), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.4 });
+  } else if (k === 'chik') {
+    const [c, x] = cv(64, 256), r = rng(73);
+    for (let j = 0; j < 256; j += 8) { const t = 0.85 + r() * 0.3; x.fillStyle = `rgb(${200 * t | 0},${162 * t | 0},${96 * t | 0})`; x.fillRect(0, j, 64, 6); }
+    x.fillStyle = '#5a3e22'; x.fillRect(30, 0, 3, 256);
+    m = arch({ map: TX(c, 0.5, true, 1), alphaMap: TX(alpha((u, v) => (v * 256) % 8 < 6 || Math.abs(u - 0.49) < 0.03, 64, 256), 0.5, false, 1), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 });
+  } else if (k === 'grcFrame') m = arch({ color: 0xe8e5de, roughness: 0.8 });
+  else if (k === 'bamboo') m = arch({ color: 0xb08a4e, roughness: 0.8 });
+  CLD.sm[k] = m;
+  return m;
+}
+const scrPlane = (w, h, x, y, z, m) => add(exUV(new THREE.PlaneGeometry(w, h), w, h), m, x, y + h / 2, z);
+// steel channels top and bottom and posts every ~step ft (depth d across the screen); returns the bay count
+function scrFrame(L, y0, y1, m, d, step, pw = 0.12) {
+  bx(L + 0.1, 0.14, d, 0, y0, 0, m); bx(L + 0.1, 0.14, d, 0, y1 - 0.14, 0, m);
+  const n = Math.max(1, Math.round(L / step));
+  for (let i = 0; i <= n; i++) bx(pw, y1 - y0, d, -L / 2 + i * L / n, y0, 0, m);
+  return n;
+}
+// builders in the frame of a run (exAlong, p4): x along it, z towards the balcony, the screen centred on z = 0
+const SCR_B = {
+  clayJaali: (L, y0, y1) => { const n = scrFrame(L, y0, y1, EX.ms, 0.34, 5), s = L / n, h = y1 - y0 - 0.28; for (let i = 0; i < n; i++) for (const dz of [-0.13, 0.13]) scrPlane(s - 0.12, h, -L / 2 + (i + 0.5) * s, y0 + 0.14, dz, scrMat('jaaliClay')); },
+  clayBaguette: (L, y0, y1) => { const n = scrFrame(L, y0, y1, EX.ms, 0.3, 5, 0.1), s = L / n; for (let i = 0; i < n; i++) for (let y = y0 + 0.22; y < y1 - 0.3; y += 0.36) bx(s - 0.12, 0.16, 0.26, -L / 2 + (i + 0.5) * s, y, 0, EX.clay); },
+  clayFin: (L, y0, y1) => { const ym = (y0 + y1) / 2; bx(L + 0.1, 0.12, 0.34, 0, ym - 0.06, 0, EX.ms); scrFrame(L, y0, y1, EX.ms, 0.34, 6, 0.1); for (let x = -L / 2 + 0.25; x < L / 2 - 0.15; x += 0.42) { bx(0.16, ym - y0 - 0.22, 0.3, x, y0 + 0.14, 0, EX.clay); bx(0.16, y1 - ym - 0.22, 0.3, x, ym + 0.06, 0, EX.clay); } },
+  woodLouvre: (L, y0, y1) => { bx(L + 0.1, 0.14, 0.42, 0, y0, 0, EX.ms); bx(L + 0.1, 0.14, 0.42, 0, y1 - 0.14, 0, EX.ms); for (let x = -L / 2 + 0.22; x < L / 2 - 0.1; x += 0.45) at(x, 0, 0, 0.6, () => bx(0.07, y1 - y0 - 0.28, 0.42, 0, y0 + 0.14, 0, A.woodF)); },
+  msJaali: (L, y0, y1) => { const n = scrFrame(L, y0, y1, EX.ms, 0.12, 3, 0.1), s = L / n; for (let i = 0; i < n; i++) scrPlane(s - 0.1, y1 - y0 - 0.28, -L / 2 + (i + 0.5) * s, y0 + 0.14, 0, EX.jaali); },
+  grc: (L, y0, y1) => { const n = scrFrame(L, y0, y1, scrMat('grcFrame'), 0.3, 4, 0.22), s = L / n; for (let i = 0; i < n; i++) for (const dz of [-0.1, 0.1]) scrPlane(s - 0.22, y1 - y0 - 0.28, -L / 2 + (i + 0.5) * s, y0 + 0.14, dz, scrMat('grc')); },
+  perf: (L, y0, y1) => { const n = scrFrame(L, y0, y1, EX.ms, 0.12, 4, 0.1), s = L / n; for (let i = 0; i < n; i++) scrPlane(s - 0.1, y1 - y0 - 0.28, -L / 2 + (i + 0.5) * s, y0 + 0.14, 0, scrMat('perf')); },
+  green: (L, y0, y1) => {
+    const n = scrFrame(L, y0, y1, EX.ms, 0.12, 5, 0.1), s = L / n, r = rng(9000 + Math.round(L * 10));
+    for (let i = 0; i < n; i++) scrPlane(s - 0.1, y1 - y0 - 0.28, -L / 2 + (i + 0.5) * s, y0 + 0.14, 0, scrMat('mesh'));
+    const cnt = Math.round(L * (y1 - y0) * 0.55);
+    for (let k = 0; k < cnt; k++) { const t = Math.pow(r(), 1.7), y = y0 + 0.3 + t * (y1 - y0 - 0.6); exSph(0.3 + r() * 0.3, -L / 2 + 0.2 + r() * (L - 0.4), y, (r() - 0.5) * 0.25, EX.hedge, 1.1, 0.9, 0.55, 7); }
+    for (let k = 0; k < cnt / 3; k++) exSph(0.09, -L / 2 + r() * L, y0 + 0.5 + r() * (y1 - y0) * 0.7, -0.18 + r() * 0.06, EX.flower, 1, 0.8, 1, 5);
+  },
+  chik: (L, y0, y1) => {
+    const yb = Math.min(y1 - 1.0, y0 + 2.2), bm = scrMat('bamboo');
+    add(new THREE.CylinderGeometry(0.13, 0.13, L, 10), bm, 0, y1 - 0.2, 0, 0, 0, HP);
+    scrPlane(L - 0.1, y1 - 0.33 - yb, 0, yb, 0, scrMat('chik')); bx(L - 0.05, 0.05, 0.06, 0, yb - 0.05, 0, bm);
+    for (const x of [-L / 2 + 0.4, L / 2 - 0.4]) rod([x, y1 - 0.25, 0.08], [x, yb, 0.08], 0.01, F.mblack, 4);
+  },
+};
+function buildScreens() {
+  const f = H.ff, yt = H.rf - H.slab, d = SCR_D, FE = clFE(EAST_FF), FN = clFN(zPo), uN = clUN;
+  const P = (Fc, u) => [Fc.p[0] + Fc.du[0] * u + Fc.dn[0] * d, Fc.p[1] + Fc.du[1] * u + Fc.dn[1] * d];
+  const cx = EAST_FF + d, cz = zPo(cx) - d * nrm, cuN = (kN * d / nrm - cx) * nrm, cuE = -cz;       // where the two runs meet
+  const SEG = { N1: [FN, uN(xT2e2), uN(xStE2) - 0.15], N2: [FN, uN(xShB1), uN(xT2e2)], N3: [FN, uN(-4.0), uN(xShB1)], N4: [FN, cuN, uN(-4.0)], E1: [FE, 20.0, cuE], E2: [FE, -zK2, 20.0] };
+  const run = (Fc, u0, u1, y0, y1, B) => exAlong(P(Fc, u1), P(Fc, u0), L => B(L, y0, y1));
+  // one part per coverage and material (all its segments merged: two or three draw calls however long), drawn on first use
+  const atCorner = k => ['corner', 'cornerRoad', 'wrap', 'band'].includes(k);
+  for (const [type, B] of Object.entries(SCR_B)) {
+    for (const [k, segs] of Object.entries(SCR_COV)) {
+      if (!segs.length) continue;
+      const y0 = k === 'band' ? f + 8.6 : f + 0.12;
+      exPart('scr.' + k + '.' + type, 'ff', c => c.scr === k && c.scrM === type, () => {
+        for (const seg of segs) { const [Fc, u0, u1] = SEG[seg]; run(Fc, u0, u1, y0, yt - 0.05, B); }
+        if (atCorner(k)) bxr(cx - 0.18, cx + 0.18, y0, yt - 0.05, cz - 0.18, cz + 0.18, EX.ms);   // corner post where the runs meet
+      }, { lazy: true });
+    }
+    exPart('scrK.' + type, 'ff', c => kitV(c) === 'balcony' && c.scrK === type, () => run(FE, 0.05, -zK2, f + 0.12, yt - 0.05, B), { lazy: true });
+  }
+  const covTxt = { corner: 'street corner', road: 'road side', cornerRoad: 'corner + road side', wrap: 'all round, the living-room view open', band: 'a top band all round' };
+  exLabel('out', c => c.scr !== 'none', c => [(SCR_T[c.scrM] || SCR_T.clayJaali)[0], covTxt[c.scr] || ''], [2.6, f + 13.4, -25.6]);
+  exLabel('out', c => kitV(c) === 'balcony' && c.scrK !== 'none', c => [(SCR_T[c.scrK] || SCR_T.woodLouvre)[0], 'kitchen balcony, road side'], [EAST_FF + 1.6, f + 9.2, -3.8]);
+}
+
+/* ---- extras: plaster grooves, parapet planters ---- */
+// parapet planter runs (north: x ranges, east: z ranges), clear of the AC units, the pots and the rain outlets
+const CL_PPN = [[-23.2, -17.6], [-11.2, -1.6]], CL_PPE = [[-25.2, -20.8], [-19.2, -14.8], [-10.5, -1.8]];
+CLD.groove = arch({ color: 0x4f5154, roughness: 0.9 });
+function buildExtras() {
+  const g = H.gf, f = H.ff, r = H.rf, gC = H.ff - H.slab, s0 = EXO + 0.001, s1 = EXO + 0.004;
+  // vertical slits (the dark grooves in white plaster of the house in your photo), or horizontal rustication lines
+  const slit = (Fc, u, y0, y1) => clSlab(Fc, u - 0.045, u + 0.045, y0, y1, s0, s1 - s0, CLD.groove);
+  const line = (Fc, u0, u1, y) => clSlab(Fc, u0, u1, y - 0.03, y + 0.03, s0, s1 - s0, CLD.groove);
+  exPart('grooveSlits', 'ff', c => c.grooves === 'slits', () => {
+    for (const x of [-29.5, -28.1, -37.6, -36.2]) slit(clFN(zPo), clUN(x), f + 1.2, r - 1.2);
+  });
+  exPart('grooveSlitsK', 'ff', c => c.grooves === 'slits' && kitV(c) === 'box', () => { for (const z of [-8.0, -9.0, -1.4]) slit(clFE(EAST_FF), -z, f + 1.2, r - 1.2); });
+  exPart('grooveSlitsG', 'gf', c => c.grooves === 'slits', () => { for (const x of [-28.4, -29.2]) slit(clFN(zNo), clUN(x), g + 1.0, gC - 1.0); });
+  exPart('grooveLines', 'gf', c => c.grooves === 'lines', () => { for (let y = g + 1.5; y < gC - 0.5; y += 1.5) line(clFN(zNo), clUN(xStE1), clUN(xWo), y); });
+  for (const v of ['box', 'wide', 'french']) exPart('grooveLinesK.' + v, 'ff', c => c.grooves === 'lines' && kitV(c) === v, () => {
+    const K = KV[v];
+    for (let y = f + 1.5; y < r - 0.6; y += 1.5) for (const [a, b] of [[0.05, -K.w0], [-K.w1, -zK2]]) line(clFE(EAST_FF), a, b, y);
+  });
+  // planters behind the street parapets, greenery spilling over the coping (the corner-store look); the gaps are the AC units
+  const y = r, yP = exYP, D = 1.25, h = 1.05, rr = rng(7700);
+  const trough = (L, k) => {
+    bx(L, h, D, 0, yP - h - 0.06, 0.05 + D / 2, EX.planter); bx(L + 0.1, 0.06, D + 0.1, 0, yP - 0.06, 0.05 + D / 2, EX.coping);
+    for (const sx of [-1, 1]) bx(0.08, yP - h - y - 0.06, 0.08, sx * (L / 2 - 0.3), y, 0.05 + D - 0.2, EX.ms);
+    const n = Math.max(2, Math.round(L / 1.1));
+    for (let i = 0; i < n; i++) {
+      const x = -L / 2 + 0.55 + i * (L - 1.1) / (n - 1);
+      exSph(0.45 + rr() * 0.2, x, yP + 0.25 + rr() * 0.25, 0.6, EX.hedge, 1.15, 0.9, 1, 9);
+      if (i % 2 === k) for (let j = 0; j < 4; j++) exSph(0.2, x + (rr() - 0.5) * 0.5, yP - 0.25 - j * 0.55, -T4 - 0.3 - rr() * 0.1, EX.hedge, 0.8, 1.5, 0.55, 6);   // trailing over the outside
+      if (rr() < 0.45) exSph(0.11, x + (rr() - 0.5) * 0.4, yP + 0.55, 0.4, EX.flower, 1, 0.8, 1, 5);
+    }
+  };
+  const pp = c => c.parapetPlants;
+  exPart('parapetPlants', 'rf', pp, () => {
+    for (const [x0, x1] of CL_PPN) { const cx = (x0 + x1) / 2, L = (x1 - x0) * nrm; at(cx, 0, zPi(cx), ANG, () => trough(L, 0)); }
+    for (const [z0, z1] of CL_PPE) at(EAST_FF - T4, 0, (z0 + z1) / 2, -HP, () => trough(z1 - z0, 1));
+  });
+  for (const [x0, x1] of CL_PPN) { const cx = (x0 + x1) / 2, L = (x1 - x0) * nrm; exColl(exFoot(cx, zPi(cx), ANG, -L / 2, L / 2, 0.05, 0.05 + D), y + 2.0, yP, pp); }
+  for (const [z0, z1] of CL_PPE) { const ex = EAST_FF - T4; exColl([[ex - 0.05 - D, z0], [ex, z0], [ex, z1], [ex - 0.05 - D, z1]], y + 2.0, yP, pp); }
+  exLabel('out', pp, () => ['Parapet planters', 'greenery over the street parapets'], [-6.0, r + 5.6, zPo(-6) - 1.2]);
+}
+
+/* ---- options ---- */
+const CL_ZK = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: 'clTop' };
+const CL_ZLAB = { gf: 'Ground floor', kit: 'Kitchen side', room: 'Bedroom side', back: 'Balcony walls', top: 'Parapet band' };
+const CL_COV = {
+  gf: [['none', 'None', 'paint'], ['piers', 'Piers', 'shop, corner + gate piers'], ['wall', 'Lane wall', 'west of the gate, plinth to soffit'], ['both', 'Piers + wall', 'all the ground floor that shows']],
+  kit: [['none', 'None', 'paint'], ['strip', 'Strip', 'a 3-ft band at the balcony end'], ['column', 'Window column', 'a band round the opening, full height'], ['full', 'Whole box', 'and its end on the balcony']],
+  room: [['none', 'None', 'paint'], ['panel', 'Side panel', 'west of the window, full height'], ['column', 'Window column', 'a band round the window'], ['full', 'Whole box', 'the bedroom box over the lane']],
+  back: [['none', 'None', 'paint'], ['corner', 'Bedroom 3 corner', 'its two walls on the balcony'], ['all', 'All of them', 'and over the living-room glass']],
+  top: [['none', 'None', 'paint'], ['band', 'Parapet band', 'the street parapets, roof line to coping']],
+};
+const CL_NOTE = {
+  gf: 'Where people touch it and scooters splash it: stone, brick or panels take that better than paint.',
+  kit: 'The box over the road. With the kitchen balcony it is the kitchen’s wall behind the balcony.',
+  room: 'The master bedroom’s box over the lane.',
+  back: 'Seen from the street through the railing, and from inside the balcony.',
+  top: 'A band at the roof line, under the coping.',
+};
+// any cladding or screen picked by hand makes the trial 'My own mix' again
+function clDirty() {
+  if (CLD.busy || !EX.booted) return;
+  try { if (state.custom['ext.trial'] !== 'mine') { state.custom['ext.trial'] = 'mine'; CLD.trial = 'mine'; cuSyncOne('ext.trial'); } } catch (e) { /* before boot */ }
+}
+const clWrap = o => { const ap = o.apply; o.apply = function (v) { const r = ap.call(this, v); clDirty(); return r; }; return o; };
+CL_ZONES.forEach((z, i) => {
+  const key = CL_ZK[z];
+  EX.CHOICES[key] = CL_COV[z];
+  clWrap(exChoOpt(key, CL_ZLAB[z], 'Cladding', 20 + i * 2, CL_NOTE[z]));
+  custOption({ id: 'ext.' + key + 'm', group: 'Exterior', sub: 'Cladding', label: CL_ZLAB[z] + ' finish', type: 'swatch', ui: 'accent', kinds: CL_KINDS, order: 21 + i * 2, def: CLD.cfg[z],
+    note: 'A family, then its colour. The tiles you found are under Stacked stone and Brick tiles, by their names.',
+    choices: Object.keys(CL_LIB).map(id => ({ v: id, label: CL_LIB[id][1], note: CL_LIB[id][2], cost: CL_LIB[id][3], kind: CL_LIB[id][0], bg: clSwatch(id) })),
+    apply: v => { CLD.cfg[z] = CL_LIB[v] ? v : CLD.cfg[z]; clSync(); clDirty(); try { exLabelsRefresh(); } catch (e) { /* before boot */ } } });
+});
+EX.CHOICES.scr = [['none', 'None', 'railing only'], ['corner', 'Street corner', 'about 7 ft each way round the corner', 2], ['road', 'Road side', 'all along bedroom 3', 2],
+  ['cornerRoad', 'Corner + road', 'the corner and all the road side', 3], ['wrap', 'All round', 'the living-room view stays open', 3], ['band', 'Top band', 'a valance under the roof, all round', 1]];
+clWrap(exChoOpt('scr', 'Where', 'Balcony screen', 40, 'Screens stand just outside the slab edge; the railing stays inside as the guard. Jaali and louvres let the breeze through.'));
+clWrap(custOption({ id: 'ext.scrM', group: 'Exterior', sub: 'Balcony screen', label: 'Made of', type: 'choice', order: 41, def: 'clayJaali',
+  choices: Object.entries(SCR_T).map(([v, t]) => ({ v, label: t[0], note: t[1], cost: t[2], bg: t[3] })), apply: v => exFeatSet('scrM', SCR_T[v] ? v : 'clayJaali') }));
+clWrap(custOption({ id: 'ext.scrK', group: 'Exterior', sub: 'Kitchen opening', label: 'Kitchen balcony screen', type: 'choice', order: 37, def: 'woodLouvre',
+  note: 'Only with the kitchen balcony: hides the washing and the cylinders from the road, lets air through.',
+  choices: [{ v: 'none', label: 'None', note: 'railing only' }, ...Object.entries(SCR_T).map(([v, t]) => ({ v, label: t[0], note: t[1], cost: t[2], bg: t[3] }))],
+  apply: v => exFeatSet('scrK', v === 'none' || SCR_T[v] ? v : 'woodLouvre') }));
+EX.CHOICES.grooves = [['none', 'None', ''], ['slits', 'Vertical slits', 'dark grooves in the white plaster', 1], ['lines', 'Horizontal lines', 'rustication every 1′-6″', 1]];
+exChoOpt('grooves', 'Plaster grooves', EXS_BAND, 32, 'Cut into the plaster: almost free, and they make plain paint look designed.');
+exTogOpt('parapetPlants', 'Parapet planters', EXS_GREEN, 63, 'Troughs behind the street parapets, greenery over the coping (waterproof them well).');
+exTogOpt('cladLights', 'Uplights on cladding', 'Night', 91, 'A small uplight at the foot of each clad part.');
+// quick combinations: they set the paint, frames, every cladding zone, the screens and the extras at once
+const CL_OFF = { 'ext.stoneGate': false, 'ext.stoneFF': false, 'ext.stonePiers': false, 'ext.stoneName': false, 'ext.fins': false, 'ext.slats': false, 'ext.kitchenBox': 'plain' };
+const CL_TRIALS = {
+  mine: { label: 'My own mix', note: 'keeps what you pick below' },
+  corner: { label: 'Corner store', note: 'terracotta jaali round the corner, fluted clay on the box, clay tiles by the gate', cost: 3, bg: 'linear-gradient(135deg,#b0603e 0 50%,#ece4d4 50%)',
+    set: { ...CL_OFF, 'ext.paint': 'ivory', 'ext.frames': 'charcoal', 'ext.accent': 'charcoal', 'ext.clGF': 'wall', 'ext.clGFm': 'clayTile', 'ext.clKit': 'full', 'ext.clKitm': 'fluted', 'ext.clRoom': 'column', 'ext.clRoomm': 'lime', 'ext.clBack': 'corner', 'ext.clBackm': 'lime', 'ext.clTop': 'none', 'ext.scr': 'cornerRoad', 'ext.scrM': 'clayJaali', 'ext.scrK': 'clayBaguette', 'ext.balconyPlants': true, 'ext.parapetPlants': true, 'ext.grooves': 'none', 'ext.woodFrame': false } },
+  noir: { label: 'Noir + teak', note: 'your Noir ledgestone round the windows and on the piers, teak on the balcony walls', cost: 2, bg: 'linear-gradient(135deg,#2c2c2e 0 50%,#9a5e3a 50%)',
+    set: { ...CL_OFF, 'ext.paint': 'white', 'ext.frames': 'wood', 'ext.accent': 'charcoal', 'ext.clGF': 'piers', 'ext.clGFm': 'noir', 'ext.clKit': 'column', 'ext.clKitm': 'noir', 'ext.clRoom': 'column', 'ext.clRoomm': 'noir', 'ext.clBack': 'corner', 'ext.clBackm': 'teak', 'ext.clTop': 'none', 'ext.scr': 'corner', 'ext.scrM': 'woodLouvre', 'ext.scrK': 'woodLouvre', 'ext.grooves': 'none', 'ext.parapetPlants': false, 'ext.woodFrame': true } },
+  sand: { label: 'Desert sand + teak', note: 'buff ledgestone on the ground floor and the bedroom panel, a teak kitchen box', cost: 2, bg: 'linear-gradient(135deg,#d6bd8f 0 50%,#9a5e3a 50%)',
+    set: { ...CL_OFF, 'ext.paint': 'ivory', 'ext.frames': 'wood', 'ext.accent': 'brown', 'ext.clGF': 'both', 'ext.clGFm': 'desertSand', 'ext.clKit': 'full', 'ext.clKitm': 'teak', 'ext.clRoom': 'panel', 'ext.clRoomm': 'desertSand', 'ext.clBack': 'all', 'ext.clBackm': 'lime', 'ext.clTop': 'none', 'ext.scr': 'band', 'ext.scrM': 'woodLouvre', 'ext.scrK': 'woodLouvre', 'ext.grooves': 'none', 'ext.parapetPlants': false, 'ext.woodFrame': true } },
+  brick: { label: 'Grey brick + chocolate', note: 'like the house in your photo: grey brick tiles, a chocolate kitchen box, white plaster with slits', cost: 1, bg: 'linear-gradient(135deg,#8a8884 0 50%,#6c3e2c 50%)',
+    set: { ...CL_OFF, 'ext.paint': 'white', 'ext.frames': 'wood', 'ext.accent': 'white', 'ext.clGF': 'wall', 'ext.clGFm': 'greyBrick', 'ext.clKit': 'full', 'ext.clKitm': 'speckle', 'ext.clRoom': 'panel', 'ext.clRoomm': 'greyBrick', 'ext.clBack': 'none', 'ext.clTop': 'none', 'ext.scr': 'none', 'ext.scrK': 'msJaali', 'ext.grooves': 'slits', 'ext.parapetPlants': false, 'ext.woodFrame': false } },
+  charcoal: { label: 'Charcoal + walnut', note: 'black granite piers, a charcoal panel box, walnut round the bedroom window, bronze perforated corner', cost: 3, bg: 'linear-gradient(135deg,#3a3c3f 0 50%,#5e3e2a 50%)',
+    set: { ...CL_OFF, 'ext.paint': 'grey', 'ext.frames': 'charcoal', 'ext.accent': 'charcoal', 'ext.clGF': 'piers', 'ext.clGFm': 'blackGranite', 'ext.clKit': 'full', 'ext.clKitm': 'hplCharcoal', 'ext.clRoom': 'column', 'ext.clRoomm': 'walnut', 'ext.clBack': 'corner', 'ext.clBackm': 'walnut', 'ext.clTop': 'band', 'ext.clTopm': 'hplCharcoal', 'ext.scr': 'corner', 'ext.scrM': 'perf', 'ext.scrK': 'perf', 'ext.grooves': 'none', 'ext.parapetPlants': false, 'ext.woodFrame': false } },
+  dholpur: { label: 'Dholpur classic', note: 'sandstone on the ground floor and round the windows, a white GRC jaali at the corner', cost: 2, bg: 'linear-gradient(135deg,#d4bea2 0 50%,#ece9e2 50%)',
+    set: { ...CL_OFF, 'ext.paint': 'sand', 'ext.frames': 'white', 'ext.accent': 'brown', 'ext.clGF': 'both', 'ext.clGFm': 'dholpur', 'ext.clKit': 'column', 'ext.clKitm': 'dholpur', 'ext.clRoom': 'panel', 'ext.clRoomm': 'dholpur', 'ext.clBack': 'corner', 'ext.clBackm': 'lime', 'ext.clTop': 'none', 'ext.scr': 'corner', 'ext.scrM': 'grc', 'ext.scrK': 'grc', 'ext.grooves': 'none', 'ext.parapetPlants': false, 'ext.woodFrame': false } },
+};
+function clApplyTrial(v) {
+  const T = CL_TRIALS[v]; if (!T || !T.set) return;
+  CLD.busy = true;
+  try { for (const [id, val] of Object.entries(T.set)) cuSet(id, val, true); } finally { CLD.busy = false; }
+  try { cuSyncAll(); cuSnap(); } catch (e) { /* before the panel */ }
+}
+custOption({ id: 'ext.trial', group: 'Exterior', sub: 'Material trials', label: 'Try a combination', type: 'choice', order: 0, def: 'mine',
+  note: 'Each sets the paint, frames, cladding, screens and extras together; change any of them after.',
+  choices: Object.entries(CL_TRIALS).map(([v, t]) => ({ v, label: t.label, note: t.note, cost: t.cost, bg: t.bg })),
+  apply: v => { const prev = CLD.trial; CLD.trial = CL_TRIALS[v] ? v : 'mine'; if (EX.booted && CLD.trial !== 'mine' && CLD.trial !== prev) clApplyTrial(CLD.trial); } });
 
 /* ---------------- furniture library ----------------
    Back-anchored pieces: origin at back-centre on the floor, front faces +z.
@@ -5720,8 +6494,9 @@ function dcNookLeaf(w, h) {                       // one louvred door leaf, orig
   bx(0.04, 0.5, 0.05, w / 2 - 0.22, 3.4, 0.07, FIN.metal);
 }
 function dcWashNook() {
-  const W = 2.55, D = 2.25, Hc = 7.6, x = 1.335, zb = zK2 - 0.03, y = H.ff;
-  withBatch(G.ff, () => {
+  // only while the kitchen fills its box and the washing has not moved up to the terrace laundry (p3b, p7d)
+  const W = 2.55, D = 2.25, Hc = 7.6, x = 1.415, zb = zK2 - 0.03, y = H.ff, vis = c => kitBox(c) && c.laundry !== 'room';
+  exVarPart('nook', 'ff', vis, () => {
     FY = y;
     place(x, zb, FACE.n, () => {                  // back on the end wall, doors facing north along the balcony
       const b = dcNookBody;
@@ -5745,9 +6520,10 @@ function dcWashNook() {
     const yr = y + 8.4, yc = H.rf - H.slab, z0 = zb - D - 0.6, z1 = z0 - 5.2;
     for (const zz of [z0, z1]) { bx(2.2, 0.08, 0.1, 1.33, yr - 0.04, zz, A.steel); rod([0.45, yr, zz], [0.45, yc, zz], 0.012, F.mblack); rod([2.2, yr, zz], [2.2, yc, zz], 0.012, F.mblack); }
     for (let k = 0; k < 6; k++) { const xx = 0.38 + k * 0.38; rod([xx, yr, z0], [xx, yr, z1], 0.028, F.chrome, 6); }
+    coll([[x - W / 2, zb], [x + W / 2, zb], [x + W / 2, zb - D], [x - W / 2, zb - D]], y, y + Hc);
   });
-  coll([[x - W / 2, zb], [x + W / 2, zb], [x + W / 2, zb - D], [x - W / 2, zb - D]], y, y + Hc);
-  label('ff', 'Washing machine nook', 'louvred, end of the road-side balcony', x, y + 4.5, zb - 1.2);
+  exLabel('ff', vis, () => ['Washing machine nook', 'louvred, end of the road-side balcony'], [x, y + 4.5, zb - 1.2]);
+  kitBuildBalcony();                                  // the kitchen balcony's washing / utility corner (p3b)
 }
 
 /* ---------------- first floor options ---------------- */
@@ -5767,20 +6543,47 @@ function dcFFCurtains(k) {
   cur('living', { rodW: 5.1 });
   cur('master', k === 'A' ? { short: 3.15 } : k === 'C' ? { short: 2.9 } : {});
   cur('bed3', k === 'C' ? { tight: true } : {});
-  cur('kitchen', { kitchen: true, short: 3.6, romanLow: 5.6 });
+  // (the kitchen's own curtains follow its version: ffKitchenVar)
 }
-function ffKitchen(o) {
+function ffKitchen(o, v = 'box') {
   // As in the original drawing: fridge at the living-room end of the south run, the sink at its window end, the hob on the
-  // north run. A short partition (p3, buildFF) stands between the prep counter and the sink, so the sink and its dishes
-  // are out of sight from the living room.
+  // north run. A short partition (p3b) stands between the prep counter and the sink, so the sink and its dishes are out
+  // of sight from the living room. With the kitchen balcony (v 'bal', p3b) the kitchen is 3'-5" shorter: the sink corner
+  // and the partition move west with the end wall, the prep counter is shorter, the hob stays where it was.
+  const bal = v === 'bal', xEnd = bal ? xNEe : xKe1, fin = bal ? KB_FIN : KIT_FIN, sinkC = (fin[1] + xEnd) / 2, sinkL = xEnd - fin[1];
   place(-11.6, zS, FACE.n, () => fridge(o.fridge));
-  place(-5.915, zS, FACE.n, () => kitchenRun(8.93, { cab: o.cab, wallCab: o.wall, top: o.top, splashM: o.splash, props: ['kettle', 'jars', 'fruit', 'board'], keep: [[1.665, 3.465]] }));
+  const prepL = fin[0] + 10.38, prepC = (fin[0] - 10.38) / 2;
+  place(prepC, zS, FACE.n, () => kitchenRun(prepL, { cab: o.cab, wallCab: o.wall, top: o.top, splashM: o.splash, props: bal ? ['kettle', 'jars', 'board'] : ['kettle', 'jars', 'fruit', 'board'], keep: [[1.665 + (-5.915 - prepC), 3.465 + (-5.915 - prepC)]] }));
   place(-8.48, zS, FACE.n, () => { dcRb(1.7, 0.95, 1.25, 0.04, 0, 2.86, 0.75, F.mblack); bx(1.1, 0.7, 0.02, -0.15, 2.98, 1.38, DCM.screen); });   // microwave
-  place(KIT_FIN[1] + 1.915, zS, FACE.n, () => kitchenRun(3.83, { sink: -0.45, cab: o.cab, top: o.top, splashM: o.splash, wall: false, props: ['rack', 'glasses'] }));
-  place(2.05, zS, FACE.n, () => at(0, 4.4, 0, 0, () => { dcRb(1.0, 1.45, 0.45, 0.06, 0, 0, 0.23, F.white); bx(0.6, 0.3, 0.02, 0, 0.9, 0.46, DCM.screen); cyl(0.03, 0.03, 0.3, 0.3, -0.25, 0.4, F.chrome, 6); }));   // RO purifier over the sink
-  place(-5.06, zK1, FACE.s, () => kitchenRun(15.38, { hob: 0.1, hood: 0.1, cab: o.cab, wallCab: o.wall, top: o.top, splashM: o.splash, props: ['utensils', 'cooker', 'masala'] }));
-  dcIn('S|plant', () => { for (const z of [-6.2, -4.3]) at(xKe1 - 0.02, H.ff + 3.5, z, 0, () => plant(5, 0.75, DCM.terracotta)); });   // herbs on the window sill
+  place(sinkC, zS, FACE.n, () => kitchenRun(sinkL, { sink: -0.45, cab: o.cab, top: o.top, splashM: o.splash, wall: false, props: ['rack', 'glasses'] }));
+  place(sinkC + 1.335, zS, FACE.n, () => at(0, 4.4, 0, 0, () => { dcRb(1.0, 1.45, 0.45, 0.06, 0, 0, 0.23, F.white); bx(0.6, 0.3, 0.02, 0, 0.9, 0.46, DCM.screen); cyl(0.03, 0.03, 0.3, 0.3, -0.25, 0.4, F.chrome, 6); }));   // RO purifier over the sink
+  const nL = xEnd - xShB2, nC = (xEnd + xShB2) / 2;
+  place(nC, zK1, FACE.s, () => kitchenRun(nL, { hob: -4.96 - nC, hood: -4.96 - nC, cab: o.cab, wallCab: o.wall, top: o.top, splashM: o.splash, props: ['utensils', 'cooker', 'masala'] }));
 }
+// the kitchen's version-dependent pieces in each furniture layout: the kitchen itself (box or balcony), its curtains and
+// the herbs on the sill, each in its own small group that follows Outside › Kitchen opening (p3b)
+function ffKitchenVar(k, o) {
+  const P = G.ffo[k];
+  const mk = (name, vis, fn) => { const g = new THREE.Group(); g.name = name; P.add(g); dcBatch(g, () => { FY = H.ff; fn(); }); EX.parts.push({ name, g, vis }); g.visible = exVis(vis); };
+  mk('kitFurn.box.' + k, c => kitBox(c), () => ffKitchen(o, 'box'));
+  mk('kitFurn.bal.' + k, c => !kitBox(c), () => ffKitchen(o, 'bal'));
+  const B = KV.balcony, kv = v => c => kitV(c) === v, w = K => K.w0 - K.w1, zc = K => (K.w0 + K.w1) / 2;
+  mk('kitCur.box.' + k, kv('box'), () => {
+    place(xKe1, zc(KV.box), FACE.w, () => dcCurtains(w(KV.box), WH, { kitchen: true, short: 3.6, romanLow: 5.6 }));
+    dcIn('S|plant', () => { for (const z of [-6.2, -4.3]) at(xKe1 - 0.02, H.ff + 3.5, z, 0, () => plant(5, 0.75, DCM.terracotta)); });   // herbs on the window sill
+  });
+  mk('kitCur.wide.' + k, kv('wide'), () => {
+    place(xKe1, zc(KV.wide), FACE.w, () => dcCurtains(w(KV.wide), WH, { kitchen: true, short: 3.1, romanLow: 5.4 }));
+    dcIn('S|plant', () => { for (const z of [-7.4, -6.6, -2.6]) at(xKe1 - 0.25, H.ff + 3.0, z, 0, () => plant(5, 0.75, DCM.terracotta)); });
+  });
+  mk('kitCur.french.' + k, kv('french'), () => place(xKe1, zc(KV.french), FACE.w, () => dcCurtains(w(KV.french), WH, { short: 0.05, rodW: w(KV.french) + 1.2 })));
+  mk('kitCur.balcony.' + k, kv('balcony'), () => {
+    place(xNEe, (B.d0 + B.d1) / 2, FACE.w, () => dcCurtains(B.d0 - B.d1, DH, { short: 0.05, rodW: B.d0 - B.d1 + 1.0, tight: true }));
+    place(xNEe, (B.s0 + B.s1) / 2, FACE.w, () => dcCurtains(B.s0 - B.s1, 7.0, { kitchen: true, short: 3.1, romanLow: 5.0 }));
+    dcIn('S|plant', () => { for (const z of [-1.3, -2.15]) at(xNEe - 0.35, H.ff + 2.85, z, 0, () => plant(5, 0.7, DCM.terracotta)); });
+  });
+}
+const CU_KITO = {};                                 // each layout's kitchen finishes, kept for ffKitchenVar
 function buildFFOptions() {
   for (const k of ['A', 'B', 'C']) { G.ffo[k] = new THREE.Group(); scene.add(G.ffo[k]); }
   const yC = H.rf - H.slab;
@@ -5822,7 +6625,7 @@ function buildFFOptions() {
     place(-3.55, zK2, FACE.n, () => desk(4.0, 1.8, { wall: true, shelf: true }));
     place(-8.4, -14.6, FACE.e, () => dcRug(7.0, 5.5, 'kilim'));
     dcIn('B|plant', () => place(-1.9, -20.6, 0, () => plant(3, 0.9, F.potW)));
-    ffKitchen({ cab: FIN.lacquer, wall: FIN.woodMain, splash: woodM(t.splash, 0xffffff, 0.2) });
+    CU_KITO['A'] = ({ cab: FIN.lacquer, wall: FIN.woodMain, splash: woodM(t.splash, 0xffffff, 0.2) });
     dcFFCurtains('A');
   });
   /* B — entertainer */
@@ -5858,7 +6661,7 @@ function buildFFOptions() {
     place(-3.6, zNi(-3.6), ANG, () => bookshelf(3.4, 7.2, 1.1, { m: FIN.woodAccent, cols: 1, seed: 81 }));
     place(-2.8, -20.4, -HP, () => armchair(FIN.cushionA, F.brass)); place(-1.5, -21.4, 0, floorLamp);
     place(-6.4, -14.0, 0, () => dcRug(6.5, 5.0, 'modern', { neutral: 'wool' }));
-    ffKitchen({ cab: FIN.lacquerAlt, wall: FIN.woodAccent, splash: woodM(t.splashG, 0xffffff, 0.2), fridge: mat(0x2b2d30, 0.3, 0.5) });
+    CU_KITO['B'] = ({ cab: FIN.lacquerAlt, wall: FIN.woodAccent, splash: woodM(t.splashG, 0xffffff, 0.2), fridge: mat(0x2b2d30, 0.3, 0.5) });
     dcFFCurtains('B');
   });
   /* C — library & calm */
@@ -5898,9 +6701,10 @@ function buildFFOptions() {
     place(xNEe, -21.2, FACE.w, () => wardrobe(3.6, 7.0, 2.0, { n: 2, loft: 2.0, m: FIN.woodMain, handle: F.mblack }));
     place(-6.0, -16.6, 0, () => dcRug(6.0, 4.0, 'kilim'));
     dcIn('B|plant', () => place(-2.0, -13.6, 0, () => plant(0, 0.85, F.potW)));
-    ffKitchen({ cab: FIN.woodMain, wall: FIN.lacquer, splash: woodM(t.splash, 0xffffff, 0.2) });
+    CU_KITO['C'] = ({ cab: FIN.woodMain, wall: FIN.lacquer, splash: woodM(t.splash, 0xffffff, 0.2) });
     dcFFCurtains('C');
   });
+  for (const k of ['A', 'B', 'C']) ffKitchenVar(k, CU_KITO[k]);    // the kitchen, after each layout's own batch (it has a group per version)
 }
 
 /* ---------------- moving water, the Buddha and the family wall ----------------
@@ -6426,10 +7230,8 @@ function buildTerrace() {
     exPH(5.6, 7.8, -30.5, H.mumty + 0.765, -5.1, EX.glass);
     coll([[-33.35, -9.05], [-27.65, -9.05], [-27.65, -1.15], [-33.35, -1.15]], H.mumty, H.mumty + 0.8);   // no walking on the glass
     // mumty door in the east wall: MS frame, chajja with drip, porch light, wall light
-    { const yc = y + Math.min(DH + 0.3, H.mumty - H.rf - 0.25); bxr(xSEeo, xSEeo + 2.0, yc, yc + 0.25, zDr + 0.4, zStN1 - 0.4, E); bxr(xSEeo + 1.86, xSEeo + 1.93, yc - 0.07, yc, zDr + 0.4, zStN1 - 0.4, E); }
+    // (its chajja and porch lights are lauPorch, p7d: the laundry room's canopy replaces them)
     doorway('z', (xSEei + xSEeo) / 2, zStN1, zDr, T9, y, { side: 1, m: A.door, open: 0 });
-    ceilingLight(xSEeo + 1.0, -8.1, y + DH + 0.3, 0.3);
-    at(xSEeo + o, y + DH - 0.2, zDr + 0.6, -HP, () => { bx(0.28, 0.42, 0.22, 0, 0, -0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, -0.11, EX.light, 10); });
     // your steel stair to the tank level: it leans on the mumty's north wall like the hypotenuse of a right triangle
     // (about 60 degrees), from the terrace up to the gap in the roof parapet. Ten risers of ~10", chequered-plate treads,
     // handrails both sides that carry on over the roof edge; walk mode climbs it between the handrails (LADDER, p8).
@@ -6461,18 +7263,18 @@ function buildTerrace() {
     exPart('solarTerrace', 'rf', c => c.solarMore, () => {
       const n0 = SOLAR.panels; solarArray(-5.06, -5.25, 4, 7.5); SOLAR.terraceN = SOLAR.panels - n0;
     });
-    exPart('solarInverter', 'rf', c => c.solar || c.solarMore, () => {
+    exPart('solarInverter', 'rf', c => (c.solar || c.solarMore) && c.laundry !== 'room', () => {
       bx(1.3, 1.8, 0.45, xSEeo + 0.23 + o, y + 3.6, -2.6, F.white, HP); bx(0.5, 0.3, 0.05, xSEeo + 0.47 + o, y + 4.6, -2.6, F.blackGlass, HP);
       rod([xSEeo + 0.25 + o, y + 5.4, -2.6], [xSEeo + 0.25 + o, yM, -2.6], 0.06, F.mblack);
     });
     // vent pipe terminals with cowls (the internal ventilation pipes)
-    for (const [vx, vz] of VENTS) { cyl(0.17, 0.17, 4.0, vx, y, vz, F.pvcG, 12); add(new THREE.ConeGeometry(0.42, 0.45, 14), F.pvcG, vx, y + 4.45, vz); cyl(0.2, 0.2, 0.25, vx, y + 3.95, vz, F.pvcG, 12); }
+    for (const [vx, vz] of VENTS) { if (vx === LAU_VENT[0] && vz === LAU_VENT[1]) continue; ventCowl(vx, y, vz, 4.0); }   // the kitchenette's vent: p7d (it rises through the laundry)
     // AC outdoor units for the five split ACs (electrical layout, p7b), rain-water outlets (khurra) at the parapet foot
     elOutdoorUnits(y);
     for (const [kx, kz] of [[xWi + 0.05, -29.0], [2.55, -0.85], [2.55, -25.8]]) bx(0.35, 0.3, 0.35, kx, y, kz, F.mblack);
     // planters, drying stand (the mumty room's sitting + exercise furniture: mumtyLounge, below)
     // pots (the raised beds of Exterior › Terrace garden fit between the ones along the street parapets)
-    for (const [px, pz, k] of [[-15.3, -1.6, 0], [-1.0, -1.5, 2], [1.75, -14.0, 0], [1.85, -20.0, 1], [-24.0, zPi(-24) + 1.0, 0], [-12.0, zPi(-12) + 1.0, 2]]) at(px, y, pz, 0, () => plant(k, 0.9, k === 1 ? F.potW : F.pot));
+    for (const [px, pz, k] of [[-1.0, -1.5, 2], [1.75, -14.0, 0], [1.85, -20.0, 1], [-24.0, zPi(-24) + 1.0, 0], [-12.0, zPi(-12) + 1.0, 2]]) at(px, y, pz, 0, () => plant(k, 0.9, k === 1 ? F.potW : F.pot));   // (the pot at -15.3 is p7d's: the laundry stands there)
     for (const lx of [-21.0, -15.0]) { bar([lx, y, -14.0], [lx, y + 5.5, -14.0], 0.1, F.chrome); bar([lx, y, -18.0], [lx, y + 5.5, -18.0], 0.1, F.chrome); }
     for (let k = 0; k < 5; k++) { const zz = -14.0 - k; rod([-21.0, y + 5.4, zz], [-15.0, y + 5.4, zz], 0.015, F.mblack); }
     bar([-21.0, y + 5.5, -14.0], [-21.0, y + 5.5, -18.0], 0.1, F.chrome); bar([-15.0, y + 5.5, -14.0], [-15.0, y + 5.5, -18.0], 0.1, F.chrome);
@@ -6480,11 +7282,12 @@ function buildTerrace() {
   });
   dcBatch(G.rf, mumtyLounge);
   exTerraceExtras();
+  lauBuild();                                          // the mumty's laundry room, or its porch as it was (p7d)
   // vent pipes through the floors (cut with the walls in floor views)
   withBatch(G.gf, () => { cyl(0.17, 0.17, H.ff - H.gf - 7.5, -14.1, H.gf + 7.5, -1.3, A.pvc, 12); });
   // (in the dining corner and the master bedroom they run inside plastered ducts, p3; only the slab crossing is drawn)
   withBatch(G.ff, () => { for (const [vx, vz, y0] of [[-38.15, -10.45, H.ff], [-14.1, -1.3, H.rf - H.slab], [-19.15, zNi(-19.15) + 0.35, H.ff + 7.0], [-38.15, -30.3, H.rf - H.slab]]) cyl(0.17, 0.17, H.rf - y0, vx, y0, vz, A.pvc, 12); });
-  label('rf', 'Mumty', 'stair + room, one door', -25.4, H.rf + 4.6, -12.2); label('rf', '2 × 1000 L tanks', 'on the mumty roof', -35.4, H.mumty + 6.2, -5.0);
+  exLabel('rf', c => c.laundry !== 'room', () => ['Mumty', 'stair + room, one door'], [-25.4, H.rf + 4.6, -12.2]); label('rf', '2 × 1000 L tanks', 'on the mumty roof', -35.4, H.mumty + 6.2, -5.0);
   label('rf', 'Sitting + exercise', 'mumty room over bedroom 1', -30.6, H.rf + 5.6, 5.0); label('rf', 'Steel stair', 'up to the tanks', -25.25, H.rf + 3.4, -13.6);
   label('rf', 'Skylight', 'daylight down the stair well', -30.5, H.mumty + 3.2, -5.1);
   exLabel('rf', c => c.solar, () => [`Solar ${SOLAR.mumtyN} × ${SOLAR.watt} W ≈ ${(SOLAR.mumtyN * SOLAR.watt / 1000).toFixed(1)} kW`, `on the mumty roof, facing true south, ${SOLAR.tilt}° tilt`], [-30.34, H.mumty + 7.0, 7.14]);
@@ -6492,6 +7295,9 @@ function buildTerrace() {
   label('rf', 'Vent pipes', 'internal toilet + kitchen ventilation', -19.15, H.rf + 6.0, -24.0); label('rf', 'China-mosaic terrace', 'reflects heat', -12.0, H.rf + 1.5, -19.0);
 }
 const VENTS = [[-38.15, -10.45], [-38.15, -30.3], [-19.15, -24.95], [-14.1, -1.3], [-4.0, -9.3]];
+const LAU_VENT = [-14.1, -1.3];                        // the kitchenette's vent: inside the laundry room's pipe duct when it is built
+// vent pipe terminal with a cowl, h ft above y
+function ventCowl(vx, y, vz, h) { cyl(0.17, 0.17, h, vx, y, vz, F.pvcG, 12); add(new THREE.ConeGeometry(0.42, 0.45, 14), F.pvcG, vx, y + h + 0.45, vz); cyl(0.2, 0.2, 0.25, vx, y + h - 0.05, vz, F.pvcG, 12); }
 /* ---- terrace extras (Exterior options): garden beds + tulsi, pergola with a jhoola, shade sail ----
    Each is a feature group (exPart, p4) under G.rf, drawn once; walk collision follows it (exColl). */
 // plants drawn here use their own seeds, so the furniture built later keeps its look
@@ -6970,11 +7776,12 @@ function elData() {
   elP(ff, r, 's16', -11.0, 1.0, zS, 'n', 1, 'fridge');
   elP(ff, r, 's16', -7.3, 3.9, zS, 'n', 1, 'microwave / OTG', SPL);
   elP(ff, r, 's6', -4.6, 3.75, zS, 'n', 2, 'counter', SPL); elP(ff, r, 's6', -2.3, 3.75, zS, 'n', 2, 'counter', SPL);
-  elP(ff, r, 's6', 2.05, 6.3, zS, 'n', 1, 'RO purifier');
-  elP(ff, r, 's16', 2.0, 1.0, zS, 'n', 1, 'dishwasher / spare, under the sink counter');
+  const KB = 'v:kitchen=box|wide|french', KBAL = 'v:kitchen=balcony';                         // the kitchen's version (p3b)
+  elP(ff, r, 's6', 2.05, 6.3, zS, 'n', 1, 'RO purifier', KB); elP(ff, r, 's6', -1.34, 6.3, zS, 'n', 1, 'RO purifier', KBAL);
+  elP(ff, r, 's16', 2.0, 1.0, zS, 'n', 1, 'dishwasher / spare, under the sink counter', KB); elP(ff, r, 's16', -1.6, 1.0, zS, 'n', 1, 'dishwasher / spare, under the sink counter', KBAL);
   elP(ff, r, 's6', -9.6, 3.75, zK1, 's', 2, 'counter', SPL); elP(ff, r, 's6', -7.0, 3.75, zK1, 's', 1, 'hob ignition', SPL);
   elP(ff, r, 's16', -2.6, 3.75, zK1, 's', 1, 'induction / air fryer', SPL);
-  elP(ff, r, 's6', -4.96, 7.0, zK1, 's', 1, 'chimney'); elP(ff, r, 's6', 1.2, 3.75, zK1, 's', 2, 'counter', SPL);
+  elP(ff, r, 's6', -4.96, 7.0, zK1, 's', 1, 'chimney'); elP(ff, r, 's6', 1.2, 3.75, zK1, 's', 2, 'counter', { ...SPL, lay: KB }); elP(ff, r, 's6', -1.5, 3.75, zK1, 's', 2, 'counter', { ...SPL, lay: KBAL });
   r = 'Bedroom 1';
   B.b1 = elP(ff, r, 'sb', -27.65, 4.0, zBw, 's', 8, 'by the door: lights, fan + regulator, 6A');
   elP(ff, r, 'ht', -27.65, 1.0, zBw, 's', 1, '');
@@ -7016,7 +7823,9 @@ function elData() {
   elP(ff, r, 's6', xShB2, 1.5, -10.6, 'e', 2, 'day-bed, plus USB', 'ffC');
   elP(ff, r, 's6', -5.5, 3.3, zK2, 'n', 3, 'desk, plus USB + LAN', 'ffC');
   r = 'Balconies';
-  elP(ff, r, 's16', 1.3, 4.0, zK2, 'n', 1, 'washing machine, in the nook');
+  elP(ff, r, 's16', 1.38, 4.0, zK2, 'n', 1, 'washing machine, in the nook', 'v:kitchen=box|wide|french&laundry=none');
+  elP(ff, r, 's16', 1.95, 4.4, zS, 'n', 1, 'washing machine, kitchen balcony', 'v:kitchen=balcony&laundry=none');
+  elP(ff, r, 's6', 0, 3.6, -8.3, 'e', 1, 'weatherproof 6A by the utility sink', KBAL);
   elP(ff, r, 's6', -8.0, 1.5, zNo(-8.0), PI + ANG, 1, 'weatherproof 6A');
   elP(ff, r, 's6', -19.2, 1.5, zNo(-19.2), PI + ANG, 1, 'weatherproof 6A: the balcony fountain\'s pump, fairy lights');
   /* terrace and mumty */
@@ -7031,7 +7840,13 @@ function elData() {
   elP(rf, r, 'inv', xSEei, 3.3, EL_INV_Z, 'w', 1, 'hybrid solar inverter, 2 × 150 Ah tubular batteries on a trolley, DC isolator for the mumty-roof panels; backup for both floors via the changeover at the main DB');
   r = 'Terrace';
   B.terrace = elP(rf, r, 'sb', xSEei, 4.0, -5.6, 'w', 6, 'by the terrace door: terrace + mumty lights, 6A');
-  elP(rf, r, 's16', xSEeo, 1.5, -4.5, 'e', 1, 'weatherproof 16A: pump, tools, string lights');
+  elP(rf, r, 's16', xSEeo, 1.5, -4.5, 'e', 1, 'weatherproof 16A: pump, tools, string lights', 'v:laundry=none');
+  elP(rf, r, 's16', -19.0, 1.5, LAU.zn1, 'n', 1, 'weatherproof 16A: pump, tools, string lights', 'v:laundry=room');
+  r = 'Laundry';                                                                                  // the terrace laundry room (p7d)
+  B.lau = elP(rf, r, 'sb', xSEeo + 0.045, 4.0, -4.9, 'e', 4, 'inside by the door: lights, exhaust, LED shelf', 'v:laundry=room');
+  elP(rf, r, 's16', -19.37, 4.6, LAU.zs, 'n', 1, 'washing machine', 'v:laundry=room');
+  elP(rf, r, 's6', -17.9, 3.6, LAU.zn0, 's', 1, 'iron, by the ironing board', 'v:laundry=room');
+  elP(rf, r, 's6', -15.0, 4.5, LAU.zs, 'n', 1, 'spare: steamer, vacuum charger', 'v:laundry=room');
   elP(rf, r, 's6', xSEeo, 1.5, -5.4, 'e', 1, 'weatherproof 6A');
   elP(rf, r, 's6', xWi, 1.5, -22.6, 'e', 1, 'weatherproof 6A, terrace garden: the fountain\'s pump, garden lights');
   elLights(B);
@@ -7094,7 +7909,11 @@ function elLights(B) {
   elL(B.mumty, 'lt', -30.3, CM, 5.0, 'ceil', 1, 'sitting light'); elL(B.mumty, 'lt', -26.2, CM, -5.0, 'ceil', 1, 'light at the top of the stair');
   fan(B.mumty, -33.2, 6.4, 'rf');
   elL(B.mumty, 'pd', -34.3, CM, -5.2, 'ceil', 5, 'pendants down the stair well, 2-way with the first floor');
-  elL(B.terrace, 'ol', xSEeo + 1.0, DH + 0.3, -8.1, 'ceil', 1, 'light over the terrace door');
+  elL(B.terrace, 'ol', xSEeo + 1.0, DH + 0.3, -8.1, 'ceil', 1, 'light over the terrace door', { lay: 'v:laundry=none' });
+  elL(B.terrace, 'ol', -21.0, CM, -8.2, 'ceil', 1, 'light under the canopy, over both doors', { lay: 'v:laundry=room' });
+  elL(B.lau, 'lt', -19.2, CM, -3.0, 'ceil', 2, 'two ceiling lights', { lay: 'v:laundry=room' });
+  elL(B.lau, 'led', -17.5, 5.56, LAU.zs - 0.9, 'ceil', 1, 'LED strip under the cabinets', { lay: 'v:laundry=room' });
+  elL(B.lau, 'ex', LAU.x1, 7.1, -4.6, 'w', 1, 'exhaust fan', { lay: 'v:laundry=room', drawn: true });
   elL(B.terrace, 'ol', xSEeo, 7.0, 3.0, 'e', 1, 'terrace wall light');
 }
 // split-AC indoor units: floor, room, x, z (wall face), facing, bottom height, width; outdoor units on the terrace
@@ -7157,11 +7976,19 @@ function elInverter(top) {
   bx(0.09, top - yb - 1.07, 0.09, -1.2, yb + 1.07, 0.05, EL_M.plate); bx(0.3, 0.09, 0.09, -0.8, yb + 0.68, 0.05, EL_M.plate);
   bx(0.09, yb - 0.02, 0.09, -0.3, 0.02, 0.05, EL_M.plate);
 }
-const elActive = p => !p.lay || (p.lay.startsWith('bath:') ? CU_BATH.v === p.lay.slice(5) : p.lay === p.f + (p.f === 'gf' ? state.gf : state.ff));
+const elActive = p => !p.lay || (p.lay.startsWith('v:') ? exLay(p.lay.slice(2)) : p.lay.startsWith('bath:') ? CU_BATH.v === p.lay.slice(5) : p.lay === p.f + (p.f === 'gf' ? state.gf : state.ff));
 // what a tag shows: its layer is on (a board that runs lights also shows with Lights + fans)
 const elLayerOn = p => (p.layer === 'pl' ? EL.plon : p.layer === 'lt' ? EL.lton : EL.on || (EL.lton && !!p.runs));
 const elAny = () => EL.on || EL.lton || EL.plon;
-const elGroup = (f, lay) => (lay ? (lay[0] === 'g' ? G.gfo : G.ffo)[lay[2]] : G[f]);
+const elGroup = (f, lay) => (lay && lay.startsWith('v:') ? elVarGroup(f, lay.slice(2)) : lay ? (lay[0] === 'g' ? G.gfo : G.ffo)[lay[2]] : G[f]);
+// points of a plan variant (kitchen opening, laundry room: 'v:...' lays) go in a small group per floor and expression,
+// shown by exFeatRefresh (p4) when its expression holds
+function elVarGroup(f, expr) {
+  EX.layGroups = EX.layGroups || [];
+  let L = EX.layGroups.find(q => q.f === f && q.expr === expr);
+  if (!L) { L = { f, expr, g: new THREE.Group() }; L.g.name = 'points ' + expr; G[f].add(L.g); L.g.visible = exLay(expr); EX.layGroups.push(L); }
+  return L.g;
+}
 function buildElectrical() {
   EL.pts.length = 0; elData(); if (typeof plData === 'function') plData();
   // plates, by the group they show with (a floor, or one of its furniture layouts)
@@ -7207,8 +8034,8 @@ function buildElectrical() {
   if (typeof plBuild === 'function') plBuild();
 }
 // outdoor units on the terrace with their pipe risers and walk-mode collision; called inside buildTerrace's batch (p7)
-function elOutdoorUnits(y) {
-  for (const [x, z, ry] of EL_ODU()) {
+function elOutdoorUnits(y, list) {
+  for (const [x, z, ry] of list || EL_ODU().slice(0, 3)) {     // the last two follow the laundry room (p7d: lauBuild)
     exAC(x, y, z, ry);
     at(x, y, z, ry, () => { cyl(0.09, 0.09, 1.55, 1.48, 0, -0.1, F.white, 8); cyl(0.06, 0.06, 1.35, 1.48, 0, 0.12, F.white, 8); });
     const c = Math.cos(ry), s = Math.sin(ry), ax = [c * 1.6, -s * 1.6], az = [s * 0.55, c * 0.55];
@@ -7716,10 +8543,26 @@ function plData() {
   plPipe('sup', [[-19.6, f(2.0), -24.7], [xStE2 + 0.18, f(2.0), -24.7], [xStE2 + 0.18, f(2.0), -24.0], [xStE2 + 0.18, f(3.6), -24.0]]);               // shower
   plPipe('sup', [[xStE2 + 0.18, f(2.0), -24.7], [xStE2 + 0.18, f(2.0), -23.6], [xStE2 + 0.18, f(8.1), -23.6]]);                                       // geyser
   plPipe('sup', [[xStE2 + 0.18, f(2.0), -24.7], [xStE2 + 0.18, f(2.0), zT2b - 0.18], [-25.6, f(2.3), zT2b - 0.18]]);    // basin
-  plPipe('sup', [[-21.0, r(0.3), -4.0], [-21.0, r(2.5), -4.0]]);
-  plP('rf', 'Terrace', 'sup', -21.0, 2.7, -4.0, 'Terrace tap', '', 'for the plants and cleaning; by the terrace door');
-  plPipe('sup', [[-19.6, r(0.3), -4.0], [2.4, r(0.3), -4.0], [2.4, r(0.3), -1.4], [2.4, f(2.2), -1.4], [1.2, f(2.2), -1.4]]);
-  plPipe('sup', [[2.4, r(0.3), -4.0], [1.3, r(0.3), -4.0], [1.3, r(0.3), zK2 - 0.45], [1.3, f(2.6), zK2 - 0.45]]);
+  const LN = 'v:laundry=none', LR = 'v:laundry=room', KB = 'v:kitchen=box|wide|french', KBAL = 'v:kitchen=balcony';   // plan versions (p3b, p7d)
+  plPipe('sup', [[-21.0, r(0.3), -4.0], [-21.0, r(2.5), -4.0]], LN);
+  plP('rf', 'Terrace', 'sup', -21.0, 2.7, -4.0, 'Terrace tap', '', 'for the plants and cleaning; by the terrace door', LN);
+  plPipe('sup', [[-18.0, r(0.3), -4.0], [-18.0, r(0.3), -5.8], [-18.0, r(2.2), LAU.zn1 - 0.15]], LR);
+  plP('rf', 'Terrace', 'sup', -18.0, 2.4, LAU.zn1 - 0.15, 'Terrace tap', '', 'for the plants and cleaning; outside the laundry, under its window', LR);
+  // the laundry room: taps straight from the tanks above; one floor trap; its waste down the dining-corner duct
+  plPipe('sup', [[-22.55, r(0.3), -4.0], [-22.55, r(0.3), -1.1], [-21.75, r(0.3), -1.1], [-21.75, r(1.6), -1.0]], LR);
+  plPipe('sup', [[-21.75, r(0.3), -1.1], [-15.3, r(0.3), -1.1], [-15.3, r(3.35), -0.95]], LR);
+  plPipe('sup', [[-18.8, r(0.3), -1.1], [-18.8, r(3.9), -0.95]], LR); plPipe('sup', [[-17.2, r(0.3), -1.1], [-17.2, r(3.35), -0.95]], LR);
+  plPipe('waste', [[-15.0, r(0.0), -3.2], [-14.1, r(-0.3), -1.3]], LR);
+  plPipe('waste', [[-16.4, r(2.4), -1.4], [-16.4, r(-0.2), -1.4], [-14.1, r(-0.3), -1.3]], LR);
+  plPipe('waste', [[-14.1, r(-0.3), -1.3], [-14.1, g(-1.4), -1.3], [-17.0, g(-1.4), -1.5]], LR);
+  plP('rf', 'Laundry', 'sup', -19.4, 3.4, -1.0, 'Laundry taps', '', 'machine inlet, two sink taps and a low tap for buckets, by gravity from the tanks right above', LR);
+  plP('rf', 'Laundry', 'waste', -15.0, 0.3, -3.2, 'Floor trap', '3″', 'the machine, the double sink and the floor drain to one trap; the floor falls to it', LR);
+  plP('ff', 'Living + dining', 'waste', -14.1, 4.0, -1.3, 'Laundry stack', '3″', "down the dining-corner duct beside the kitchenette's vent, to the kitchenette's gully trap and the second chamber", LR);
+  plPipe('sup', [[-19.6, r(0.3), -4.0], [2.4, r(0.3), -4.0], [2.4, r(0.3), -1.4], [2.4, f(2.2), -1.4]]);
+  plPipe('sup', [[2.4, f(2.2), -1.4], [1.2, f(2.2), -1.4]], KB); plPipe('sup', [[2.4, f(2.2), -1.4], [-2.2, f(2.2), -1.4]], KBAL);
+  plPipe('sup', [[2.4, r(0.3), -4.0], [1.3, r(0.3), -4.0], [1.3, r(0.3), zK2 - 0.45], [1.3, f(2.6), zK2 - 0.45]], 'v:kitchen=box|wide|french&laundry=none');
+  plPipe('sup', [[2.4, f(2.2), -1.4], [1.9, f(3.0), -0.95]], 'v:kitchen=balcony&laundry=none');
+  plPipe('sup', [[2.4, f(2.2), -1.4], [2.4, f(2.2), -8.85], [0.8, f(3.2), -8.85]], KBAL);
   /* hot water: geysers to the showers and basins */
   plPipe('hot', [[xw, f(8.1), -12.0], [xw, f(3.6), -12.0], [xw, f(0.3), -12.0], [xStE1 - 0.18, f(0.3), -12.0], [xStE1 - 0.18, f(0.3), -13.2], [xStE1 - 0.18, f(2.3), -13.2]]);
   plPipe('hot', [[xw, g(8.0), tZs + 0.4], [xw, g(3.6), tZs + 0.4], [xw, g(2.3), tZs + 0.4], [xw, g(2.3), gZb + 0.2]]);
@@ -7760,11 +8603,16 @@ function plData() {
   plP('gf', 'Kitchenette', 'waste', -17.0, 0.5, -1.5, 'Sink drain', '2″', 'sink to a gully trap, under the hall to the second chamber');
   // first-floor kitchen + washer: waste stack in the shop pier, under shop 2 to the third chamber
   plPipe('waste', [[S4[0], r(4.0), S4[1]], [S4[0], g(-1.5), S4[1]], [S4[0], g(-1.7), -24.3], [IC[2][0], g(-1.9), IC[2][1]]]);
-  plPipe('waste', [[1.2, f(1.6), -1.1], [1.2, f(-0.4), -1.3], [2.4, f(-0.4), -1.3], [2.4, f(-0.4), -10.4], [S4[0], f(-0.5), -10.4], [S4[0], f(-0.5), S4[1]]]);
-  plPipe('waste', [[1.3, f(0.3), zK2 - 0.45], [1.3, f(-0.4), zK2 - 0.45], [2.4, f(-0.4), -10.4]]);
+  plPipe('waste', [[1.2, f(1.6), -1.1], [1.2, f(-0.4), -1.3], [2.4, f(-0.4), -1.3]], KB); plPipe('waste', [[-2.2, f(1.6), -1.1], [-2.2, f(-0.4), -1.3], [2.4, f(-0.4), -1.3]], KBAL);
+  plPipe('waste', [[2.4, f(-0.4), -1.3], [2.4, f(-0.4), -10.4], [S4[0], f(-0.5), -10.4], [S4[0], f(-0.5), S4[1]]]);
+  plPipe('waste', [[1.3, f(0.3), zK2 - 0.45], [1.3, f(-0.4), zK2 - 0.45], [2.4, f(-0.4), -10.4]], 'v:kitchen=box|wide|french&laundry=none');
+  plPipe('waste', [[1.3, f(0.0), -3.1], [2.4, f(-0.4), -3.1]], KBAL); plPipe('waste', [[0.8, f(1.6), -8.85], [0.8, f(-0.4), -8.85], [2.4, f(-0.4), -8.85]], KBAL);
   plP('ff', 'Bedroom 3', 'waste', S4[0], 3.0, S4[1], 'Waste stack', '3″', "kitchen sink and washer: 3\" waste stack in the shop pier (bedroom 3's east wall), vented to the roof");
-  plP('ff', 'Kitchen', 'waste', 1.2, 2.2, -1.1, 'Sink drain', '2″', 'sink to the waste stack in the floor');
-  plP('ff', 'Balconies', 'waste', 1.3, 0.6, zK2 - 0.45, 'Washer drain', '', 'washer inlet tap and outlet, in the balcony nook');
+  plP('ff', 'Kitchen', 'waste', 1.2, 2.2, -1.1, 'Sink drain', '2″', 'sink to the waste stack in the floor', KB);
+  plP('ff', 'Kitchen', 'waste', -2.2, 2.2, -1.1, 'Sink drain', '2″', 'sink to the waste stack, under the kitchen balcony floor', KBAL);
+  plP('ff', 'Balconies', 'waste', 1.3, 0.6, zK2 - 0.45, 'Washer drain', '', 'washer inlet tap and outlet, in the balcony nook', 'v:kitchen=box|wide|french&laundry=none');
+  plP('ff', 'Balconies', 'waste', 1.3, 0.4, -3.1, 'Floor trap', '', 'kitchen balcony: the washer outlet and the floor drain', KBAL);
+  plP('ff', 'Balconies', 'waste', 0.8, 2.4, -8.85, 'Utility sink', '', 'kitchen balcony sink, cylinders in its cabinet', KBAL);
   // chambers along the lounge's north (gate) edge, then to the sewer in the lane
   plPipe('soil', [[IC[0][0], g(-1.9), IC[0][1]], [IC[1][0], g(-2.0), IC[1][1]], [IC[2][0], g(-2.1), IC[2][1]], [IC[2][0], g(-2.6), zNo(IC[2][0]) - 7.0]]);
   IC.forEach(([x, z], i) => plP('gf', 'Guest lounge', 'soil', x, 0.15, z, 'Chamber', String(i + 1), i === 2 ? 'last inspection chamber: out under the gate to the sewer in the lane' : 'inspection chamber, 1′-6″ × 1′-6″, with a tiled cover in the lounge floor'));
@@ -7848,6 +8696,132 @@ function plPanelSync() {
     note.textContent = 'Pipes show through the walls: keep drills and nails off these lines. 4" soil pipes fall 1 in 40 to the chambers; all stacks are vented to the roof.';
     el.append(leg, rooms, note);
   }
+}
+
+/* ---------------- the terrace laundry room (Terrace › Laundry room) ----------------
+   An enclosed washing room built onto the mumty's east wall, along the south parapet (hidden from both streets, beside
+   the drying stand, right under the tanks so the water comes by gravity), 9'-8" x 4'-9" inside:
+   - along the south wall: a low tap over a washing stone (for buckets and hand washing), the top-loading machine on a
+     granite plinth, a terrazzo double sink (one basin with a scrubbing board) with open bays for the basket, bucket and
+     detergents; grey wall cabinets above with an open wooden shelf lit underneath; a tiled pipe duct in the corner
+     takes the kitchenette's vent up through the roof and the laundry's waste down the dining-corner duct below
+   - a skylight over the middle with a pulley drying rack under it: clothes dry indoors in the monsoon and in dust storms
+   - the door (8'-0" x 2'-6", like the toilet doors) in the north wall right beside the mumty door, a window, a fold-down
+     ironing board between them, brooms and mops on the east wall, an exhaust fan
+   - its roof carries on north as a canopy over both doors (in place of the mumty door's chajja)
+   With it, the washing machine leaves the first floor (the balcony nook goes; with the kitchen balcony, that corner
+   gets a utensil platform instead), the two AC units that stood here move east along the parapet, the inverter box
+   moves to the laundry's east wall. Tiles: the toilets' wall and floor tiles (Toilets › tiles), so wet areas match. */
+const LAU = { x0: xSEeo, x1: xShB1, x2: xShB2, zs: zS - 0.1, zn0: -5.63, zn1: -6.0, dA: -22.35, dB: -19.85, wA: -17.3, wB: -14.6, cx1: -18.8, cz: -10.3 };
+const lauOn = c => c.laundry === 'room', lauOff = c => c.laundry !== 'room';
+// a handful of shared colours for the plastic odds and ends (each distinct material costs a draw call)
+let LAU_P = null;
+function lauP() { return LAU_P || (LAU_P = { blue: mat(0x2f6fb5, 0.4), white: mat(0xf0ede6, 0.7), red: mat(0xc2643a, 0.6), yellow: mat(0xe8d23a, 0.45), metal: mat(0xa9acb0, 0.35, 0.6), cab: mat(0x8e9195, 0.45) }); }
+function lauBuild() {
+  const y = H.rf, yP = H.rf + H.par, yM = H.mumty - H.slab, E = A.ext, L = LAU, o = EXO, T = A.bathW;
+  // what stands here without the laundry: the mumty door's chajja and porch lights, a pot, the kitchenette's vent, two AC units
+  const zDr = zStN1 + 3.5;
+  exVarPart('lauNo.porch', 'rf', lauOff, () => {
+    const yc = y + Math.min(DH + 0.3, H.mumty - H.rf - 0.25);
+    bxr(xSEeo, xSEeo + 2.0, yc, yc + 0.25, zDr + 0.4, zStN1 - 0.4, E); bxr(xSEeo + 1.86, xSEeo + 1.93, yc - 0.07, yc, zDr + 0.4, zStN1 - 0.4, E);
+    ceilingLight(xSEeo + 1.0, -8.1, y + DH + 0.3, 0.3);
+    at(xSEeo + o, y + DH - 0.2, zDr + 0.6, -HP, () => { bx(0.28, 0.42, 0.22, 0, 0, -0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, -0.11, EX.light, 10); });
+    at(-15.3, y, -1.6, 0, () => plant(0, 0.9, F.pot));
+    ventCowl(LAU_VENT[0], y, LAU_VENT[1], 4.0);
+    elOutdoorUnits(y, EL_ODU().slice(3));
+  });
+  // the room
+  exVarPart('lau.room', 'rf', lauOn, () => {
+    W(L.x0, L.x2, 0, L.zs, yP + 0.2, yM, E);                                                     // the parapet carries on up as its south wall (over the coping)
+    W(L.x1, L.x2, L.zn1, zS, y, yM, E);                                                         // east wall
+    W(L.x0, L.dA, L.zn1, L.zn0, y, yM, E); lintel(L.dA, L.dB, L.zn1, L.zn0, y + DH, yM, E);
+    W(L.dB, L.wA, L.zn1, L.zn0, y, yM, E); sillW(L.wA, L.wB, L.zn1, L.zn0, y, y + 4.0, E); lintel(L.wA, L.wB, L.zn1, L.zn0, y + 7.0, yM, E);
+    W(L.wB, L.x2, L.zn1, L.zn0, y, yM, E);
+    doorway('x', (L.zn0 + L.zn1) / 2, L.dA, L.dB, L.zn0 - L.zn1, y, { m: A.doorW, side: 1, open: 70 });
+    windowAt((L.wA + L.wB) / 2, (L.zn0 + L.zn1) / 2, 0, L.wB - L.wA, y + 4.0, y + 7.0, L.zn0 - L.zn1, { panes: 2 });
+    at((L.wA + L.wB) / 2, 0, L.zn1, PI, () => exGrill(L.wB - L.wA - 0.12, 2.94, y + 4.03, 0.05));
+    // tiles all round inside, the floor, the pipe duct in the south-east corner
+    cuSkin('x', L.zs, L.x0, L.x1, -1, y, yM, T);
+    cuSkin('x', L.zn0, L.x0, L.x1, 1, y, yM, T, [[L.dA, L.dB, y, y + DH], [L.wA, L.wB, y + 4.0, y + 7.0]]);
+    cuSkin('z', L.x0 + o, L.zn0, L.zs, 1, y, yM, T); cuSkin('z', L.x1, L.zn0, L.zs, -1, y, yM, T);
+    floorR(L.x0, L.x1, L.zs, L.zn0, y + 0.012, FL.bath);
+    bxr(-14.3, L.x1, y, yM, L.zs - 1.05, L.zs, T); coll([[-14.3, L.zs - 1.05], [L.x1, L.zs - 1.05], [L.x1, L.zs], [-14.3, L.zs]], y, yM);
+    bxr(-15.05, -14.85, y + 0.015, y + 0.03, -3.3, -3.1, A.steel);                               // floor trap
+    // roof slab + canopy over both doors, low upstand with a coping, skylight, spout
+    const xr0 = xSEeo + 0.39, SKY = [[-20.2, -2.0], [-16.2, -2.0], [-16.2, -4.4], [-20.2, -4.4]];
+    const R = [[xr0, 0], [L.x2 + 0.2, 0], [L.x2 + 0.2, L.zn1 - 0.2], [L.cx1, L.zn1 - 0.2], [L.cx1, L.cz], [xr0, L.cz]];
+    prism(R, yM, H.mumty, A.slab, [SKY]);
+    bxr(L.x2 + 0.2, L.x2 + 0.2 + o, yM, H.mumty, L.zn1 - 0.2, 0, E); bxr(L.cx1, L.x2 + 0.2 + o, yM, H.mumty, L.zn1 - 0.2 - o, L.zn1 - 0.2, E);
+    bxr(L.cx1 - o, L.cx1, yM, H.mumty, L.cz, L.zn1 - 0.2, E); bxr(xr0, L.cx1, yM, H.mumty, L.cz - o, L.cz, E);
+    bxr(xr0, L.cx1, yM - 0.07, yM, L.cz + 0.08, L.cz + 0.14, E);                                  // drip under the canopy edge
+    const up = (x0, x1, z0, z1) => { bxr(x0, x1, H.mumty, H.mumty + 0.5, z0, z1, E); bxr(x0 - 0.04, x1 + 0.04, H.mumty + 0.5, H.mumty + 0.58, z0 - 0.04, z1 + 0.04, EX.coping); };
+    up(L.x2 - 0.05, L.x2 + 0.2, L.zn1 - 0.2, 0); up(L.cx1, L.x2 + 0.2, L.zn1 - 0.2, L.zn1 + 0.05); up(L.cx1, L.cx1 + 0.25, L.cz, L.zn1 - 0.2); up(xr0, L.cx1 + 0.25, L.cz, L.cz + 0.25);
+    up(xr0, L.x2 - 0.05, -0.25, 0);                                                              // none of its water runs onto the neighbour
+    bxr(-20.25, -16.15, H.mumty, H.mumty + 0.55, -1.95, -2.05, E); bxr(-20.25, -16.15, H.mumty, H.mumty + 0.55, -4.35, -4.45, E);
+    bxr(-20.25, -20.15, H.mumty, H.mumty + 0.55, -2.05, -4.35, E); bxr(-16.25, -16.15, H.mumty, H.mumty + 0.55, -2.05, -4.35, E);
+    bxr(-20.2, -16.2, H.mumty + 0.55, H.mumty + 0.6, -2.0, -4.4, A.glass); bxr(-18.26, -18.14, H.mumty + 0.55, H.mumty + 0.65, -2.0, -4.4, A.frame);
+    exPH(3.9, 2.3, -18.2, H.mumty + 0.605, -3.2, EX.glass);
+    bar([L.x2 + 0.1, H.mumty + 0.1, L.zn1 - 0.1], [L.x2 + 0.9, H.mumty - 0.1, L.zn1 - 0.6], 0.12, F.pvcG);   // spout onto the terrace
+    // the kitchenette's vent rises in the duct and out through the roof
+    ventCowl(LAU_VENT[0], H.mumty, LAU_VENT[1], 3.0);
+    // canopy light, a wall light by the laundry door, the inverter box on the east wall, a tap outside
+    ceilingLight(-21.0, -8.2, yM, 0.3); ceilingLight(-19.2, -3.0, yM, 0.45); ceilingLight(-14.9, -3.0, yM, 0.45);
+    at(-19.5, y + DH - 0.2, L.zn1 - o, PI, () => { bx(0.28, 0.42, 0.22, 0, 0, 0.11, EX.fixture); cyl(0.07, 0.07, 0.03, 0, -0.03, 0.11, EX.light, 10); });
+    bx(1.3, 1.8, 0.45, L.x2 + 0.23 + o, y + 3.6, -3.0, F.white, HP); bx(0.5, 0.3, 0.05, L.x2 + 0.47 + o, y + 4.6, -3.0, F.blackGlass, HP);
+    rod([L.x2 + 0.25 + o, y + 5.4, -3.0], [L.x2 + 0.25 + o, yM, -3.0], 0.06, F.mblack);
+    cyl(0.04, 0.04, 0.3, -18.0, y + 2.2, L.zn1 - 0.15, F.chrome, 8, HP, 0);
+    // two AC units of the guest room and bedroom 1, moved east along the parapet (clear of the raised solar frame's legs)
+    elOutdoorUnits(y, [[-9.9, -1.7, PI], [-5.06, -1.7, PI]]);
+  });
+  // inside: the fittings
+  exVarPart('lau.fit', 'rf', lauOn, () => {
+    FY = y;
+    const zb = L.zs, P = lauP(), cab = P.cab;
+    const terr = arch({ map: TX(texSpeckle(43, '#dcd5c8', [['rgba(110,100,88,.55)', 1500, 3], ['rgba(252,250,244,.75)', 900, 3], ['rgba(176,150,118,.45)', 700, 4]]), 2), roughness: 0.35 });   // terrazzo
+    // low tap and washing stone (south-west corner), a bucket
+    bxr(-22.75, -20.75, y, y + 0.33, zb - 1.5, zb, terr); bxr(-22.6, -21.0, y + 0.33, y + 0.42, zb - 1.3, zb - 0.15, F.granite);
+    cyl(0.04, 0.04, 0.3, -21.75, y + 1.6, zb - 0.15, F.chrome, 8, HP, 0); cyl(0.42, 0.36, 0.95, -21.35, y + 0.42, zb - 1.0, P.blue, 16);
+    coll([[-22.8, zb - 1.55], [-20.7, zb - 1.55], [-20.7, zb], [-22.8, zb]], y, y + 0.5);
+    // top-loading machine on a granite plinth
+    bxr(-20.55, -18.2, y, y + 0.33, zb - 2.3, zb, F.granite);
+    place(-19.37, zb, FACE.n, () => {
+      dcRb(1.95, 2.85, 1.95, 0.08, 0, 0.33, 1.05, P.metal);
+      bx(1.75, 0.03, 1.4, 0, 3.18, 1.2, F.blackGlass); bx(1.85, 0.3, 0.32, 0, 3.18, 0.25, P.metal); bx(0.5, 0.12, 0.02, 0, 3.3, 0.42, DCM.screen);
+      cyl(0.05, 0.05, 0.3, 0.6, 3.9, 0.06, F.chrome, 8, HP, 0);
+    });
+    coll([[-20.6, zb - 2.35], [-18.15, zb - 2.35], [-18.15, zb], [-20.6, zb]], y, y + 3.3);
+    // terrazzo double sink with open bays: basket, detergents, a bucket; one basin has a scrubbing board
+    const sx0 = -18.05, sx1 = -14.4, sh = 2.75, sd = 2.0;
+    bxr(sx0, sx1, y + sh - 0.35, y + sh, zb - sd, zb, terr);
+    for (const x of [sx0, (sx0 + sx1) / 2 - 0.08, sx1 - 0.16]) bxr(x, x + 0.16, y, y + sh - 0.35, zb - sd, zb, terr);
+    bxr(sx0, sx1, y, y + 0.25, zb - sd, zb - sd + 0.1, terr); bxr(sx0 + 0.16, sx1 - 0.16, y + 0.9, y + 0.98, zb - sd + 0.1, zb, terr);   // kick + shelf
+    for (const [bx0, bx1] of [[sx0 + 0.2, -16.3], [-16.15, sx1 - 0.2]]) bxr(bx0, bx1, y + sh - 0.02, y + sh + 0.002, zb - sd + 0.25, zb - 0.25, F.blackGlass);
+    for (let k = 0; k < 7; k++) bxr(-17.75, -16.55, y + sh + 0.01, y + sh + 0.04, zb - sd + 0.4 + k * 0.17, zb - sd + 0.47 + k * 0.17, terr);   // scrubbing ribs
+    for (const x of [-17.2, -15.3]) { cyl(0.05, 0.05, 0.12, x, y + sh + 0.6, zb - 0.06, F.chrome, 8, HP, 0); bx(0.1, 0.1, 0.25, x, y + sh + 0.55, zb - 0.18, F.chrome); }
+    bxr(-17.75, -16.45, y + 0.25, y + 0.85, zb - 1.6, zb - 0.4, P.white);                // laundry basket
+    cyl(0.12, 0.12, 0.5, -15.9, y + 0.98, zb - 0.9, P.blue, 10); cyl(0.1, 0.1, 0.42, -15.6, y + 0.98, zb - 0.75, P.white, 10); cyl(0.1, 0.11, 0.36, -15.3, y + 0.98, zb - 1.0, P.yellow, 10);
+    cyl(0.4, 0.35, 0.6, -15.3, y + 0.25, zb - 1.2, F.dgrey, 14);                         // bucket
+    coll([[sx0, zb - sd], [sx1, zb - sd], [sx1, zb], [sx0, zb]], y, y + sh);
+    // grey cabinets with an open shelf under them, lit
+    bxr(-20.55, -14.45, y + 5.6, y + 7.4, zb - 1.0, zb, cab);
+    for (let x = -20.55; x < -14.5; x += 2.03) bxr(x + 0.02, x + 2.01, y + 5.62, y + 7.38, zb - 1.03, zb - 1.0, cab);
+    bxr(-20.55, -14.45, y + 4.85, y + 4.95, zb - 0.95, zb, F.teak || A.woodF); bxr(-20.55, -14.45, y + 4.95, y + 5.6, zb - 0.02, zb, F.teak || A.woodF);
+    bxr(-20.45, -14.55, y + 5.56, y + 5.6, zb - 0.9, zb - 0.84, F.led);
+    dcIn('B|plant', () => at(-15.6, y + 4.95, zb - 0.5, 0, () => plant(5, 0.55, F.potW)));
+    bxr(-19.9, -19.0, y + 4.95, y + 5.35, zb - 0.8, zb - 0.2, P.white); cyl(0.12, 0.12, 0.55, -17.4, y + 4.95, zb - 0.45, P.blue, 10); cyl(0.1, 0.1, 0.45, -17.1, y + 4.95, zb - 0.45, P.white, 10);
+    // pulley drying rack under the skylight, a few clothes on it
+    const yr = y + 7.25;
+    for (const x of [-20.3, -15.9]) { bx(0.1, 0.08, 2.2, x, yr - 0.04, -3.2, A.steel); rod([x, yr, -2.2], [x, yM, -2.2], 0.012, F.mblack); rod([x, yr, -4.2], [x, yM, -4.2], 0.012, F.mblack); }
+    for (let k = 0; k < 6; k++) rod([-20.3, yr, -2.3 - k * 0.36], [-15.9, yr, -2.3 - k * 0.36], 0.028, F.chrome, 6);
+    for (const [x, k, m] of [[-19.4, 1, P.red], [-18.0, 3, P.white], [-16.8, 4, P.blue]]) bx(1.1, 1.5, 0.02, x, yr - 1.5, -2.3 - k * 0.36, m);
+    // fold-down ironing board (folded) between the door and the window, brooms and mops on the east wall, exhaust fan
+    bxr(-19.6, -18.2, y + 1.0, y + 5.4, L.zn0, L.zn0 + 0.28, P.white); bxr(-19.0, -18.8, y + 3.0, y + 3.4, L.zn0 + 0.28, L.zn0 + 0.32, F.chrome);
+    bxr(L.x1 - 0.06, L.x1, y + 5.0, y + 5.12, -4.9, -2.3, A.steel);
+    for (const [z, m, h] of [[-2.6, P.blue, 4.6], [-3.2, P.red, 4.4], [-3.8, P.blue, 4.8], [-4.4, P.yellow, 4.2]]) { rod([L.x1 - 0.12, y + 5.05, z], [L.x1 - 0.12, y + 5.05 - h, z], 0.035, m); bx(0.3, 0.25, 0.55, L.x1 - 0.2, y + 5.05 - h - 0.25, z, m); }
+    at(L.x1, y + 7.1, -4.6, -HP, () => { bx(0.9, 0.9, 0.08, 0, 0, 0.04, F.white); cyl(0.33, 0.33, 0.02, 0, 0.45, 0.09, F.grey, 16, HP, 0); });
+  });
+  exLabel('rf', lauOn, () => ['Laundry room', '9′-8″ × 4′-9″ · machine, double sink, drying rack under a skylight'], [-18.0, H.rf + 9.8, -3.2]);
+  exLabel('rf', lauOn, () => ['Mumty', 'stair + room; the canopy covers both doors'], [-25.4, H.rf + 4.6, -12.2]);
 }
 
 /* ---------------- p9_render.js: realistic rendering, quality governor, daylight + night lighting ----------------
@@ -8018,7 +8992,7 @@ function rqBuildOpenings() {
     let nx = Math.sin(o.rot), nz = Math.cos(o.rot);
     if (nx * (hx - o.x) + nz * (hz - o.z) < 0) { nx = -nx; nz = -nz; }      // point into the house
     const off = (Number(o.th) || 0.5) / 2 + 0.12, fl = o.y0 < H.ff - 0.5 ? 'gf' : o.y0 < H.rf - 0.5 ? 'ff' : 'rf';
-    add({ floor: fl, kind: 'win', x: o.x + nx * off, y: (o.y0 + o.y1) / 2, z: o.z + nz * off, w: o.w - 0.2, h: o.y1 - o.y0 - 0.2, dx: nx, dz: nz, trans: 0.85 });
+    add({ floor: fl, kind: 'win', x: o.x + nx * off, y: (o.y0 + o.y1) / 2, z: o.z + nz * off, w: o.w - 0.2, h: o.y1 - o.y0 - 0.2, dx: nx, dz: nz, trans: 0.85, vis: o.vis });
   }
   const inN = [-kN / nrm, 1 / nrm];                  // into the house from the slanted north (lane) face
   { const z0 = zNo(xStE1), z1 = zPi(xStE1); add({ floor: 'ff', kind: 'win', x: (xStE1 + xStE2) / 2 - 0.45, y: H.ff + DH / 2, z: (z0 + z1) / 2, w: Math.abs(z1 - z0) - 0.3, h: DH - 0.2, dx: -1, dz: 0, trans: 0.85 }); } // bedroom 2 glazed door to the balcony
@@ -8073,6 +9047,7 @@ function rqAssign(ctx) {
   const px = walk.on ? walk.x : Number(camera.position.x) || 0, pz = walk.on ? walk.z : Number(camera.position.z) || 0, cand = [];
   for (const o of RQ.open) {
     if (o.floor !== ctx || (o.kind === 'shop' && state.shutter)) continue;
+    if (o.vis) { let on = true; try { on = !!o.vis(); } catch (e) { /* keep it */ } if (!on) continue; }   // a window of a plan variant that is not shown
     const dx = px - o.x, dz = pz - o.z, d2 = dx * dx + dz * dz, dl = Math.sqrt(d2) || 1;
     let sc = walk.on ? o.area / (d2 + 9) : o.area * (0.4 + 0.6 * Math.max(0, (o.ox * dx + o.oz * dz) / dl));
     for (let i = 1; i < K; i++) if (pool[i].userData.want === o) sc *= 1.3;   // hysteresis
@@ -8937,6 +9912,17 @@ const CU_WHERE = {
   'ext.woodFrame': ['out', 'Frames', 'Master window'], 'ext.slats': ['out', 'Frames', 'Kitchen slats'], 'ext.fins': ['out', 'Frames', 'Bedroom fins'],
   'ext.railCap': ['out', 'Frames', 'Handrail cap'],
   'ext.gate': ['out', 'Gate + railings', 'Gate'], 'ext.railing': ['out', 'Gate + railings', 'Balcony railing'], 'ext.grills': ['out', 'Gate + railings', 'Window grills'], 'ext.gateJaal': ['out', 'Gate + railings', 'Jaal over the gate'],
+  // cladding trials (p4b): coverage + finish for each part of the facade, balcony screens, the kitchen's opening
+  'ext.trial': ['out', 'Material trials', 'Try a combination'],
+  'ext.clGF': ['out', 'Cladding', 'Ground floor'], 'ext.clGFm': ['out', 'Cladding', 'Ground floor finish'],
+  'ext.clKit': ['out', 'Cladding', 'Kitchen side'], 'ext.clKitm': ['out', 'Cladding', 'Kitchen side finish'],
+  'ext.clRoom': ['out', 'Cladding', 'Bedroom side'], 'ext.clRoomm': ['out', 'Cladding', 'Bedroom side finish'],
+  'ext.clBack': ['out', 'Cladding', 'Balcony walls'], 'ext.clBackm': ['out', 'Cladding', 'Balcony walls finish'],
+  'ext.clTop': ['out', 'Cladding', 'Parapet band'], 'ext.clTopm': ['out', 'Cladding', 'Parapet band finish'],
+  'ext.scr': ['out', 'Balcony screen', 'Where'], 'ext.scrM': ['out', 'Balcony screen', 'Made of'], 'ext.scrK': ['out', 'Kitchen opening', 'Kitchen balcony screen'],
+  'ext.kitchen': ['out', 'Kitchen opening', 'Opening'], 'ext.kitDiv': ['out', 'Kitchen opening', 'Balcony divider'],
+  'ext.grooves': ['out', 'Extras', 'Plaster grooves'], 'ext.parapetPlants': ['out', 'Extras', 'Parapet planters'], 'ext.cladLights': ['out', 'Extras', 'Cladding uplights'],
+  'ext.laundry': ['rf', 'On the terrace', 'Laundry room'],
   'ext.gatePlants': ['out', 'Extras', 'Plants by the gate'], 'ext.chajjas': ['out', 'Extras', 'Chajjas'], 'ext.awnings': ['out', 'Extras', 'Shop awnings'],
   'ext.balconyPlants': ['out', 'Extras', 'Balcony plants'], 'ext.nightlights': ['out', 'Extras', 'Night lights'],
   'ext.shade': ['rf', 'On the terrace', 'Shade'], 'ext.solar': ['rf', 'On the terrace', 'Solar on mumty'], 'ext.solarMore': ['rf', 'On the terrace', 'Solar on terrace'],
@@ -8964,7 +9950,7 @@ const CU_WHERE = {
   'wood.': ['look', 'Wood + metal'], 'fabric.': ['look', 'Fabrics'], 'decor.': ['look', 'Decor'], 'light.': ['look', 'Lights at night'],
 };
 const CU_WHERE_KEYS = Object.keys(CU_WHERE);
-const CU_HEADS = { out: ['Paint', 'Stone', 'Frames', 'Gate + railings', 'Extras'], gf: ['Walls', 'Floors', 'Kitchenette', 'Stair', 'Toilet', 'Electrical', 'Plumbing', 'Sun + breeze'], ff: ['Walls', 'Floors', 'Kitchen', 'Stair', 'Toilets', 'Electrical', 'Plumbing', 'Sun + breeze'],
+const CU_HEADS = { out: ['Material trials', 'Paint', 'Cladding', 'Balcony screen', 'Kitchen opening', 'Stone', 'Frames', 'Gate + railings', 'Extras'], gf: ['Walls', 'Floors', 'Kitchenette', 'Stair', 'Toilet', 'Electrical', 'Plumbing', 'Sun + breeze'], ff: ['Walls', 'Floors', 'Kitchen', 'Stair', 'Toilets', 'Electrical', 'Plumbing', 'Sun + breeze'],
   rf: ['Paint', 'On the terrace', 'Stair', 'Electrical', 'Plumbing', 'Sun + breeze'], look: ['Wood + metal', 'Fabrics', 'Curtains', 'Decor', 'Lights at night'] };
 const CU_HEAD_DEF = { out: 'Extras', gf: 'More', ff: 'More', rf: 'On the terrace', look: 'More' };
 const CU_GROUP_HEAD = { Woodwork: 'Wood + metal', Lighting: 'Lights at night', 'Kitchen & bath': 'Kitchen + bath', Exterior: 'Outside' };
@@ -10822,7 +11808,7 @@ function trChapters(o, gold) {
     { title: 'Panjabi Colony Rd', t0: 6.5, caps: [[6.8, fac], [11.2, 'Two shops face the road: 10′-1½″ × 12′-0″ and 12′-9″ × 12′-0″.'], [14.3, 'A 2′ plinth, and 12′-6″ walls on every floor.']] },
     { title: 'Guest area', t0: 17, caps: [[17.3, 'Round the corner into the lane, in through the gate.'], [21.6, park], [26.4, lounge], [28.9, water], [31.0, 'Toilet + bath on the lane-side wall, 11′-0″ × 6′-0″: a 4′-0″ WC and the bath, a door each.'], [32.6, 'One door from the hall opens into shop 1, right beside the kitchenette.'], [37.43, 'The kitchenette, 7′-4″ × 5′-3″, sits behind the smaller shop.'], [41.6, 'Guest room, 10′-3″ × 13′-6″.']] },
     { title: 'The open stair', t0: 43.5, caps: [[43.7, 'The open stair starts right beside the guest room door: three flights, two turns, 22 risers of about 7″ on 10″ treads, plain painted concrete underneath.'], [47.4, 'Look up: this skylight is the only daylight inside, apart from the street-side windows and balconies.']] },
-    { title: 'First floor · 3 BHK', t0: 52.5, caps: [[52.9, 'Up the stair to the first floor, shown with the ' + ffo + ' interiors.'], [64.6, 'It arrives by the living room; bedroom 1 (10′-3″ × 13′-6″) is a few steps along, where the terrace flight starts.'], [67.5, 'Living + dining, 19′-3″ × 13′-9″, with the mandir and the kitchen (9′-0″ × 15′-5″).'], [71.6, 'Bedroom 3, 13′-9″ × 12′-0″, opens onto the balcony.'], [74.3, 'A 3′-0″ balcony wraps round the lane and road sides.'], [77.2, 'Master bedroom, 14′-0″ × 11′-3″, with its own toilet.']] },
+    { title: 'First floor · 3 BHK', t0: 52.5, caps: [[52.9, 'Up the stair to the first floor, shown with the ' + ffo + ' interiors.'], [64.6, 'It arrives by the living room; bedroom 1 (10′-3″ × 13′-6″) is a few steps along, where the terrace flight starts.'], [67.5, 'Living + dining, 19′-3″ × 13′-9″, with the mandir and the kitchen (' + (typeof kitDims === 'function' ? kitDims() : '9′-0″ × 15′-5″') + ').'], [71.6, 'Bedroom 3, 13′-9″ × 12′-0″, opens onto the balcony.'], [74.3, 'A 3′-0″ balcony wraps round the lane and road sides.'], [77.2, 'Master bedroom, 14′-0″ × 11′-3″, with its own toilet.']] },
     { title: 'Terrace', t0: 80.7, caps: [[81.1, 'China mosaic on the terrace reflects the heat.'], [83.5, npan ? 'Over bedroom 1, the mumty room: sitting and exercise. Solar on its roof: ' + npan + ' × ' + SOLAR.watt + ' W ≈ ' + kw + ' kW.' : 'Over bedroom 1, the mumty room: sitting and exercise.'], [88.5, 'From above: the skylight, about 5′ × 7′, and two 1000 L tanks on the mumty.']] },
     { title: 'Golden hour', t0: 92.3, caps: [[92.6, 'Evening light over the street corner, around ' + fmtT(Math.round(gold * 12) / 12) + '.'], [96.8, 'That is your home. Use Walk to explore it yourself.']] },
   ];
@@ -12238,7 +13224,9 @@ const clEl = (tag, cls, text) => { const e = document.createElement(tag); if (cl
 // rooms for the summaries: floor, name, outline. The first room that holds a spot gets it, so the small ones come first.
 let CL_ROOMS = null;
 function clRooms() {
-  if (CL_ROOMS) return CL_ROOMS;
+  let vk = ''; try { vk = EX.feat.kitchen + '|' + EX.feat.laundry; } catch (e) { /* before p2b2 */ }   // the kitchen and laundry versions change two outlines
+  if (CL_ROOMS && CL_ROOMS.vk === vk) return CL_ROOMS;
+  const kb = typeof kitBox !== 'function' || kitBox(), lau = vk.endsWith('|room');
   const R = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   // the court + scooter aisle east of the green screen (to the beam line), the baithak west of it (Ground floor › Aangan)
   const xs = GFZ_XS0, xa = GFZ_XS1;
@@ -12254,16 +13242,18 @@ function clRooms() {
     ['gf', 'Shop 1', R(xShB2, -0.05, zShP1, zS)],
     ['gf', 'Shop 2', R(xShB2, -0.05, zNi(-6), zShP2)],
     ['ff', 'Living + dining', [[xStE2, zS], [xShB1, zS], [xShB1, zNi(xShB1)], [xT2e2, zNi(xT2e2)], [xT2e2, zT2a], [xStE2, zT2a]]],
-    ['ff', 'Kitchen', R(xShB2, xKe1, zK1, zS)],
+    ['ff', 'Kitchen', R(xShB2, kb ? xKe1 : xNEe, zK1, zS)],
     ['ff', 'Bedroom 1', R(xSEi, xSEei, zBw, zSEi)],
     ['ff', 'Master bedroom', [[xWi, zT1b], [xStE1, zT1b], [xStE1, zPi(xStE1)], [xWi, zPi(xWi)]]],
     ['ff', 'Bedroom 3', [[xShB2, zK2], [xNEe, zK2], [xNEe, zNi(xNEe)], [xShB2, zNi(xShB2)]]],
     ['ff', 'Attached toilet', R(xWi, xStE1, zStN2, zT1a)],
     ['ff', 'Toilet 2', [[xStE2, zT2b], [xT2e1, zT2b], [xT2e1, zNi(xT2e1)], [xStE2, zNi(xStE2)]]],
-    ['ff', 'Balconies', [[xStE2, zNo(xStE2)], [0, zNo(0)], [0, zK2], [EAST_FF, zK2], [EAST_FF, zPo(EAST_FF)], [xStE2, zPo(xStE2)]]],
+    ['ff', 'Balconies', [[xStE2, zNo(xStE2)], [0, zNo(0)], [0, kb ? zK2 : zS], [EAST_FF, kb ? zK2 : zS], [EAST_FF, zPo(EAST_FF)], [xStE2, zPo(xStE2)]]],
     ['rf', 'Mumty room', [[xSEi, zSEi], [xSEei, zSEi], [xSEei, zStN1], [xStE1, zStN1], [xStE1, zS], [xSEi, zS]]],
+    ...(lau ? [['rf', 'Laundry', R(LAU.x0, LAU.x1, LAU.zn0, LAU.zs)]] : []),
     ['rf', 'Open terrace', [[xWo, zPo(xWo)], [EAST_FF, zPo(EAST_FF)], [EAST_FF, 0], [xSEeo, 0], [xSEeo, zStN2], [xWo, zStN2]]],
   ];
+  CL_ROOMS.vk = vk;
   return CL_ROOMS;
 }
 function clCellRooms(f, x0, z0, s, nx, nz) {
@@ -12539,7 +13529,7 @@ function clFlowSolids(F, first) {
   for (const c of CTX_SOLIDS) if (c.y0 <= y && c.y1 >= y) add(c.poly);
   // windows: a shut one blocks the air across its width; an open one lets it through (at 9" cells a slider's half-open
   // gap would close up, so an open window counts as open across its width: real flows are a little less)
-  for (const wn of WINS) if (wn.f === F.f && !wn.open && wn.y0 <= y && wn.y1 >= y) for (const q of wn.slots) add(q);
+  for (const wn of WINS) if (wn.f === F.f && !wn.open && wn.y0 <= y && wn.y1 >= y && doorVisible(wn.hold)) for (const q of wn.slots) add(q);
   // the shop shutters, while they are down
   if (F.f === 'gf' && state.shutter) for (const m of SHUT) {
     m.updateMatrixWorld(true); const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox();
@@ -12882,7 +13872,7 @@ function clWindBlock(el, F, f) {
   const sc = clEl('div', 'cl-scale'), bar = clEl('i'); bar.style.background = 'linear-gradient(90deg,rgba(234,150,20,.8),rgba(234,150,20,0) 30%,rgba(96,165,250,0) 42%,rgba(36,95,235,.85))';
   sc.append(clEl('span', '', 'Still air'), bar, clEl('span', '', 'Breezy')); el.appendChild(sc);
   if (!F || F.f !== f) { el.appendChild(clEl('p', 'el-note', 'Open this floor to see its breeze.')); return; }
-  const wins = WINS.filter(w => w.f === f && !w.internal);
+  const wins = WINS.filter(w => w.f === f && !w.internal && doorVisible(w.hold));
   if (wins.length && wins.every(w => !w.open)) {
     el.appendChild(clEl('p', 'cl-none', "This floor's windows are all shut, so little air gets through."));
     const b = clEl('button', 'btn cl-again', 'Open the windows'); b.type = 'button';
@@ -13408,7 +14398,7 @@ function dzPlaceOf(o, cat, reg) {
   return { sec: '', label: multi ? o.label || pl.label : pl.label, place: multi ? 'look' : pl.place };
 }
 const dzChoice = (o, v) => (Array.isArray(o.choices) ? o.choices.find(c => c.v === v) || o.choices[0] : null);
-const dzCostOf = (o, c) => (!c ? '' : o.ui === 'accent' ? (c.kind === 'none' ? '' : cuAccCost(c)) : cuCostOf(c));
+const dzCostOf = (o, c) => (!c ? '' : o.ui === 'accent' ? (c.kind === 'none' ? '' : o.kinds ? cuCostOf(c) : cuAccCost(c)) : cuCostOf(c));
 const dzValText = (o, v) => (o.type === 'toggle' ? (v ? 'On' : 'Off') : o.type === 'range' ? cuFmt(o, v) : cuShort(o, dzChoice(o, v)));
 const dzChanged = o => !!o && state.custom[o.id] !== o.def;
 function dzSet(id, v) { dzHL(null); const ok = cuSet(id, v); wake(1500); return ok; }
@@ -13524,7 +14514,7 @@ function dzChoices(o, host, label) {
 function dzAccent(o, host, label) {
   const list = o.choices || [], kinds = cuEl('div', 'dz-kinds'), box = cuEl('div'), last = {};
   kinds.setAttribute('aria-label', label + ': kind of finish');
-  const present = CU_KINDS.filter(([k]) => list.some(c => c.kind === k));
+  const present = (Array.isArray(o.kinds) ? o.kinds : CU_KINDS).filter(([k]) => list.some(c => c.kind === k));   // an option may bring its own families (cladding, p4b)
   const kItems = present.map(([k, lab, cost]) => { const b = cuEl('button', 'dz-kind'); b.type = 'button'; b.append(lab); if (cost && k !== 'none') b.appendChild(cuEl('em', null, cuCost(cost))); kinds.appendChild(b); return { el: b, v: k }; });
   const kSync = cuRadio(kinds, kItems, k => { const v = last[k] ?? (list.find(c => c.kind === k) || {}).v; if (v !== undefined) dzSet(o.id, v); });
   host.append(kinds, box);
@@ -13823,13 +14813,19 @@ const DZ_MATS = [
   [() => EX.gateSlat, ['ext.gate', 'ext.gateJaal'], 'Gate'], [() => EX.gateSlatH, ['ext.gate', 'ext.gateJaal'], 'Gate'], [() => EX.gateFrame, ['ext.gate', 'ext.gateJaal'], 'Gate'],
   [() => EX.grill, ['ext.grills'], 'Window grill'], [() => EX.ms, ['ext.railing'], 'Balcony railing'],
   [() => EX.light, ['ext.nightlights'], 'Facade light'], [() => EX.fixture, ['ext.nightlights'], 'Facade light'], [() => F.solar, ['ext.solar', 'ext.solarMore'], 'Solar panels'],
+  // cladding trials (p4b): a tap on a clad wall opens its finish, then its coverage
+  [() => CLD.mat.gf, ['ext.clGFm', 'ext.clGF'], 'Ground floor cladding'], [() => CLD.mat.kit, ['ext.clKitm', 'ext.clKit'], 'Kitchen side cladding'],
+  [() => CLD.mat.room, ['ext.clRoomm', 'ext.clRoom'], 'Bedroom side cladding'], [() => CLD.mat.back, ['ext.clBackm', 'ext.clBack'], 'Balcony wall cladding'],
+  [() => CLD.mat.top, ['ext.clTopm', 'ext.clTop'], 'Parapet band'],
 ];
 // Panel-only on purpose: overlays and readings with nothing of their own to tap in the 3D view (ids, or prefixes
 // ending in '.'). The smoke test fails for any other option that changes a finish material but cannot be picked.
-const DZ_PANEL_ONLY = ['elec.', 'plumb.', 'climate.'];
+const DZ_PANEL_ONLY = ['elec.', 'plumb.', 'climate.', 'ext.trial'];
 const dzPanelOnly = id => DZ_PANEL_ONLY.some(k => (k.endsWith('.') ? String(id).startsWith(k) : id === k));
 // facade features (p4/p7 EX.parts) by name: the option that shows each one
-const DZ_EXPART = [[/^stoneGate/, 'ext.stoneGate'], [/^stoneFF/, 'ext.stoneFF'], [/^stonePiers/, 'ext.stonePiers'], [/^(stoneName|nameOn)/, 'ext.stoneName'],
+const DZ_EXPART = [[/^cl\.gf/, 'ext.clGFm'], [/^cl\.kit/, 'ext.clKitm'], [/^cl\.room/, 'ext.clRoomm'], [/^cl\.back/, 'ext.clBackm'], [/^cl\.top/, 'ext.clTopm'],
+  [/^scrK\./, 'ext.scrK'], [/^scr\./, 'ext.scrM'], [/^kvDiv/, 'ext.kitDiv'], [/^kvx?\./, 'ext.kitchen'], [/^groove/, 'ext.grooves'],
+  [/^parapetPlants/, 'ext.parapetPlants'], [/^lau/, 'ext.laundry'], [/^stoneGate/, 'ext.stoneGate'], [/^stoneFF/, 'ext.stoneFF'], [/^stonePiers/, 'ext.stonePiers'], [/^(stoneName|nameOn)/, 'ext.stoneName'],
   [/^woodpaintFrame/, 'ext.kitchenBox'], [/^woodFrame/, 'ext.woodFrame'], [/^slats/, 'ext.slats'], [/^fins/, 'ext.fins'], [/^railCap/, 'ext.railCap'], [/^band/, 'ext.band'],
   [/^box/, 'ext.kitchenBox'], [/^chajja/, 'ext.chajjas'], [/^awnings/, 'ext.awnings'], [/^rail/, 'ext.railing'], [/^grill/, 'ext.grills'], [/^gateJaal/, 'ext.gateJaal'],
   [/^(hedge|pots)$/, 'ext.gatePlants'], [/^balconyPlants/, 'ext.balconyPlants'], [/^terraceGarden/, 'ext.terraceGarden'], [/^(pergola|shade)/, 'ext.shade'],
@@ -14905,7 +15901,7 @@ async function boot(saved) {
     lstep('First floor'); await tick(); buildFF();
     lstep('Terrace, mumty, skylight and solar'); await tick(); buildTerrace();
     railBuildAll();                                  // stair railings in every style, once all the floors are in
-    lstep('Facade styles'); await tick(); buildFacades();
+    lstep('Facade styles'); await tick(); buildFacades(); buildCladding();
     lstep('Furniture options'); await tick(); buildFixedInteriors(); buildGFOptions(); buildFFOptions(); buildFeatures(); buildElectrical();
     lstep('Street and neighbours'); await tick(); buildSite();
     lstep('Lighting'); RQ.mods = await mods;         // never rejects; null after a 9 s timeout

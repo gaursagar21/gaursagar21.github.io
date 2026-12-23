@@ -1850,6 +1850,9 @@ EX.PAINT = {
   white: { label: 'White', hex: '#f4f2ec', mat: 0xffffff }, ivory: { label: 'Ivory', hex: '#efe5cf', mat: 0xfcf0d6 },
   sand: { label: 'Sand', hex: '#dcc8a2', mat: 0xe8d1a6 }, grey: { label: 'Light grey', hex: '#bfc1bf', mat: 0xcacccb },
   terracotta: { label: 'Terracotta', hex: '#b9654a', mat: 0xc46b4e },
+  // softer colours that set off the stacked stones (the stacked-stone looks, p4c)
+  greige: { label: 'Warm greige', hex: '#cdc4b6', mat: 0xd8cfc1 }, sage: { label: 'Sage', hex: '#a9b29b', mat: 0xb4bda6 },
+  clay: { label: 'Clay pink', hex: '#c99376', mat: 0xd49e81 }, dustyBlue: { label: 'Dusty blue', hex: '#9fb2c1', mat: 0xaabdcc },
 };
 EX.STONES = {
   marble: { label: 'Split-face marble', note: 'your white/grey mosaic tile' }, sandstone: { label: 'Sandstone strips', note: 'warm Dholpur-style buff' },
@@ -3525,13 +3528,14 @@ function ceilingLight(x, z, y, r = 0.55) { cyl(r, r, 0.06, x, y - 0.06, z, A.lig
    where shop 2's lane shutter was, between the corner column and column 9, a 9" wall goes up to the beam over it. Two plan
    variants (cwBuildGF): the plain wall, with a second rack along it inside, or the wall round a 6' x 6' fixed display
    window (2' sill, a deep granite ledge inside to show things on). Its outside is one of the designs (cwV): like the lane
-   wall (paint, or the lane wall's cladding: p4b), the display window, a framed stone panel, a green wall, a painted mural
-   or a backlit jaali (p4: cwBuildExt). The facade looks (p4c) can set it. */
+   wall (paint, or the lane wall's cladding: p4b), the ground floor's cladding even where the lane wall has none (the piers'
+   stacked stone carried onto it), the display window, a framed stone panel, a green wall, a painted mural or a backlit
+   jaali (p4: cwBuildExt). The facade looks (p4c) can set it. */
 const CW = (() => {
   const c8 = colBox(COLS[8]), c9 = colBox(COLS[9]), x0 = c9.x1, x1 = c8.x0, cx = (x0 + x1) / 2, ww = 6.0 / nrm;
   return { x0, x1, cx, w0: cx - ww / 2, w1: cx + ww / 2, ww: 6.0, sill: 2.0, head: 8.0 };
 })();
-const CW_KEYS = ['match', 'window', 'stone', 'garden', 'mural', 'jaali'], CW_COUNTER = -5.2;   // the west face of shop 2's counter (p6)
+const CW_KEYS = ['match', 'clad', 'window', 'stone', 'garden', 'mural', 'jaali'], CW_COUNTER = -5.2;   // the west face of shop 2's counter (p6)
 const cwV = c => { const v = (c || EX.feat).shopWall; return CW_KEYS.includes(v) ? v : 'match'; };
 function cwBuildGF(y0, bm, WX, WI) {
   const t = T9 * nrm, { x0, x1, w0, w1 } = CW, ys = y0 + CW.sill, yh = y0 + CW.head;
@@ -3873,7 +3877,7 @@ EX.CHOICES.kitDiv = [['louvre', 'Louvred screen', 'closes it off from bedroom 3'
 EX.CHOICES.laundry = [['none', 'No', 'washing stays on the first floor'], ['room', 'Laundry room', 'the mumty carried on to the lane, one block', 2]];
 exChoOpt('kitchen', 'Kitchen opening', 'Kitchen opening', 35, 'More daylight and a view down the kitchen from the stair. The balcony version moves the kitchen wall back onto the beam line of the shops below.');
 exChoOpt('kitDiv', 'Kitchen balcony divider', 'Kitchen opening', 36, 'Only with the kitchen balcony: between it and bedroom 3’s balcony.');
-EX.CHOICES.shopWall = [['match', 'Like the lane wall', 'its paint, or its cladding'], ['window', 'Display window', '6′ × 6′ fixed glass, a ledge inside', 2],
+EX.CHOICES.shopWall = [['match', 'Like the lane wall', 'its paint, or its cladding'], ['clad', 'Cladding like the piers', 'the ground floor’s cladding finish here too', 2], ['window', 'Display window', '6′ × 6′ fixed glass, a ledge inside', 2],
   ['stone', 'Stone panel', 'framed, washed with light at night', 2], ['garden', 'Green wall', 'creepers on a steel mesh, a planter', 1],
   ['mural', 'Painted mural', 'a bold wall painting', 1], ['jaali', 'Backlit jaali', 'laser-cut MS, lit from behind at night', 2]];
 exChoOpt('shopWall', 'Corner shop wall', 'Gate + shops', 41.5, 'Each shop has one shutter now, on the road. Where shop 2’s lane shutter was there is a 10′-wide wall at the corner, seen all the way down the lane: keep it like the lane wall, glaze it as a display window for the shop, or make it the feature of the ground floor.');
@@ -5035,8 +5039,9 @@ function buildCladding() {
     for (const x of [-37.4, -30.0]) clWash(FN(zNo), uN(x), g, F, 9.5, 2.2);
     return a;
   });
-  // the corner shop's lane wall (where its lane shutter was: CW, p3) is lane wall too, unless it has a design of its own
-  clZone('gf', 'gf.corner', 'gf', c => (c.clGF === 'wall' || c.clGF === 'both') && cwV(c) === 'match', m => {
+  // the corner shop's lane wall (where its lane shutter was: CW, p3) is lane wall too, unless it has a design of its own;
+  // 'clad' carries the ground floor's cladding onto it even when the lane wall has none (stacked stone on the piers and here)
+  clZone('gf', 'gf.corner', 'gf', c => ((c.clGF === 'wall' || c.clGF === 'both') && cwV(c) === 'match') || cwV(c) === 'clad', m => {
     const a = clSlabs(FN(zNo), m, [[uN(CW.x1), uN(CW.x0), g, gB]]);
     for (const x of [CW.x0 + 2.4, CW.x1 - 2.4]) clWash(FN(zNo), uN(x), g, F, 8.5, 2.2);
     return a;
@@ -5079,17 +5084,19 @@ function buildCladding() {
   clZone('top', 'top.band', 'rf', c => c.clTop === 'band', m => clSlabs(FN(zPo), m, [[uN(EAST_FF) - F, uN(xWo), yp0, yp1]]) + clSlabs(FE(EAST_FF), m, [[0.05, -zPo(EAST_FF) + F, yp0, yp1]]));
   // labels: the finish, its area, where
   const word = z => { const L = CL_LIB[CLD.cfg[z]] || CL_LIB.noir, fam = { ledge: 'ledgestone', brick: 'brick tiles', stone: '', wood: 'wood-look', panel: '', clay: '', plaster: '' }[L[0]]; return L[1] + (fam ? ' ' + fam : ''); };
-  const where = { gf: c => ({ piers: 'piers', wall: 'lane wall', both: 'piers + lane wall' })[c.clGF], kit: c => (kitV(c) === 'balcony' ? 'kitchen wall, on the balcony' : 'kitchen box'), room: () => 'master bedroom box', back: () => 'balcony walls', top: () => 'street parapets' };
+  const where = { gf: c => (({ piers: 'piers', wall: 'lane wall', both: 'piers + lane wall' })[c.clGF] || '') + (cwV(c) === 'clad' && c.clGF !== 'wall' && c.clGF !== 'both' ? (c.clGF === 'piers' ? ' + corner shop wall' : 'corner shop wall') : ''), kit: c => (kitV(c) === 'balcony' ? 'kitchen wall, on the balcony' : 'kitchen box'), room: () => 'master bedroom box', back: () => 'balcony walls', top: () => 'street parapets' };
   const pos = { gf: c => (c.clGF === 'piers' ? [1.6, g + 9.0, -16.5] : [-33.6, g + 11.3, zNo(-33.6) - 1.6]), kit: [EAST_FF + 1.4, f + 10.6, -8.4], room: [-36.4, f + 11.8, zPo(-36.4) - 1.3], back: [-5.5, f + 10.2, zNo(-5.5) - 1.7], top: [-12.0, r + 4.4, zPo(-12) - 1.1] };
   const zk = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: 'clTop' };
   for (const z of CL_ZONES) exLabel('out', c => c[zk[z]] && c[zk[z]] !== 'none', c => [word(z), `≈ ${clAreaNow(z)} sq ft · ${where[z](c)}`], pos[z]);
+  exLabel('out', c => cwV(c) === 'clad' && (!c.clGF || c.clGF === 'none'), c => [word('gf'), `≈ ${clAreaNow('gf')} sq ft · ${where.gf(c)}`], [CW.cx, g + 11.0, zNo(CW.cx) - 1.7]);
   buildScreens(); buildExtras();
 }
 // finishes are textured when their zone first shows (and again when picked): exFeatRefresh (p4) calls this
 function clSync() {
   const zk = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: 'clTop' };
   CLD.applied = CLD.applied || {};
-  for (const z of CL_ZONES) if (EX.feat[zk[z]] && EX.feat[zk[z]] !== 'none' && CLD.applied[z] !== CLD.cfg[z]) { clApply(z); CLD.applied[z] = CLD.cfg[z]; }
+  const on = z => (EX.feat[zk[z]] && EX.feat[zk[z]] !== 'none') || (z === 'gf' && cwV(EX.feat) === 'clad');   // (the corner shop wall can wear the ground floor's finish alone)
+  for (const z of CL_ZONES) if (on(z) && CLD.applied[z] !== CLD.cfg[z]) { clApply(z); CLD.applied[z] = CLD.cfg[z]; }
   try { CLD.wash.opacity = EX.wash.opacity; CLD.wash.visible = !!EX.feat.cladLights && EX.wash.visible; } catch (e) { /* before p2b2 */ }
 }
 hook('sun', () => { try { CLD.wash.opacity = EX.wash.opacity; CLD.wash.visible = !!EX.feat.cladLights && EX.wash.visible; } catch (e) { /* cosmetic */ } });
@@ -5299,7 +5306,7 @@ const LK_TOP_KEYS = ['ext.paint', 'ext.frames', 'ext.accent', 'ext.band', 'ext.k
 const LK_BOT_KEYS = ['ext.gfPaint', 'ext.clGF', 'ext.clGFm', 'ext.stone', 'ext.stoneGate', 'ext.stonePiers', 'ext.stoneName', 'ext.gate', 'ext.gateJaal', 'ext.gatePlants', 'ext.shopWall'];
 // a finish (or the screen material) counts only while its zone (or screen) is on
 const LK_ZONE = { 'ext.clGFm': 'ext.clGF', 'ext.clKitm': 'ext.clKit', 'ext.clRoomm': 'ext.clRoom', 'ext.clBackm': 'ext.clBack', 'ext.clTopm': 'ext.clTop', 'ext.scrM': 'ext.scr' };
-const LK_GRPS = [['start', 'Starting looks'], ['tried', 'Tried and tested'], ['bold', 'Experimental (bold, but they work)']];
+const LK_GRPS = [['start', 'Starting looks'], ['stack', 'Stacked stone'], ['tried', 'Tried and tested'], ['bold', 'Experimental (bold, but they work)']];
 /* Top shorthand (anything left out takes the value after the colon):
    p wall paint: white · f frames: wood · a bands + parapet edge: charcoal · b slab band: slim · x kitchen box finish: plain
    r railing: glass · toggles, off unless true: wf master window frame, sl kitchen slats, fi fins, rc handrail cap,
@@ -5319,6 +5326,34 @@ const LK_TOPS = {
   paint: { grp: 'start', name: 'Paint + chajjas', cost: 1, sw: ['#f4f2ec', '#e6d6c6', '#2e3135'],
     note: 'Plain paint, RCC chajjas, wood-texture paint on the kitchen box and round the master window, an MS railing.',
     s: { b: 'none', x: 'woodpaint', ch: true, r: 'ms' } },
+  // stacked stone (ledgestone) as THE highlight: both boxes clad in it, every other wall one colour that sets it off
+  midIvory: { grp: 'stack', name: 'Midnight + ivory', cost: 2, sw: ['#1e1e20', '#efe5cf', '#9a5e3a', '#bdbdbd'],
+    note: 'Midnight black ledgestone (white veins in black) on both boxes, warm ivory walls, teak on the balcony walls and round the master window, charcoal frames.',
+    s: { p: 'ivory', f: 'charcoal', wf: true, rc: true, kit: ['full', 'midnight'], room: ['full', 'midnight'], back: ['corner', 'teak'] } },
+  midTerra: { grp: 'stack', name: 'Midnight + terracotta', cost: 2, sw: ['#1e1e20', '#b9654a', '#f2f1ec', '#bdbdbd'],
+    note: 'Midnight black ledgestone on both boxes against terracotta walls, white frames and bands, white lime on the balcony walls, a black MS railing.',
+    s: { p: 'terracotta', f: 'white', a: 'white', r: 'ms', kit: ['full', 'midnight'], room: ['full', 'midnight'], back: ['corner', 'lime'] } },
+  midSage: { grp: 'stack', name: 'Midnight + sage', cost: 2, sw: ['#1e1e20', '#a9b29b', '#f2f1ec', '#c4a074'],
+    note: 'Midnight black ledgestone on both boxes, soft sage walls, a white window frame and bands, light oak on the balcony walls.',
+    s: { p: 'sage', f: 'white', a: 'white', wf: true, rc: true, kit: ['full', 'midnight'], room: ['full', 'midnight'], back: ['corner', 'oak'] } },
+  noirSand: { grp: 'stack', name: 'Noir + sand', cost: 2, sw: ['#2c2c2e', '#dcc8a2', '#c4a074', '#6b4a35'],
+    note: 'Noir ledgestone (charcoal and graphite) on both boxes over sand walls, light oak on the balcony walls, wood-look frames, brown bands.',
+    s: { p: 'sand', a: 'brown', wf: true, rc: true, kit: ['full', 'noir'], room: ['full', 'noir'], back: ['corner', 'oak'] } },
+  noirWhite: { grp: 'stack', name: 'Noir + white', cost: 2, sw: ['#2c2c2e', '#f4f2ec', '#36393d', '#958d84'],
+    note: 'Noir ledgestone on both boxes, crisp white walls, a charcoal window frame and bands, ash-grey planks on the balcony walls: black and white.',
+    s: { p: 'white', f: 'charcoal', wf: true, rc: true, kit: ['full', 'noir'], room: ['full', 'noir'], back: ['corner', 'ash'] } },
+  noirGrey: { grp: 'stack', name: 'Noir + grey', cost: 2, sw: ['#2c2c2e', '#bfc1bf', '#f2f1ec', '#ece4d4'],
+    note: 'Noir ledgestone on both boxes, light grey walls, a white window frame and bands, white lime on the balcony walls: soft monochrome.',
+    s: { p: 'grey', f: 'white', a: 'white', wf: true, rc: true, kit: ['full', 'noir'], room: ['full', 'noir'], back: ['corner', 'lime'] } },
+  mistyClay: { grp: 'stack', name: 'Misty grey + clay', cost: 2, sw: ['#7e8184', '#c99376', '#f2f1ec', '#958d84'],
+    note: 'Misty grey ledgestone on both boxes, clay-pink walls (the warm opposite of the cool grey), white frames and bands, ash on the balcony walls.',
+    s: { p: 'clay', f: 'white', a: 'white', wf: true, rc: true, kit: ['full', 'mistyGrey'], room: ['full', 'mistyGrey'], back: ['corner', 'ash'] } },
+  sandBlue: { grp: 'stack', name: 'Desert sand + blue', cost: 2, sw: ['#c9a979', '#9fb2c1', '#f2f1ec', '#9a5e3a'],
+    note: 'Buff desert-sand ledgestone on both boxes against dusty blue walls (blue is the opposite of the warm buff), white bands, wood-look frames, teak.',
+    s: { p: 'dustyBlue', a: 'white', wf: true, rc: true, r: 'ms', kit: ['full', 'desertSand'], room: ['full', 'desertSand'], back: ['corner', 'teak'] } },
+  autumnGreige: { grp: 'stack', name: 'Autumn rust + greige', cost: 2, sw: ['#9a5f3c', '#cdc4b6', '#36393d', '#5e3e2a'],
+    note: 'Autumn rust ledgestone (rust, gold and brown) on both boxes, warm greige walls, charcoal frames, walnut on the balcony walls.',
+    s: { p: 'greige', f: 'charcoal', wf: true, rc: true, kit: ['full', 'autumn'], room: ['full', 'autumn'], back: ['corner', 'walnut'] } },
   corner: { grp: 'tried', name: 'Terracotta corner', cost: 3, sw: ['#efe5cf', '#ae5c3c', '#b0603e', '#36393d'],
     note: 'Fluted clay on the kitchen box, a terracotta jaali round the corner, lime on the bedroom column, parapet planters.',
     s: { p: 'ivory', f: 'charcoal', r: 'ms', kit: ['full', 'fluted'], room: ['column', 'lime'], back: ['corner', 'lime'], scr: ['cornerRoad', 'clayJaali'], k: 'clayBaguette', pp: true, bp: true } },
@@ -5381,6 +5416,21 @@ const LK_BOTS = {
     note: 'Your marble tile on the shop, corner and gate piers, where walls get knocked; washed with light at night.', s: { gp: 'plain', sp: true } },
   name: { grp: 'start', name: 'Two-tone + nameplate', cost: 1, sw: ['#bab2a7', '#d0d2d5', '#5f8a3c'],
     note: 'A warm grey ground floor, one stone nameplate panel by the gate, two pots.', s: { gp: 'twoTone', sn: true, pl: 'pots' } },
+  // stacked stone on the piers and round the corner shop; the walls between take the colour above (ground floor: same as above)
+  midBase: { grp: 'stack', name: 'Midnight piers + corner', cost: 2, sw: ['#1e1e20', '#bdbdbd', '#1f2022'],
+    note: 'Midnight black ledgestone on the shop, corner and gate piers and on the corner shop’s lane wall, the colour above between them, a black gate.', s: { gp: 'plain', gf: ['piers', 'midnight'], cw: 'clad', gate: 'black' } },
+  noirStack: { grp: 'stack', name: 'Noir piers + corner', cost: 2, sw: ['#2c2c2e', '#4a4a4c', '#9a5e3a'],
+    note: 'Noir ledgestone on the piers and the corner shop’s lane wall, the colour above between them, a wood-look gate, two pots.', s: { gp: 'plain', gf: ['piers', 'noir'], cw: 'clad', gate: 'wood', pl: 'pots' } },
+  noirMono: { grp: 'stack', name: 'Noir piers + corner, black gate', cost: 2, sw: ['#2c2c2e', '#4a4a4c', '#1f2022'],
+    note: 'Noir ledgestone on the piers and the corner shop’s lane wall, the colour above between them, a black MS gate, a hedge.', s: { gp: 'plain', gf: ['piers', 'noir'], cw: 'clad', gate: 'black' } },
+  noirTwoTone: { grp: 'stack', name: 'Noir piers on warm grey', cost: 2, sw: ['#2c2c2e', '#bab2a7', '#1f2022'],
+    note: 'Noir ledgestone on the piers and the corner shop’s lane wall, a warm grey ground floor between them, a black MS gate.', s: { gp: 'twoTone', gf: ['piers', 'noir'], cw: 'clad', gate: 'black' } },
+  mistyStack: { grp: 'stack', name: 'Misty grey base', cost: 2, sw: ['#7e8184', '#a6a8aa', '#4c5157'],
+    note: 'Misty grey ledgestone on the piers and all of the lane wall, round onto the corner shop, a grey MS gate.', s: { gp: 'plain', gf: ['both', 'mistyGrey'], gate: 'grey' } },
+  sandStack: { grp: 'stack', name: 'Desert sand piers + corner', cost: 2, sw: ['#c9a979', '#e2cfa8', '#9a5e3a'],
+    note: 'Desert sand ledgestone on the piers and the corner shop’s lane wall, the colour above between them, a wood-look gate, two pots.', s: { gp: 'plain', gf: ['piers', 'desertSand'], cw: 'clad', gate: 'wood', pl: 'pots' } },
+  autumnStack: { grp: 'stack', name: 'Autumn rust piers + corner', cost: 2, sw: ['#9a5f3c', '#c79a62', '#1f2022'],
+    note: 'Autumn rust ledgestone on the piers and the corner shop’s lane wall, the colour above between them, a black gate.', s: { gp: 'plain', gf: ['piers', 'autumn'], cw: 'clad', gate: 'black' } },
   clay: { grp: 'tried', name: 'Clay tile wall', cost: 2, sw: ['#b0603e', '#bab2a7', '#5f8a3c'],
     note: 'Flat terracotta tiles on the lane wall, warm grey piers, two pots.', s: { gp: 'twoTone', gf: ['wall', 'clayTile'], pl: 'pots' } },
   noir: { grp: 'tried', name: 'Noir piers', cost: 1, sw: ['#2c2c2e', '#4a4a4c', '#9a5e3a'],
@@ -5429,6 +5479,26 @@ const LK_LOOKS = [
     note: 'Stone on the shop, corner and gate piers, where walls get knocked; a charcoal frame round the first floor and wood-look fins.' },
   { id: 'paint', grp: 'start', fa: 3, name: 'Paint first', top: 'paint', bot: 'name', cost: 1, sw: ['#f4f2ec', '#e6d6c6', '#bab2a7', '#2e3135'],
     note: 'Two-tone paint, RCC chajjas, wood-texture paint and an MS railing, with one stone nameplate: the lowest cost.' },
+  { id: 'midIvory', grp: 'stack', name: 'Midnight + ivory', top: 'midIvory', bot: 'midBase', cost: 2, sw: ['#1e1e20', '#efe5cf', '#9a5e3a', '#bdbdbd'],
+    note: 'Midnight black ledgestone is the highlight: both boxes, the piers and the corner shop’s lane wall. Every other wall is warm ivory, with teak and charcoal.' },
+  { id: 'midTerra', grp: 'stack', name: 'Midnight + terracotta', top: 'midTerra', bot: 'midBase', cost: 2, sw: ['#1e1e20', '#b9654a', '#f2f1ec', '#bdbdbd'],
+    note: 'Midnight black ledgestone on the boxes, the piers and the corner, terracotta walls everywhere else, crisp white frames and bands.' },
+  { id: 'midSage', grp: 'stack', name: 'Midnight + sage', top: 'midSage', bot: 'midBase', cost: 2, sw: ['#1e1e20', '#a9b29b', '#f2f1ec', '#c4a074'],
+    note: 'Midnight black ledgestone on the boxes, the piers and the corner, soft sage walls, white frames, light oak: calm and fresh.' },
+  { id: 'noirSand', grp: 'stack', name: 'Noir + sand', top: 'noirSand', bot: 'noirStack', cost: 2, sw: ['#2c2c2e', '#dcc8a2', '#c4a074', '#6b4a35'],
+    note: 'Noir ledgestone on the boxes, the piers and the corner, sand walls, light oak and wood-look frames: the warm way to wear a dark stone.' },
+  { id: 'noirWhite', grp: 'stack', name: 'Noir + white', top: 'noirWhite', bot: 'noirMono', cost: 2, sw: ['#2c2c2e', '#f4f2ec', '#36393d', '#958d84'],
+    note: 'Noir ledgestone on the boxes, the piers and the corner, every other wall white, charcoal frames, ash and a black gate: classic black and white.' },
+  { id: 'noirGrey', grp: 'stack', name: 'Noir + grey', top: 'noirGrey', bot: 'noirMono', cost: 2, sw: ['#2c2c2e', '#bfc1bf', '#f2f1ec', '#ece4d4'],
+    note: 'Noir ledgestone on the boxes, the piers and the corner, light grey walls with white frames, bands and balcony walls: softer than black and white.' },
+  { id: 'noirSplit', grp: 'stack', name: 'Noir, white over grey', top: 'noirWhite', bot: 'noirTwoTone', cost: 2, sw: ['#2c2c2e', '#f4f2ec', '#bab2a7', '#36393d'],
+    note: 'Noir ledgestone on the boxes, the piers and the corner, white walls upstairs over a warm grey ground floor, charcoal frames.' },
+  { id: 'mistyClay', grp: 'stack', name: 'Misty grey + clay', top: 'mistyClay', bot: 'mistyStack', cost: 2, sw: ['#7e8184', '#c99376', '#f2f1ec', '#a6a8aa'],
+    note: 'Misty grey ledgestone on the boxes and all of the ground floor’s lane side, clay-pink walls above, white frames, ash planks.' },
+  { id: 'sandBlue', grp: 'stack', name: 'Desert sand + blue', top: 'sandBlue', bot: 'sandStack', cost: 2, sw: ['#c9a979', '#9fb2c1', '#f2f1ec', '#9a5e3a'],
+    note: 'Buff desert-sand ledgestone on the boxes, the piers and the corner, dusty blue walls (the old blue of Jodhpur), white bands, teak.' },
+  { id: 'autumnGreige', grp: 'stack', name: 'Autumn rust + greige', top: 'autumnGreige', bot: 'autumnStack', cost: 2, sw: ['#9a5f3c', '#cdc4b6', '#36393d', '#5e3e2a'],
+    note: 'Autumn rust ledgestone on the boxes, the piers and the corner, warm greige walls, charcoal frames and walnut.' },
   { id: 'corner', grp: 'tried', name: 'Corner store', top: 'corner', bot: 'clay', cost: 3, sw: ['#efe5cf', '#ae5c3c', '#b0603e', '#36393d'],
     note: 'Terracotta jaali round the corner, fluted clay on the kitchen box, clay tiles on the lane wall, planters on the parapet.' },
   { id: 'noir', grp: 'tried', name: 'Noir + teak', top: 'noir', bot: 'noir', cost: 2, sw: ['#f4f2ec', '#2c2c2e', '#9a5e3a', '#4a4a4c'],
@@ -5451,6 +5521,10 @@ const LK_LOOKS = [
     note: 'Misty grey ledgestone round both windows, ash on the balcony walls, dark veined piers under the overhang.' },
   { id: 'roman', grp: 'tried', name: 'Slim Roman brick', top: 'roman', bot: 'roman', cost: 2, sw: ['#f4f2ec', '#a86c4e', '#c4a074', '#1f2022'],
     note: 'Slim Roman brick on the kitchen box and the lane wall, oak on the balcony walls, terracotta fins at the corner, a black gate.' },
+  { id: 'shopWindow', grp: 'tried', name: 'Corner shop window', top: 'framed', bot: 'shopWindow', cost: 3, sw: ['#f4f2ec', '#9a5e3a', '#e4e2dc', '#9fb7c4'],
+    note: 'Framed panels above; below, a display window for the corner shop onto the lane, between stone piers.' },
+  { id: 'greenCorner', grp: 'tried', name: 'Green corner', top: 'garden', bot: 'greenCorner', cost: 2, sw: ['#f4f2ec', '#5f8a3c', '#c4a074', '#bab2a7'],
+    note: 'Creepers on the balcony screens and on the corner shop’s lane wall, planters on the railing and the parapet, warm grey below.' },
   { id: 'veil', grp: 'bold', name: 'Terracotta veil', top: 'veil', bot: 'clay', cost: 3, sw: ['#efe5cf', '#ae5c3c', '#b4643f', '#36393d'],
     note: 'Fluted clay on both boxes, a veil of clay baguettes round the balcony, clay tiles below, planters on the parapet.' },
   { id: 'garden', grp: 'bold', name: 'Garden house', top: 'garden', bot: 'sand', cost: 2, sw: ['#f4f2ec', '#5f8a3c', '#c4a074', '#c9a979'],
@@ -5465,10 +5539,6 @@ const LK_LOOKS = [
     note: 'Lime plaster, teak balcony walls, bamboo chiks all round, chajjas and planters on a textured base: made for the heat.' },
   { id: 'terra', grp: 'bold', name: 'Terracotta house', top: 'terra', bot: 'kota', cost: 1, sw: ['#b9654a', '#f2f1ec', '#6f7f7c', '#2e3135'],
     note: 'Terracotta walls with white frames, bands and brick accents over a Kota base: bold colour, low cost.' },
-  { id: 'shopWindow', grp: 'tried', name: 'Corner shop window', top: 'framed', bot: 'shopWindow', cost: 3, sw: ['#f4f2ec', '#9a5e3a', '#e4e2dc', '#9fb7c4'],
-    note: 'Framed panels above; below, a display window for the corner shop onto the lane, between stone piers.' },
-  { id: 'greenCorner', grp: 'tried', name: 'Green corner', top: 'garden', bot: 'greenCorner', cost: 2, sw: ['#f4f2ec', '#5f8a3c', '#c4a074', '#bab2a7'],
-    note: 'Creepers on the balcony screens and on the corner shop’s lane wall, planters on the railing and the parapet, warm grey below.' },
   { id: 'muralCorner', grp: 'bold', name: 'Mural corner', top: 'paint', bot: 'muralCorner', cost: 1, sw: ['#f4f2ec', '#d9a64e', '#2e4374', '#b4533a'],
     note: 'Plain paint and chajjas above, a bold painted mural on the corner shop’s lane wall: a lot of colour for little money.' },
   { id: 'jaaliCorner', grp: 'bold', name: 'Night lantern', top: 'noir', bot: 'jaaliCorner', cost: 2, sw: ['#f4f2ec', '#2c2c2e', '#9a5e3a', '#ffcf96'],
@@ -5481,7 +5551,10 @@ const LK_PAIRS = [['framed', 'noir'], ['framed', 'kota'], ['framed', 'granite'],
   ['roman', 'brick'], ['roman', 'midnight'], ['veil', 'brick'], ['garden', 'brick'], ['garden', 'kota'], ['haveli', 'jaisalmer'], ['haveli', 'dholpur'], ['micro', 'granite'],
   ['micro', 'midnight'], ['corten', 'granite'], ['tropical', 'brick'], ['terra', 'name'], ['terra', 'board'],
   ['framed', 'stoneCorner'], ['kota', 'shopWindow'], ['frame', 'shopWindow'], ['paint', 'greenCorner'], ['tropical', 'greenCorner'], ['terra', 'muralCorner'],
-  ['choco', 'muralCorner'], ['micro', 'jaaliCorner'], ['charcoal', 'jaaliCorner']];
+  ['choco', 'muralCorner'], ['micro', 'jaaliCorner'], ['charcoal', 'jaaliCorner'],
+  ['midIvory', 'noirStack'], ['midSage', 'mistyStack'], ['noirSand', 'midBase'], ['noirSand', 'sandStack'], ['autumnGreige', 'noirStack'], ['mistyClay', 'midBase'],
+  ['sandBlue', 'autumnStack'], ['framed', 'midBase'], ['charcoal', 'midBase'], ['micro', 'mistyStack'],
+  ['noirWhite', 'midBase'], ['noirGrey', 'mistyStack'], ['midIvory', 'noirMono'], ['micro', 'noirMono'], ['charcoal', 'noirMono'], ['framed', 'noirMono'], ['noirGrey', 'noirTwoTone']];
 const LK = { ui: null, last: '', bad: [] };
 
 /* ---- full values of each half, from the shorthand ---- */
@@ -15448,7 +15521,7 @@ function dzAccent(o, host, label) {
    id → [shown(c) with c = state.custom, the option that decides it, a hint for search]; an option may also bring its own:
    showIf: c => bool (with showDep: id, showWhy: text). Checked after every change (dzCondSync), never per frame. */
 const DZ_SHOW_IF = {
-  'ext.clGFm': [c => c['ext.clGF'] !== 'none', 'ext.clGF', 'Choose where the ground-floor cladding goes first.'],
+  'ext.clGFm': [c => c['ext.clGF'] !== 'none' || c['ext.shopWall'] === 'clad', 'ext.clGF', 'Choose where the ground-floor cladding goes first (or put it on the corner shop wall).'],
   'ext.clKitm': [c => c['ext.clKit'] !== 'none', 'ext.clKit', 'Choose where the kitchen-box cladding goes first.'],
   'ext.clRoomm': [c => c['ext.clRoom'] !== 'none', 'ext.clRoom', 'Choose where the bedroom-box cladding goes first.'],
   'ext.clBackm': [c => c['ext.clBack'] !== 'none', 'ext.clBack', 'Choose which balcony walls get cladding first.'],
@@ -15459,7 +15532,7 @@ const DZ_SHOW_IF = {
   'ext.slats': [c => c['ext.kitchen'] === 'box' || c['ext.kitchen'] === 'wide', 'ext.kitchen', 'Slats go on today’s kitchen window or the wide one.'],
   'ext.stone': [c => !!(c['ext.stoneGate'] || c['ext.stonePiers'] || c['ext.stoneName'] || c['ext.stoneFF']), 'ext.stoneGate', 'Switch on a stone panel or the stone piers first.'],
   'ext.railCap': [c => c['ext.railing'] !== 'clay', 'ext.railing', 'The terracotta jaali railing has its own coping.'],
-  'ext.cladLights': [c => ['ext.clGF', 'ext.clKit', 'ext.clRoom', 'ext.clBack', 'ext.clTop'].some(k => c[k] && c[k] !== 'none'), 'ext.clGF', 'Add some cladding first.'],
+  'ext.cladLights': [c => ['ext.clGF', 'ext.clKit', 'ext.clRoom', 'ext.clBack', 'ext.clTop'].some(k => c[k] && c[k] !== 'none') || c['ext.shopWall'] === 'clad', 'ext.clGF', 'Add some cladding first.'],
   'ext.terraceGarden': [c => c['ext.laundry'] !== 'room', 'ext.laundry', 'The laundry room stands where the garden would go.'],
   'decor.waterRF': [c => c['ext.laundry'] !== 'room', 'ext.laundry', 'The laundry room stands where the terrace garden would go.'],
   'decor.buddhaSize': [c => c['decor.buddha'] !== 'none', 'decor.buddha', 'Choose a place for the statue first.'],

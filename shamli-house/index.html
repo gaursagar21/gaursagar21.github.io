@@ -2100,7 +2100,7 @@ exTogOpt('solarMore', 'Solar over the terrace', EXS_TER, 72, '4 more panels on a
 custOption({ id: 'ext.nightlights', group: 'Exterior', sub: 'Night', label: 'Facade lights at night', type: 'toggle', order: 90, def: true, note: 'Soffit downlights, stone washes and gate lights.',
   apply: v => { EX.cfg.night = v !== false && v !== 'false' && v !== 0; exRefresh(); } });
 hook('sun', info => { EX.nightK = info && Number.isFinite(info.nightK) ? info.nightK : 0; try { exNight(); } catch (e) { console.warn('exterior night', e); } });
-// The sliding gate (p8_main.js) gets its own slat/frame materials so the Gate option can restyle it.
+// The gate's two leaves (p8_main.js) get their own slat/frame materials so the Gate option can restyle them.
 hook('boot', () => {
   // first boot hook: state.custom is still the restored snapshot. Old snapshots (before the feature toggles) get the
   // starting look of their facade style once, in p4's view hook; later snapshots keep their own toggles.
@@ -3484,26 +3484,31 @@ function railShow() {
 custOption({ id: 'wood.railing', group: 'Woodwork', label: 'Stair railing', type: 'choice', def: 'bars', order: 5, note: 'Round the stair well on every floor. Wooden parts follow the door frames.',
   choices: Object.entries(RAIL_STYLES).map(([v, o]) => ({ v, label: o.label, note: o.note, cost: o.cost })),
   apply: v => { CU_RAIL.v = RAIL_STYLES[v] ? v : 'bars'; railShow(); } });
-// the three flights and two landings (see the stair box note at TREAD), cast in RCC: each flight is a waist slab with
-// a straight soffit, each landing a slab, all in plain painted concrete (A.slab, the ceiling paint); stone (A.cuStair)
-// only on the treads (with a nosing), the risers and the landings
-const ST_TS = 0.06, ST_TR = 0.05, ST_NOSE = 0.06, ST_LT = 0.5, ST_WAIST = 0.42;   // stone on treads / risers, nosing, landing slab, waist
+// the three flights and two landings (see the stair box note at TREAD), cast in RCC: each flight is a folded plate
+// whose underside steps with the treads (a zig-zag soffit, not a sloping one), each landing a slab, all in plain painted
+// concrete (A.slab, the ceiling paint); stone (A.cuStair) only on the treads (with a nosing), the risers and the landings
+const ST_TS = 0.06, ST_TR = 0.05, ST_NOSE = 0.06, ST_LT = 0.5, ST_WAIST = 0.42;   // stone on treads / risers, nosing, landing slab, plate
 // One flight in its own frame (at x, y, z turned by ry): u runs up the flight from its first riser, y up from the level
 // it starts on, w across (centred). n treads of TREAD x r. start: 'ground' (on the ground-floor slab), 'slab' (off a
 // floor slab's edge) or 'landing'; end: 'landing' (into a landing slab) or 'slab' (into the floor slab it arrives on).
+// The plate is ST_WAIST (5") thick under every tread and behind every riser: its underside is the stepped top moved
+// 5" down and 5" on, so each step shows below as a step; the lowest corners sit about 2 1/2" under where the old
+// straight soffit ran. Off the ground the first step is solid; at the top the plate turns up into the landing's slab or,
+// 3 1/2" thick, into the floor slab's edge, inside the beam under it.
 const STAIR_PLAN = [];                               // every flight and landing, for the plan sheets (p22)
 function stairFlight(x, y, z, ry, w, n, start, end) {
   STAIR_PLAN.push({ k: 'flight', x, y, z, ry, w, n, t: TREAD });
-  const r = FTF / RISERS, t = TREAD, k = r / t, TS = ST_TS, TR = ST_TR, wv = ST_WAIST * Math.hypot(t, r) / t;
-  const ys = u => k * (u - TR) - TS - wv, uAt = v => TR + (v + TS + wv) / k;    // the soffit line, and where it reaches level v
-  const yb = start === 'ground' ? 0 : start === 'slab' ? -H.slab : -ST_LT, intoLanding = end === 'landing';
-  const P = [[0, yb]];
-  if (yb < 0) P.push([0, 0]);
-  P.push([TR, 0]);
-  for (let i = 1; i <= n; i++) P.push([(i - 1) * t + TR, i * r - TS], [i * t + (i < n || intoLanding ? TR : 0), i * r - TS]);
-  if (intoLanding) { const yL = (n + 1) * r - ST_LT; P.push([n * t + TR, yL], [uAt(yL), yL]); }
-  else { const sb = (n + 1) * r - H.slab, e = 0.01; P.push([n * t, sb], [n * t + e, sb], [n * t + e, ys(n * t + e)]); }   // up into the slab's edge
-  P.push([uAt(yb), yb]);
+  const r = FTF / RISERS, t = TREAD, TS = ST_TS, TR = ST_TR, T = ST_WAIST;
+  const yb = start === 'ground' ? 0 : start === 'slab' ? -H.slab : -ST_LT, intoLanding = end === 'landing', ground = yb === 0;
+  const hT = i => (i ? i * r - TS : 0), uR = i => i * t + TR;   // the concrete top of tread i (0: the level it starts on); riser i+1's face
+  // the top, stepped under the stone
+  const P = ground ? [[TR, 0]] : [[0, yb], [0, 0], [TR, 0]];
+  for (let i = 1; i <= n; i++) P.push([uR(i - 1), hT(i)], [i * t + (i < n || intoLanding ? TR : 0), hT(i)]);
+  // up the face of what it arrives on (the landing's edge to its soffit, or the floor slab's edge to its soffit) and in
+  const uE = intoLanding ? uR(n) : n * t, yE = intoLanding ? (n + 1) * r - ST_LT : (n + 1) * r - H.slab, uB = uE + (intoLanding ? T : 0.3);
+  P.push([uE, yE], [uB, yE], [uB, hT(n) - T]);
+  // the zig-zag underside, back down to the start: under tread i, then down behind riser i
+  for (let i = n; i >= (ground ? 2 : 1); i--) P.push([uR(i - 1) + T, hT(i) - T], [uR(i - 1) + T, i === (ground ? 2 : 1) ? yb : hT(i - 1) - T]);
   const gm = A.cuStair || A.granite, h = w / 2;
   at(x, y, z, ry, () => {
     add(profileGeo(P, w), A.slab);
@@ -3523,7 +3528,7 @@ function stairLanding(x0, x1, z0, z1, yTop, edge) {
   bxr(x0, cx1, yTop - ST_LT, yTop - ST_TS, z0, cz1, A.slab);
   bxr(x0, edge === 'e' ? x1 + ST_NOSE : x1, yTop - ST_TS, yTop, z0, edge === 's' ? z1 + ST_NOSE : z1, gm);
 }
-function stairs(y0, openOuter) {
+function stairs(y0, groundFloor) {
   const r = FTF / RISERS, t = TREAD, f0 = y0 === H.gf ? 'gf' : 'ff', f1 = y0 === H.gf ? 'ff' : 'rf';
   stairFlight(xStE1, y0, (zWellS + zS) / 2, PI, zS - zWellS, 8, y0 === H.gf ? 'ground' : 'slab', 'landing');   // west, along the room's wall
   stairLanding(xWi, xLand, zWellS, zS, y0 + 9 * r, 'e');
@@ -3531,20 +3536,15 @@ function stairs(y0, openOuter) {
   stairLanding(xWi, xLand, zStN1, zWellN, y0 + 13 * r, 's');
   stairFlight(xLand, y0 + 13 * r, (zStN1 + zWellN) / 2, 0, zWellN - zStN1, 8, 'landing', 'slab');             // east, to the floor above
   // railings: round the well, their foot on each flight's nosing line; on the floor above, across the well beside the
-  // arrival; on the ground floor also the north side, open to the lounge under the east-west beam (stopping under it)
+  // arrival. (On the ground floor the north side, on the baithak, is a wall up to the east-west beam: STN, buildGF.)
   const nose = (u, base) => base + r * (1 + u / t), d = 0.1;
   const rail = (a, b, o) => railLine(a, b, 0, Object.assign({ f: f0 }, o));
   rail([xStE1 - d, nose(d, y0), zWellS + 0.08], [xLand + d, nose(8 * t - d, y0), zWellS + 0.08]);
   rail([xLand - 0.08, nose(d, y0 + 9 * r), zWellS - d], [xLand - 0.08, nose(3 * t - d, y0 + 9 * r), zWellN + d]);
   rail([xLand + d, nose(d, y0 + 13 * r), zWellN - 0.08], [xStE1 - d, nose(8 * t - d, y0 + 13 * r), zWellN - 0.08]);
   rail([xStE1 + 0.06, y0 + 22 * r, zWellN + 0.02], [xStE1 + 0.06, y0 + 22 * r, zWellS - 0.02], { f: f1 });
-  if (openOuter) {
-    const cap = y0 + 10.0;
-    rail([xWi + d, y0 + 13 * r, zStN1 + 0.08], [xLand + d, y0 + 13 * r, zStN1 + 0.08], { cap });
-    rail([xLand + d, nose(d, y0 + 13 * r), zStN1 + 0.08], [xStE1 - d, nose(8 * t - d, y0 + 13 * r), zStN1 + 0.08], { cap });
-  }
   stairLights(y0);
-  if (!openOuter) stairCascade();
+  if (!groundFloor) stairCascade();
 }
 // Stair lights (they glow with the ceiling lights at night): a tube wall light 5'-3" over each landing, two-way from the
 // foot and the head of each run (electrical layout, p7b). No LED lines on the steps.
@@ -3666,6 +3666,20 @@ function cuAccent(key, parent, axis, c, a, b, dir, y0, y1, when) {
 }
 const COLS = [[67.5, 175.0, 75.6, 183.1], [67.5, 329.8, 75.6, 337.9], [183.4, 159.6, 199.7, 167.7], [183.4, 329.8, 191.5, 346.0], [183.4, 443.4, 191.5, 459.7], [183.4, 569.6, 191.5, 585.9], [289.3, 569.6, 305.6, 585.9], [349.1, 159.6, 365.3, 167.7], [436.8, 569.6, 446.6, 585.9], [450.2, 443.4, 460.1, 459.7], [467.3, 290.4, 476.3, 298.5], [473.9, 159.6, 490.2, 167.7]];
 const colBox = c => ({ x0: X(c[1]), x1: X(c[3]), z0: Z(c[2]), z1: Z(c[0]) });
+// The house gate: 9'-0" clear along the lane wall, against the west pier (column 10, on the baithak's side). A 9" wall
+// fills the rest of the old opening, to column 9, under the gate beam (buildGF; plastered outside like the lane wall,
+// p4). Two leaves of about 4'-4" swing in to the entry court and stand open square to the wall (p8: setupDynamic,
+// gatePose): there is no run behind the lane wall for sliding leaves (the shoe bench and the WC are on it).
+const GATE_X0 = colBox(COLS[10]).x1, GATE_X1 = GATE_X0 + 9.0 / nrm, GATE_MID = (GATE_X0 + GATE_X1) / 2;
+// the leaves: hinged 1 3/4" off each jamb, in the inner half of the wall (off: their centre line from the outer face),
+// meeting in the middle with a 1/2" gap; w along the wall, h tall from 1 3/4" over the floor
+const GATE_LEAF = { hx: 0.14, off: T9 * nrm - 0.2, w: ((GATE_X1 - GATE_X0 - 0.28) * nrm - 0.04) / 2, h: 6.8 };
+// The stair's ground-floor north side, on the baithak, closed: a 4 1/2" wall from the second landing and the top flight
+// up to the east-west beam's soffit (10'-0"). It stands on the landing's edge (the landing's slab runs out 4 1/2" under
+// it) and, from the top flight's first riser to the corner column, on a 9" x 1'-0" RCC beam whose top is the landing's
+// level, 7'-7" (soffit 6'-7"): the lintel over the bench nook under the flight. The Buddha's niche under the landing and
+// the nook stay open below. (buildGF; the beam is in the structure layer, p7e.)
+const STN = { x0: xWi, xB: xLand, x1: xStE1 + GF_BEAM / 2 - GF_COL / 2, z0: zStN1 - T4, z1: zStN1, zB: zStN1 - T9, top: 13 * FTF / RISERS - ST_TS, d: 1.0 };
 function ceilingLight(x, z, y, r = 0.55) { if (dcKeepFixed(() => ceilingLight(x, z, y, r))) return; cyl(r, r, 0.06, x, y - 0.06, z, A.light, 20); }   // (never furniture: p5)
 /* The corner shop's lane wall (Outside › Ground floor › Corner shop wall). Each shop now has one shutter, on the road;
    where shop 2's lane shutter was, between the corner column and column 9, a 9" wall goes up to the beam over it. Two plan
@@ -3723,17 +3737,26 @@ function buildGF() {
     W(xSEo, xSEi, zSEo, 0, 0, yT, WX); W(xSEo, xSEeo, zSEo, zSEi, 0, yT, WX); W(xSEei, xSEeo, zSEo, 0, 0, yT, WX);
     W(xWi, xSEo, 0, zS, 0, yT, WX); W(xSEeo, 0, 0, zS, 0, yT, WX);
     WN(zNo, xWo, xStE1, 0, T9 * nrm, 0, yT, WX);
-    // guest bedroom / stair wall (stair is otherwise open: no wall on its north or east side)
+    // guest bedroom / stair wall (the stair's east side is open; its north side is a wall from the landing up: STN)
     stairWin(y0, yT, WI); lintel(B1D, xSEei, zBw, zS, y0 + DH, yT, WI);   // wall on the stair, with its window
     // Two full-length RCC beams cross the house in a plus over a heavy 1'-3" x 1'-3" column at the stair's north-east
     // corner: east-west from the party wall to the road wall, along the stair's north edge (between it and the shop
     // partition's line); north-south from the guest room's far wall to the gate side, along the stair's east edge (the
     // east flight climbs beside it). 1'-2" wide, soffit at 10'-0" like the gate and shop-front beams. No walls come with
-    // the column, so the stair stays open on its north and east sides.
+    // the column down to the floor: the stair's east side stays open, and its north side is open under the landing and
+    // under the beam to the column (STN), walled above them.
     { const bx1 = xStE1 + GF_BEAM, bz0 = zStN1 - GF_BEAM, h = GF_COL / 2, cx = xStE1 + GF_BEAM / 2, cz = zStN1 - h;
       lintel(xWi, -T9, bz0, zStN1, bm, yT, WI);                        // east-west
       lintel(xStE1, bx1, zSEi, zNi(bx1), bm, yT, WI);                  // north-south, over the guest room too (its far end runs into the north wall)
       W(cx - h, cx + h, cz - h, cz + h, y0, yC, WI); }
+    // the stair's north side, closed (STN): the landing's slab run out under the wall, the beam from the top flight's
+    // first riser to the column, and the wall on them up to the east-west beam. No caps (it starts above any plan cut);
+    // its collision runs on up to the floor above, so nobody walks off the landing or the top flight into the baithak
+    { const yA = y0 + STN.top;
+      lintel(STN.x0, STN.xB, y0 + 13 * FTF / RISERS - ST_LT, yA, STN.z0, STN.z1, A.slab);
+      lintel(STN.xB, STN.x1, STN.zB, STN.z1, yA - STN.d, yA, WI);
+      lintel(STN.x0, STN.x1, STN.z0, STN.z1, yA, bm, WI);
+      coll([[STN.x0, STN.z0], [STN.x1, STN.z0], [STN.x1, STN.z1], [STN.x0, STN.z1]], yA, yT); }
     // shop back wall: a door from the hall into shop 1 only (the one beside the kitchenette), and the shop partition
     W(xShB1, xShB2, zS, s1a, y0, yT, WI); W(xShB1, xShB2, s1b, zNi(xShB1), y0, yT, WI);
     lintel(xShB1, xShB2, s1a, s1b, y0 + DH, yT, WI);
@@ -3744,9 +3767,11 @@ function buildGF() {
     // toilet + bath on the entry-side (north) wall, 11'-0" x 6'-0" inside (cuBathBuild draws the split)
     W(xWi, tE2, tS1, tS2, y0, yT, WI);
     W(tE1, tE2, tDb, zNi(tE1), y0, yT, WI); lintel(tE1, tE2, tDa, tDb, y0 + DH, yT, WI);   // the rest of its east wall: cuBathBuild
-    // beams over the shop fronts and the gate
+    // beams over the shop fronts and the gate; the gate is 9'-0" against the west pier, a 9" wall under the beam from
+    // its east jamb to column 9 (GATE_X0..GATE_X1)
     lintel(-T9, 0, 0, zNo(0) + 0.1, bm, yT, WX);
     slant(zNo, xStE1, 0, 0, T9 * nrm, bm, yT, WX);
+    WN(zNo, GATE_X1, xShB1, 0, T9 * nrm, 0, bm, WX);
     for (const c of COLS) { const b = colBox(c); W(b.x0, b.x1, b.z0, b.z1, 0, yT, WX); }
     // interior paint over the room faces of the perimeter walls and of the columns that stand proud of them
     cuSkin('z', xWi, tS2, zS, 1, y0, yT, WI);                              // stair well + guest lounge (runs up through the stair-well slab)
@@ -3756,11 +3781,12 @@ function buildGF() {
     cuSkin('x', zS, xSEei, -0.03, -1, y0, yC, WI);                         // hall, kitchenette and shop 1 (south wall)
     cuSkinN(zNi, tE2, xStE1, 1, y0, yC, WI);                               // hall beside the gate
     cuSkinN(zNi, xStE1, -0.03, 1, bm, yC, WI);                             // gate + shop-2 beam, inside face
+    cuSkinN(zNi, GATE_X1, xShB1, 1, y0, bm, WI);                           // the wall beside the gate, inside face
     cuSkin('z', -T9, zNo(0) + 0.15, zS, -1, bm, yC, WI);                   // shop-front beam, inside face
     { const c6 = colBox(COLS[6]), c8 = colBox(COLS[8]), c9 = colBox(COLS[9]), c10 = colBox(COLS[10]);
       cuSkin('z', c6.x0, zShP1, c6.z1, -1, y0, yC, WI); cuSkin('x', c6.z0, c6.x0, -0.03, -1, y0, yC, WI); cuSkin('x', c6.z1, c6.x0, -0.03, 1, y0, yC, WI);
       cuSkin('x', c8.z1, c8.x0, -0.03, 1, y0, yC, WI); cuSkin('z', c8.x0, c8.z0, c8.z1, -1, y0, yC, WI);
-      cuSkin('x', c9.z1, xShB2, c9.x1, 1, y0, yC, WI);
+      cuSkin('x', c9.z1, xShB2, c9.x1, 1, y0, yC, WI); cuSkin('z', c9.x0, zNi(c9.x0), c9.z1, -1, y0, yC, WI);   // (its west face: the court's corner)
       cuSkin('x', c10.z1, c10.x0, c10.x1, 1, y0, yC, WI); cuSkin('z', c10.x0, zNi(c10.x0), c10.z1, -1, y0, yC, WI); }
     // guest bedroom: its own paint on all four faces
     { const m = A.wallGuest;
@@ -3787,7 +3813,7 @@ function buildGF() {
     doorway('z', (xShB1 + xShB2) / 2, s1a, s1b, T4, y0, { m: A.door, open: 0, groove: true });
     // shutter housings: one shutter per shop, both on the road (shop 2's lane front is a wall now: cwBuildGF)
     bxr(-1.2, -0.3, bm - 0.9, bm, -0.746, zShP2, A.frame); bxr(-1.2, -0.3, bm - 0.9, bm, zShP2, -23.33, A.frame);
-    slant(zNo, -33.6, -12.2, 0.42, 0.5, y0, y0 + 0.05, A.steel);
+    slant(zNo, GATE_X0, GATE_X1, 0.42, 0.5, y0, y0 + 0.05, A.steel);                 // the gate's steel threshold strip
     skirting(y0);
   });
   cwBuildGF(y0, bm, WX, WI);
@@ -4292,11 +4318,16 @@ function exPierSkins(m, o) {
   bxr(0, o, g, gB, c5.z0, c5.z1, m); bxr(-0.3, o, g, gB, c5.z0 - o, c5.z0, m);
   bxr(0, o, g, gB, c6.z0, c6.z1, m); bxr(-0.3, o, g, gB, c6.z0 - o, c6.z0, m); bxr(-0.3, o, g, gB, c6.z1, c6.z1 + o, m);
   bxr(0, o, g, gB, c8.z0, c8.z1, m); bxr(c8.x0, o, g, gB, c8.z0 - o, c8.z0, m); bxr(-0.3, o, g, gB, c8.z1, c8.z1 + o, m); bxr(c8.x0 - o, c8.x0, g, gB, c8.z0 - o, c8.z0 + 0.3, m);
-  bxr(c9.x0, c9.x1, g, gB, c9.z0 - o, c9.z0, m); bxr(c9.x0 - o, c9.x0, g, gB, c9.z0 - o, c9.z1, m); bxr(c9.x1, c9.x1 + o, g, gB, c9.z0 - o, c9.z0 + 0.3, m);
+  bxr(c9.x0, c9.x1, g, gB, c9.z0 - o, c9.z0, m); bxr(c9.x1, c9.x1 + o, g, gB, c9.z0 - o, c9.z0 + 0.3, m);   // (its west side is in the wall beside the gate)
   bxr(c10.x0, c10.x1, g, gB, c10.z0 - o, c10.z0, m); bxr(c10.x1, c10.x1 + o, g, gB, c10.z0 - o, c10.z1, m);
   slant(zNo, xStE1, o, -o, 0, gB, gC, m); bxr(0, o, gB, gC, zNo(0), 0, m);
 }
 function gfStreetSkin(m) { exPierSkins(m, EXS); }
+// the 9" wall east of the gate (p3: GATE_X1 to column 9, under the gate beam): its lane face and the gate's east jamb
+function gateWallSkin(m, o) {
+  slant(zNo, GATE_X1, xShB1, -o, 0, H.gf, gB, m);
+  bxr(GATE_X1 - o, GATE_X1, H.gf, gB, zNo(GATE_X1) - o, zNi(GATE_X1), m);
+}
 function plinth() { bxr(0, 0.06, 0, H.gf, 0.0, zNo(0) - 0.06, A.extGrey); bxr(xWo - 0.06, xWi + 0.01, 0, H.gf, zNo(xWo) - 0.06, zNo(xWo), A.extGrey); slant(zNo, xWi, 0, -0.06, 0, 0, H.gf, A.extGrey); }
 // precast coping on the street parapets, with a drip lip under the outer overhang
 function copingStreet(m) {
@@ -4334,7 +4365,9 @@ function exShellGF() {
   const g = H.gf, m = A.ext, o = EXO, ys = gC;
   bxr(xWo - o, xWi, g, ys, zNo(xWo) - o, zNo(xWo), m); slant(zNo, xWi, xStE1, -o, 0, g, ys, m);          // lane wall; the NW corner steps out
   exPierSkins(m, o);
-  slant(zNo, xStE1, 0, -o, T9 * nrm, gB - o, gB, m); bxr(-T9, o, gB - o, gB, zNo(0) + 0.1, 0, m);           // beam soffits
+  gateWallSkin(m, o);                                                                                     // the wall beside the gate
+  slant(zNo, xStE1, GATE_X1, -o, T9 * nrm, gB - o, gB, m); slant(zNo, xShB1, 0, -o, T9 * nrm, gB - o, gB, m);   // beam soffits: over the gate,
+  bxr(-T9, o, gB - o, gB, zNo(0) + 0.1, 0, m);                                                            // shop 2's lane wall, the shop fronts
   bxr(xWo - o, xWo, 0, ys, zNo(xWo), o, m); bxr(xWo, xSEo, 0, ys, 0, o, m);                                 // party walls
   bxr(xSEo - o, xSEo, 0, ys, o, zSEo, m); bxr(xSEo - o, xSEeo + o, 0, ys, zSEo, zSEo + o, m); bxr(xSEeo, xSEeo + o, 0, ys, o, zSEo, m);
   bxr(xSEeo, o, 0, ys, 0, o, m);
@@ -4585,6 +4618,7 @@ function buildFacades() {
   exPart('gfWarm', 'gf', c => c.gfPaint === 'twoTone', () => {
     gfStreetSkin(A.warmGrey);
     bxr(xWo - EXS, xWi + 0.01, g, gC, zNo(xWo) - EXS, zNo(xWo), A.warmGrey); slant(zNo, xWi, xStE1, -EXS, 0, g, gC, A.warmGrey);
+    gateWallSkin(A.warmGrey, EXS);
   });
 
   /* stone cladding */
@@ -4625,10 +4659,10 @@ function buildFacades() {
   // wall lights: on the east gate pier unless the stone gate pier covers it; on the lane wall where the gate panel is not
   exPart('lightGatePier', 'gf', c => !sp(c) && !clP(c), () => wallLight(gx, g + 7.4, c9.z0 - EXS, 0));
   exPart('lightGatePierClad', 'gf', c => !sp(c) && clP(c), () => wallLight(gx, g + 7.4, c9.z0 - CL_PIER, 0));
-  // fixed jaal over the main gate: three panels of laser-cut MS jaali in a black frame fill the gap between the gate
-  // top (6'-11") and the beam (10'-0"); it sits in the outer part of the wall, so the sliding leaves pass under it
+  // fixed jaal over the main gate: three 3' panels of laser-cut MS jaali in a black frame fill the gap between the gate
+  // top (6'-11") and the beam (10'-0"); it sits in the outer part of the wall, clear of the leaves as they swing in
   exPart('gateJaal', 'gf', c => c.gateJaal, () => {
-    const x0 = -26.46, x1 = xShB1, xc = (x0 + x1) / 2, L = (x1 - x0) * nrm, y0 = H.gf + 7.02, y1 = H.gf + 10.0, h = y1 - y0, n = 3, s = L / n;
+    const x0 = GATE_X0, x1 = GATE_X1, xc = (x0 + x1) / 2, L = (x1 - x0) * nrm, y0 = H.gf + 7.02, y1 = H.gf + 10.0, h = y1 - y0, n = 3, s = L / n;
     at(xc, 0, zNo(xc) + 0.2, ANG, () => {
       bx(L, 0.13, 0.16, 0, y0, 0, F.mblack); bx(L, 0.13, 0.16, 0, y1 - 0.13, 0, F.mblack);
       for (let i = 0; i <= n; i++) bx(0.14, h, 0.16, -L / 2 + i * s, y0, 0, F.mblack);
@@ -5169,13 +5203,13 @@ function clPierSkins(m, o) {
   bxr(0, o, g, top, c5.z0, c5.z1, m); bxr(-0.3, o, g, top, c5.z0 - o, c5.z0, m);
   bxr(0, o, g, top, c6.z0, c6.z1, m); bxr(-0.3, o, g, top, c6.z0 - o, c6.z0, m); bxr(-0.3, o, g, top, c6.z1, c6.z1 + o, m);
   bxr(0, o, g, top, c8.z0, c8.z1, m); bxr(c8.x0, o, g, top, c8.z0 - o, c8.z0, m); bxr(-0.3, o, g, top, c8.z1, c8.z1 + o, m); bxr(c8.x0 - o, c8.x0, g, top, c8.z0 - o, c8.z0 + 0.3, m);
-  bxr(c9.x0, c9.x1, g, top, c9.z0 - o, c9.z0, m); bxr(c9.x0 - o, c9.x0, g, top, c9.z0 - o, c9.z1, m); bxr(c9.x1, c9.x1 + o, g, top, c9.z0 - o, c9.z0 + 0.3, m);
+  bxr(c9.x0, c9.x1, g, top, c9.z0 - o, c9.z0, m); bxr(c9.x1, c9.x1 + o, g, top, c9.z0 - o, c9.z0 + 0.3, m);   // (its west side is in the wall beside the gate)
   bxr(c10.x0, c10.x1, g, top, c10.z0 - o, c10.z0, m); bxr(c10.x1, c10.x1 + o, g, top, c10.z0 - o, c10.z1, m);
   if (CLD.cur) {                                                     // the faces the elevations (p22) show: the piers' street faces
     for (const C of [c5, c6, c8]) CLD.cur.rects.push({ face: 'E', a: [0, C.z0], b: [0, C.z1], y0: g, y1: top });
     for (const C of [c9, c10]) CLD.cur.rects.push({ face: 'N', a: [C.x0, C.z0 - o], b: [C.x1, C.z0 - o], y0: g, y1: top });
   }
-  const w = (c5.z1 - c5.z0) + 0.3 + (c6.z1 - c6.z0) + 0.6 + (c8.z1 - c8.z0) + (-c8.x0) + 0.6 + (c9.x1 - c9.x0) + (c9.z1 - c9.z0) + 0.3 + (c10.x1 - c10.x0) + (c10.z1 - c10.z0);
+  const w = (c5.z1 - c5.z0) + 0.3 + (c6.z1 - c6.z0) + 0.6 + (c8.z1 - c8.z0) + (-c8.x0) + 0.6 + (c9.x1 - c9.x0) + 0.3 + (c10.x1 - c10.x0) + (c10.z1 - c10.z0);
   return w * (top - g);
 }
 // uplight at the foot of cladding: a small fixture and a soft wash up the face (shows at night with Cladding uplights)
@@ -5200,8 +5234,9 @@ function buildCladding() {
     return a;
   });
   clZone('gf', 'gf.wall', 'gf', c => c.clGF === 'wall' || c.clGF === 'both', m => {
-    const a = clSlabs(FN(zNo), m, [[uN(xStE1), uN(xWo), g, gC]]);
+    const a = clSlabs(FN(zNo), m, [[uN(xStE1), uN(xWo), g, gC], [uN(xShB1), uN(GATE_X1), g, gB]]);   // west of the gate, and the wall beside it
     for (const x of [-37.4, -30.0]) clWash(FN(zNo), uN(x), g, F, 9.5, 2.2);
+    clWash(FN(zNo), uN((GATE_X1 + xShB1) / 2), g, F, 8.0, 2.0);
     return a;
   });
   // the corner shop's lane wall (where its lane shutter was: CW, p3) is lane wall too, unless it has a design of its own;
@@ -5381,7 +5416,9 @@ function buildExtras() {
   });
   exPart('grooveSlitsK', 'ff', c => c.grooves === 'slits' && kitV(c) === 'box', () => { for (const z of [-8.0, -9.0, -1.4]) slit(clFE(EAST_FF), -z, f + 1.2, r - 1.2); });
   exPart('grooveSlitsG', 'gf', c => c.grooves === 'slits', () => { for (const x of [-28.4, -29.2]) slit(clFN(zNo), clUN(x), g + 1.0, gC - 1.0); });
-  exPart('grooveLines', 'gf', c => c.grooves === 'lines', () => { for (let y = g + 1.5; y < gC - 0.5; y += 1.5) line(clFN(zNo), clUN(xStE1), clUN(xWo), y); });
+  exPart('grooveLines', 'gf', c => c.grooves === 'lines', () => {
+    for (let y = g + 1.5; y < gC - 0.5; y += 1.5) { line(clFN(zNo), clUN(xStE1), clUN(xWo), y); if (y < gB - 0.5) line(clFN(zNo), clUN(xShB1), clUN(GATE_X1), y); }
+  });
   for (const v of ['box', 'wide', 'french']) exPart('grooveLinesK.' + v, 'ff', c => c.grooves === 'lines' && kitV(c) === v, () => {
     const K = KV[v];
     for (let y = f + 1.5; y < r - 0.6; y += 1.5) for (const [a, b] of [[0.05, -K.w0], [-K.w1, -zK2]]) line(clFE(EAST_FF), a, b, y);
@@ -8548,10 +8585,11 @@ function buildSite() {
     bxr(29.5, 34.0, -0.08, 0.25, -160, 100, S_.kerb);                                                        // forecourts of the shops opposite
     // lane (north, 14'-6"): cement concrete with joints; kerb strip by the house, ramp at the gate
     slant(zNo, -1200, 0, -14.5 * nrm, 0, -0.08, 0.0, S_.cc);
-    slant(zNo, xWo, xStE1 - 0.3, -1.5, 0, 0, 0.5, S_.kerb); slant(zNo, -12.9, 0, -2.4, 0, 0, 0.667, S_.kerb);
+    slant(zNo, xWo, xStE1 - 0.3, -1.5, 0, 0, 0.5, S_.kerb); slant(zNo, GATE_X1 + 0.3, 0, -2.4, 0, 0, 0.667, S_.kerb);   // (east of the gate: from its ramp)
     { const cx = (xWo + xStE1) / 2; at(cx, 0.515, zNo(cx) - 0.5, ANG + PI, () => exPH((xStE1 - xWo) * nrm - 0.4, 0.9, 0, 0, 0, EX.shadowStrip)); }
     at(2.42 + 0.45, 0.36, zNo(0) / 2, HP, () => exPH(-zNo(0) - 0.3, 0.9, 0, 0, 0, EX.shadowStrip));   // where the steps meet the drain covers
-    { const cx = (xStE1 + xShB1) / 2, L = 6.2, a = Math.atan(H.gf / L); at(cx, 0, zNo(cx), ANG, () => add(boxGeo(14.0, 0.4, L / Math.cos(a) + 0.2), S_.kerb, 0, H.gf / 2 - 0.18, -L / 2, -a, 0, 0)); }
+    { const xa = xStE1, xb = GATE_X1 + 0.3, cx = (xa + xb) / 2, L = 6.2, a = Math.atan(H.gf / L);                 // the ramp up to the gate: its pier and opening
+      at(cx, 0, zNo(cx), ANG, () => add(boxGeo((xb - xa) * nrm, 0.4, L / Math.cos(a) + 0.2), S_.kerb, 0, H.gf / 2 - 0.18, -L / 2, -a, 0, 0)); }
     // electric poles with sagging LT lines + cable bundles, service drop to the house, street light
     exPoleRow([-124, -78, -30.5, 9.0, 52], 4.6);
     exWire([4.1, 29.4, -30.5], [0.33, 13.4, -23.8], 0.9, 0.03);                                            // service drop to the meter board
@@ -8875,7 +8913,7 @@ function elLights(B) {
   /* ground floor */
   elL(B.porch, 'lt', -21.0, CG, -22.6, 'ceil', 1, 'court light, inside the gate'); elL(B.porch, 'lt', -16.4, CG, -16.0, 'ceil', 1, 'scooter light, over the spots');
   elL(B.porch, 'lt', -23.0, CG, -14.6, 'ceil', 1, 'aisle light'); elL(B.porch, 'lt', -29.4, CG, -22.5, 'ceil', 1, 'light by the toilet doors');
-  elL(B.porch, 'ol', -19.8, 10.4, zNo(-19.8), PI + ANG, 1, 'gate light, over the gate beam');
+  elL(B.porch, 'ol', GATE_MID, 10.4, zNo(GATE_MID), PI + ANG, 1, 'gate light, over the gate beam');
   elL(B.hall, 'lt', -24.6, CG, -4.6, 'ceil', 1, 'hall light');   // east of the north-south beam
   STAIR_WL.forEach(([x, z, k, f], i) => elL(B.hall, 'wl', x, k * FTF / RISERS + 5.3 - 0.35, z, f, 1, `stair light, ${['first', 'second', 'third'][i]} landing: 2-way with the first floor`, { drawn: true }));
   { const zL = gfLz; elL(B.lounge, 'lt', -36.75, FEAT_NICHE_Y, FEAT_BUD_Z, 'ceil', 1, 'spot over the Buddha, under the landing; dimmable'); elL(B.lounge, 'lt', -29.6, CG, -16.0, 'ceil', 1, 'light at the baithak\'s way in'); fan(B.lounge, -33.2, zL, 'gf'); }
@@ -9995,6 +10033,8 @@ function stBuild() {
     bxr(xStE1, bx1, bm, yT, zNi(bx1), zSEi, ST_M.beam);                              // north-south, along its east edge
     bxr(-T9, 0, bm, yT, zNo(0) + 0.1, 0, ST_M.beam);                                // over the shop fronts (road)
     slant(zNo, xStE1, 0, 0, T9 * nrm, bm, yT, ST_M.beam);                            // over the gate and shop 2 (lane)
+    bxr(STN.xB, STN.x1, H.gf + STN.top - STN.d, H.gf + STN.top, STN.zB, STN.z1, ST_M.beam);   // top flight's first riser to the column (STN, p3)
+    slant(zNo, GATE_X1, xShB1, 0, T9 * nrm, H.gf, bm, ST_M.wall);                   // the 9" wall beside the gate, under its beam
     // the first floor hangs out over the road (3') and the lane: cantilever beams from the road- and lane-side columns,
     // an edge beam round the slab (assumed: what carries the kitchen box, the master bedroom box and the balcony)
     const yc = H.ff - 1.75, ye = H.ff - 1.25, cb = COLS.map(colBox);
@@ -10050,7 +10090,7 @@ custOption({ id: 'struct.show', group: 'Structure', label: 'Pillars, beams + wal
   apply: v => { ST.on = !!v; try { stSync(); lblSync(); wake(400); } catch (e) { /* before boot */ } } });
 /* the panel: a legend and notes under Structure in each floor's section (and under Extras outside) */
 const ST_NOTE = {
-  gf: 'Twelve RCC columns stand on the shop fronts, the corners and the gate; a heavy 1′-3″ one at the stair corner takes two full-length beams that cross there (soffit 10′-0″), and beams span over the shop fronts and the gate. The 9″ outer and party walls carry the floor above: an opening in one needs a lintel or a beam; the 4.5″ partitions can move.',
+  gf: 'Twelve RCC columns stand on the shop fronts, the corners and the gate; a heavy 1′-3″ one at the stair corner takes two full-length beams that cross there (soffit 10′-0″), and a 9″ × 1′-0″ beam from the top flight’s first riser, level with the landing, under the 4.5″ wall that closes the stair to the baithak. Beams span over the shop fronts and the gate (9′-0″, a 9″ wall beside it). The 9″ outer and party walls carry the floor above: an opening in one needs a lintel or a beam; the 4.5″ partitions can move.',
   ff: 'The columns carry on up. The first floor hangs out 3′ over the road and about 2′-5″ to 3′ over the lane: cantilever beams from the road- and lane-side columns and an edge beam round the slab carry the kitchen box, the master bedroom box and the balcony (the corner most of all). A beam spans over the open stair.',
   rf: 'The mumty’s 9″ walls stand on the walls below; the two tanks (about 2 tonnes full) sit over them. Its east wall runs on over the living room, where it needs a beam under it.',
   out: 'The whole frame, with a pad footing under each column.',
@@ -10259,7 +10299,7 @@ function rqBuildOpenings() {
   }
   const inN = [-kN / nrm, 1 / nrm];                  // into the house from the slanted north (lane) face
   { const z0 = zNo(xStE1), z1 = zPi(xStE1); add({ floor: 'ff', kind: 'win', x: (xStE1 + xStE2) / 2 - 0.45, y: H.ff + DH / 2, z: (z0 + z1) / 2, w: Math.abs(z1 - z0) - 0.3, h: DH - 0.2, dx: -1, dz: 0, trans: 0.85 }); } // bedroom 2 glazed door to the balcony
-  { const x = -20.2; add({ floor: 'gf', kind: 'gate', x, y: H.gf + 4.9, z: zNo(x) + 1.0, w: 13.0, h: 9.6, dx: inN[0], dz: inN[1], trans: 1 }); }   // the gate's opening into the lounge
+  { const x = GATE_MID; add({ floor: 'gf', kind: 'gate', x, y: H.gf + 4.9, z: zNo(x) + 1.0, w: (GATE_X1 - GATE_X0) * nrm - 0.4, h: 9.6, dx: inN[0], dz: inN[1], trans: 1 }); }   // the gate's opening into the court
   add({ floor: 'gf', kind: 'shop', x: -0.6, y: H.gf + 4.9, z: (-0.746 + zShP1) / 2, w: -0.746 - zShP1 - 0.4, h: 9.6, dx: -1, dz: 0, trans: 1 });   // shop 1, road front
   add({ floor: 'gf', kind: 'shop', x: -0.6, y: H.gf + 4.9, z: (zShP2 - 23.33) / 2, w: zShP2 + 23.33 - 0.4, h: 9.6, dx: -1, dz: 0, trans: 1 });   // shop 2, road front
   // (shop 2's lane front is a wall now; its display window, when on, is in OPENINGS: cwBuildGF, p3)
@@ -16950,11 +16990,19 @@ function shPlanSVG(f, o = {}) {
   P(`</g>`);
   // the gate and the shop shutters (ground floor)
   if (f === 'gf') {
-    const gx0 = colBox(COLS[10]).x1, gx1 = colBox(COLS[9]).x0;
-    P(`<polyline points="${shPts([[gx0, zNo(gx0) + 0.35], [gx1, zNo(gx1) + 0.35]])}" fill="none" stroke="#2a2b2e" stroke-width="0.12" stroke-dasharray="0.5 0.2"/>`);
+    const gx0 = GATE_X0, gx1 = GATE_X1, L = GATE_LEAF, ux = 1 / nrm, uz = kN / nrm, nx = -kN / nrm, nz = 1 / nrm;   // along the wall (east), into the court
+    // its two leaves, open square to the wall, with their swings (as the doors are drawn)
+    P(`<g stroke="#2a2b2e" fill="none">`);
+    for (const i of [0, 1]) {
+      const hx = i ? gx1 - L.hx : gx0 + L.hx, H0 = [hx, zNo(hx) + L.off], sg = i ? -1 : 1;
+      const a = [H0[0] + sg * ux * L.w, H0[1] + sg * uz * L.w], b = [H0[0] + nx * L.w, H0[1] + nz * L.w];
+      const cr = (a[0] - H0[0]) * (b[1] - H0[1]) - (a[1] - H0[1]) * (b[0] - H0[0]);
+      P(`<polyline points="${shPts([H0, b])}" stroke-width="0.07"/><path d="M${shN(a[0])} ${shN(a[1])}A${shN(L.w)} ${shN(L.w)} 0 0 ${cr > 0 ? 1 : 0} ${shN(b[0])} ${shN(b[1])}" stroke-width="0.035"/>`);
+    }
+    P(`</g>`);
     for (const [z0, z1] of [[-0.746, zShP1], [zShP2, -23.33]]) P(`<polyline points="${shPts([[-0.35, z0], [-0.35, z1]])}" fill="none" stroke="#2a2b2e" stroke-width="0.09" stroke-dasharray="0.25 0.15"/>`);
     const tx = (gx0 + gx1) / 2;
-    P(`<text x="${shN(tx)}" y="${shN(zNo(tx) - 0.55)}" class="sh-t" font-size="0.5" text-anchor="middle" fill="#3d4147" transform="rotate(${shN(Math.atan(kN) * 180 / PI)} ${shN(tx)} ${shN(zNo(tx) - 0.55)})">sliding gate</text>`);
+    P(`<text x="${shN(tx)}" y="${shN(zNo(tx) - 0.55)}" class="sh-t" font-size="0.5" text-anchor="middle" fill="#3d4147" transform="rotate(${shN(Math.atan(kN) * 180 / PI)} ${shN(tx)} ${shN(zNo(tx) - 0.55)})">gate 9′-0″</text>`);
     P(`<text x="1.0" y="${shN((zShP2 - 23.33) / 2)}" class="sh-t" font-size="0.5" fill="#3d4147" transform="rotate(90 1.0 ${shN((zShP2 - 23.33) / 2)})" text-anchor="middle">shutter</text>`);
     P(`<text x="1.0" y="${shN((-0.746 + zShP1) / 2)}" class="sh-t" font-size="0.5" fill="#3d4147" transform="rotate(90 1.0 ${shN((-0.746 + zShP1) / 2)})" text-anchor="middle">shutter</text>`);
   }
@@ -17157,7 +17205,7 @@ function shPaintArea(clad, stone) {                              // street faces
     if (Math.abs(o.x) < 1.2 || Math.abs(o.x - EAST_FF) < 1.2 || Math.abs(o.z - zNo(o.x)) < 1.2 || Math.abs(o.z - zPo(o.x)) < 1.2) open += o.w * (o.y1 - o.y0);
   }
   open += (Math.abs(zShP1 + 0.746) + Math.abs(-23.33 - zShP2)) * 10;                   // the two shop shutters
-  try { open += (colBox(COLS[9]).x0 - colBox(COLS[10]).x1) * 8.5; } catch (e) { /* no gate */ }
+  open += (GATE_X1 - GATE_X0) * nrm * 8.5;                                              // the gate and the jaali over it
   if (cwV() === 'window') open += CW.ww * (CW.head - CW.sill);
   return Math.max(0, Math.round((gross - open - clad - stone) / 10) * 10);
 }
@@ -17671,10 +17719,13 @@ function shElevSVG(side) {
     else if (cw === 'garden') P(R(ua + 0.3, ub - 0.3, g + 0.3, g + 9.6, 'fill="#5f7d4a"'), R(ua + 0.3, ub - 0.3, g + 0.3, g + 2.0, 'fill="#8a6b4e"'));
     else if (cw === 'mural') P(`<defs><linearGradient id="shMur" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#e0a458"/><stop offset="0.5" stop-color="#c8553d"/><stop offset="1" stop-color="#2d6a73"/></linearGradient></defs>`, R(ua + 0.4, ub - 0.4, g + 0.8, g + 9.4, 'fill="url(#shMur)"'));
     else if (cw === 'jaali') { P(R(ua + 0.3, ub - 0.3, g + 0.5, g + 9.5, 'fill="#2e2f33"')); for (let u = ua + 0.8; u < ub - 0.5; u += 0.7) for (let y = g + 1.0; y < g + 9.2; y += 0.7) P(`<circle cx="${shN(u)}" cy="${Y(y)}" r="0.18" fill="#f2c98a" opacity="0.8"/>`); }
-    const gx0 = U(c9.x0, 0), gx1 = U(c10.x1, 0);                // the gate between its piers, and the jaali over it
-    P(R(gx0, gx1, 0, gB, 'fill="#3b3d41"'));
-    let gs = R(gx0, gx1, 0.1, 7.6, `fill="${gateCol}"`); for (let u = gx0 + 0.45; u < gx1 - 0.2; u += 0.45) gs += `<path d="M${shN(u)} ${Y(0.3)}V${Y(7.4)}" stroke="${shShade(gateCol, 0.6)}" stroke-width="0.07"/>`; P(gs);
-    if (c.gateJaal) { P(R(gx0, gx1, 7.8, gB - 0.1, `fill="${shShade(gateCol, 0.75)}"`)); for (let u = gx0 + 0.5; u < gx1 - 0.3; u += 0.6) P(`<path d="M${shN(u)} ${Y(8.0)}L${shN(u + 0.3)} ${Y(gB - 0.3)}" stroke="${shShade(gateCol, 1.25)}" stroke-width="0.06"/>`); }
+    // the 9' gate against the west pier (the wall beside it is the ground floor's paint), up its ramp from the lane: the
+    // two leaves (slatted, meeting in the middle) and the jaali over them, as the model has them
+    const gx0 = U(GATE_X1, 0), gx1 = U(GATE_X0, 0), gm = (gx0 + gx1) / 2, ly0 = g + 0.15, ly1 = g + GATE_LEAF.h + 0.15;
+    P(R(gx0, gx1, g, gB, 'fill="#3b3d41"'), R(U(GATE_X1 + 0.3, 0), U(xStE1, 0), 0, g, 'fill="#b8b4ab" stroke="#8f8b83" stroke-width="0.04"'));
+    let gs = R(gx0 + 0.14, gx1 - 0.14, ly0, ly1, `fill="${gateCol}"`); for (let y = ly0 + 0.45; y < ly1 - 0.3; y += 0.46) gs += `<path d="M${shN(gx0 + 0.3)} ${Y(y)}H${shN(gx1 - 0.3)}" stroke="${shShade(gateCol, 0.6)}" stroke-width="0.07"/>`;
+    gs += `<path d="M${shN(gm)} ${Y(ly0)}V${Y(ly1)}" stroke="${shShade(gateCol, 0.45)}" stroke-width="0.1"/>`; P(gs);
+    if (c.gateJaal) { const j0 = g + 7.02; P(R(gx0, gx1, j0, gB - 0.05, `fill="${shShade(gateCol, 0.75)}"`)); for (let u = gx0 + 0.5; u < gx1 - 0.3; u += 0.6) P(`<path d="M${shN(u)} ${Y(j0 + 0.2)}L${shN(u + 0.3)} ${Y(gB - 0.25)}" stroke="${shShade(gateCol, 1.25)}" stroke-width="0.06"/>`); }
     for (const C of [c8, c9, c10]) pier(U(C.x1, 0), U(C.x0, 0));
     if (c.gfPaint === 'grey') P(R(GF[0], GF[1], gB, fS, `fill="${pierCol}"`));
   }
@@ -17865,13 +17916,15 @@ function setupDynamic() {
   let m = mk(-0.746 - zShP1 + 0.2); m.rotation.y = HP; m.position.set(-0.35, H.gf + sh / 2, (-0.746 + zShP1) / 2);
   m = mk(zShP2 + 23.33); m.rotation.y = HP; m.position.set(-0.35, H.gf + sh / 2, (zShP2 - 23.33) / 2);
   // (one shutter per shop, both on the road: shop 2's lane front is a wall now, CW in p3)
+  // the gate: two leaves that swing in to the court (GATE_LEAF, p3), each group's origin on its hinge line; the west
+  // leaf runs east from its hinge, the east leaf west. Slats + frame keep A.woodF / F.mblack so the Gate option restyles them
   for (let i = 0; i < 2; i++) {
     const g = new THREE.Group(); G.gf.add(g); GATE.push(g);
     withBatch(g, () => {
-      const w = 6.85, h = 6.8;
-      bx(w, 0.25, 0.22, 0, 0.15, 0, F.mblack); bx(w, 0.25, 0.22, 0, h - 0.1, 0, F.mblack); bx(0.25, h, 0.22, -w / 2 + 0.125, 0.15, 0, F.mblack); bx(0.25, h, 0.22, w / 2 - 0.125, 0.15, 0, F.mblack);
-      for (let y = 0.6; y < h - 0.3; y += 0.46) bx(w - 0.4, 0.32, 0.12, 0, y, 0, A.woodF);
-      cyl(0.18, 0.18, 0.12, -w / 2 + 0.6, 0, 0, F.mblack, 12, HP, 0); cyl(0.18, 0.18, 0.12, w / 2 - 0.6, 0, 0, F.mblack, 12, HP, 0);
+      const w = GATE_LEAF.w, h = GATE_LEAF.h, c = (i ? -1 : 1) * w / 2;
+      bx(w, 0.25, 0.22, c, 0.15, 0, F.mblack); bx(w, 0.25, 0.22, c, h - 0.1, 0, F.mblack); bx(0.25, h, 0.22, c - w / 2 + 0.125, 0.15, 0, F.mblack); bx(0.25, h, 0.22, c + w / 2 - 0.125, 0.15, 0, F.mblack);
+      for (let y = 0.6; y < h - 0.3; y += 0.46) bx(w - 0.4, 0.32, 0.12, c, y, 0, A.woodF);
+      for (const y of [0.75, 5.9]) cyl(0.08, 0.08, 0.55, 0, y, 0, F.mblack, 10);   // hinge knuckles, on the pivot
     });
     g.rotation.y = ANG; g.userData.k = 0;
   }
@@ -17924,9 +17977,11 @@ TAP_OPEN.push(() => {
   if (state.louvres !== false) for (const f of LOUVRES) if (doorVisible(f)) T.push({ k: 'screen', o: f, go: () => openFlip('screen') });
   return T;
 });
+// k: 0 shut, 1 open (each leaf square to the wall, into the court)
 function gatePose(i, k) {
-  const xc = i === 0 ? -23.1 : -16.4, xo = i === 0 ? -33.6 : -31.4, x = xc + (xo - xc) * k, off = i === 0 ? 0.75 : 0.45;
-  GATE[i].position.set(x, H.gf, zNo(x) + off);
+  const L = GATE_LEAF, x = i ? GATE_X1 - L.hx : GATE_X0 + L.hx;
+  GATE[i].position.set(x, H.gf, zNo(x) + L.off);
+  GATE[i].rotation.y = ANG + (i ? 1 : -1) * HP * k;
 }
 
 /* ---------------- views ---------------- */

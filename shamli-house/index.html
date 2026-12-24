@@ -195,7 +195,7 @@ body.dz-picking #dz-cross::before,body.dz-picking #dz-cross::after{background:co
 /* coach marks */
 #dz-coach{position:fixed;z-index:24;width:min(290px,calc(100vw - 24px));padding:12px 14px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:13.5px;font-weight:600;line-height:1.4;box-shadow:0 12px 34px rgba(0,0,0,.3);transform:translateX(-50%)}
 #dz-coach b{display:block;font-size:14.5px;margin-bottom:3px}
-#dz-coach::after{content:'';position:absolute;left:50%;bottom:-7px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg);border-radius:3px}
+#dz-coach::after{content:'';position:absolute;left:var(--ax,50%);bottom:-7px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg);border-radius:3px}
 #dz-coach .row{justify-content:flex-end;margin-top:8px}
 #dz-coach .btn{min-height:36px;background:var(--bg);color:var(--ink);border:0}
 
@@ -616,6 +616,7 @@ body #tr-map{top:calc(var(--top-h) + 22px)}
  <button type="button" data-f="gf" aria-pressed="false" title="Ground floor (2)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 13.6h16V21H4z" fill="currentColor" fill-opacity=".5"/><path d="M4 21V6.5h16V21M2.5 21h19M4 13.6h16"/></svg><span>Ground</span></button>
  <button type="button" data-f="out" aria-pressed="true" title="The whole house from outside (1)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 6.5h16V21H4z" fill="currentColor" fill-opacity=".22"/><path d="M4 21V6.5h16V21M2.5 21h19M4 13.6h16M8 21v-3.5h3V21"/></svg><span>Outside</span></button>
  <button type="button" id="dz-rooms" aria-haspopup="dialog" aria-expanded="false" aria-controls="dz-roompop" title="Go straight to a room"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg><span>Rooms</span></button>
+ <button type="button" id="dz-sheets" aria-haspopup="dialog" title="Plans, elevations, areas and the material board (P)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 3.5h17v17h-17z" fill="currentColor" fill-opacity=".14"/><path d="M3.5 11h7v9.5M10.5 3.5v4.5M14.5 11h6M10.5 15h4"/></svg><span>Plans</span></button>
 </nav>
 
 <!-- ============ mode bar (bottom centre) ============ -->
@@ -751,7 +752,7 @@ body #tr-map{top:calc(var(--top-h) + 22px)}
 <div id="dz-coach" role="dialog" aria-labelledby="dz-coach-t" hidden><b id="dz-coach-t"></b><span id="dz-coach-m"></span><div class="row"><button class="btn" id="dz-coach-ok" type="button">Got it</button></div></div>
 
 <svg id="compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,255,255,.88)" stroke="#2a2d31" stroke-width="1.5"/><g id="needle"><path d="M32 7 L39 33 L32 29 L25 33 Z" fill="#b8402a"/><path d="M32 57 L39 33 L32 37 L25 33 Z" fill="#7b8088"/><text x="32" y="22" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Manrope,sans-serif">N</text></g></svg>
-<div id="hint">Drag to orbit · right-drag to pan · scroll to zoom · right-click to change a finish · <b>?</b> for keys</div>
+<div id="hint">Drag to orbit · right-drag to pan · scroll to zoom · click a wall, floor or anything to change it · <b>?</b> for keys</div>
 <div id="uitoast" hidden role="status" aria-live="polite"></div>
 <div id="joy" hidden aria-hidden="true"><div id="knob"></div></div>
 <script>setTimeout(function(){var s=document.getElementById('lstep');if(s&&s.textContent==='Loading 3D engine'){s.textContent='The 3D engine did not load. Check your internet connection, then reload this page.';}},30000);</script>
@@ -793,6 +794,8 @@ const hook = (k, fn) => { HOOKS[k].push(fn); return fn; };
 function runHooks(k, ...a) { for (const f of HOOKS[k]) { try { f(...a); } catch (e) { console.error('hook ' + k, e); } } }
 const RENDER = { override: null };
 const CAMCTL = { override: null };
+// a full-screen sheet over the model (p22's plans) takes every key first: registered here, before any other key handler
+addEventListener('keydown', e => { if (typeof shKeyGate === 'function' && shKeyGate(e)) e.stopImmediatePropagation(); }, true);
 // def = { id, group, label, type: 'swatch' | 'choice' | 'toggle' | 'range', choices: [{ v, label, hex?, note? }], def, apply(v), min?, max?, step?, order?, note? }
 const CUST = { opts: [], byId: new Map() };
 function custOption(def) {
@@ -939,6 +942,7 @@ class Batcher {
     g.clearGroups();
     g.morphAttributes = {};
     g.applyMatrix4(matrix);
+    if (typeof FP !== 'undefined' && FP) fpMeasure(g);              // a furniture footprint being measured (p5, for the plan sheets)
     if (!this.map.has(mat)) this.map.set(mat, []);
     this.map.get(mat).push(g);
     geo.dispose();
@@ -1166,6 +1170,7 @@ const EX_STONE = {
 };
 function texSplitFace(S = 1024, seed = 11, kind = 'marble') {
   const key = `sf${S}_${seed}_${kind}`; if (EX_TC.has(key)) return EX_TC.get(key);
+  if (EX_STONE[kind] && EX_STONE[kind].ledge2) { const res = texLedge(S, seed, EX_STONE[kind]); EX_TC.set(key, res); return res; }
   const P = EX_STONE[kind] || EX_STONE.marble, r = rng(seed), N = S * S, sc = S / 1024;
   const hgt = new Float32Array(N), col = new Float32Array(N * 3);
   const S2 = S >> 1, [f1, b1] = exFacets(S2, 8.5 * sc, r), [f2, b2] = exFacets(S2, 3.5 * sc, r), grit = exNoise(S, S, S / 3, S / 3, r), mid = exNoise(S, S, S / 40, S / 40, r);
@@ -1221,6 +1226,105 @@ function texSplitFace(S = 1024, seed = 11, kind = 'marble') {
   const res = [exRGB(col, S, S), cHgt, exNormalCanvas(hgt, S, S, P.k * sc)];
   EX_TC.set(key, res);
   return res;
+}
+// Stacked stone (ledgestone) panels, as the tiles sold for elevations: thin split strips dry-stacked in courses of
+// different heights (1" to 3", thin ones more often), some proud and some set back, with broken, wavy edges and ends;
+// each face cleft into a few tilted planes with steps between them and fine layering along the strip; a tone per strip
+// with streaks along it and a little sparkle; thin jagged light veins in veined stones; the gaps in shadow. The tile is
+// 24" square (TX(.., 2)) and repeats both ways. Returns [colour, height, normal] canvases like texSplitFace.
+function texLedge(S, seed, P) {
+  const r = rng(seed * 7 + 3), N = S * S, ppi = S / 24, sc = S / 1024;
+  const hgt = new Float32Array(N), col = new Float32Array(N * 3), jk = P.jointK ?? 0.5;
+  for (let i = 0; i < N; i++) { col[i * 3] = P.joint[0] * jk; col[i * 3 + 1] = P.joint[1] * jk; col[i * 3 + 2] = P.joint[2] * jk; }
+  const grit = exNoise(S, S, S / 2.5, S / 2.5, r), mid = exFbm(S, S, 20, 20, 3, 0.55, r), lay = exFbm(S, S, 5, 44, 3, 0.55, r), cleft = exNoise(S, S, 10, 120, r), rough = exNoise(S, S, S / 9, S / 9, r);
+  let wsum = 0; for (const tn of P.tones) wsum += tn[1];
+  const pick = () => { let q = r() * wsum; for (const tn of P.tones) { q -= tn[1]; if (q <= 0) return tn[0]; } return P.tones[0][0]; };
+  const line = (L, step) => { const n = Math.ceil(L / step) + 2, a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = r(); return t => { const f = Math.max(0, t) / step, i = Math.min(n - 2, Math.floor(f)), u = Math.min(1, f - i), w = u * u * (3 - 2 * u); return a[i] + (a[i + 1] - a[i]) * w; }; };
+  const gap = (P.gapIn ?? 0.02) * ppi, amp = (P.edgeIn ?? 0.14) * ppi, bev = (P.bevelIn ?? 0.22) * ppi;
+  // an edge: gentle waviness with a few chips, touching its neighbour in places
+  const edgeLine = L => { const a = line(L, 15 * sc + 9), b = line(L, 3), c = line(L, 40 * sc + 20); return u => Math.max(0, 0.7 * a(u) + 0.3 * b(u) - 0.18 + 0.25 * (c(u) - 0.5)) * 1.25; };
+  // a light vein: a jagged walk across the strip, sometimes forking, stamped into a small mask
+  const veins = (L, Hh) => {
+    const W = Math.ceil(L) + 1, Hm = Math.ceil(Hh) + 1, m = new Float32Array(W * Hm), walkers = [];
+    for (let n = 1 + (r() < 0.3 ? 1 : 0); n > 0; n--) walkers.push([r() * L, r() < 0.5 ? 0 : Hh, (r() < 0.5 ? 1 : -1) * (0.35 + r() * 0.8), 0.35 + r() * 0.5, 0, 0.6 + r() * 0.4]);
+    while (walkers.length) {
+      let [x, y, a, w, k, I] = walkers.pop(); if (y >= Hh) a = -Math.abs(a); else if (y <= 0) a = Math.abs(a);
+      const dir = r() < 0.5 ? 1 : -1, fade = 40 + r() * 120;
+      for (let st = 0; st < 900; st++) {
+        const R = Math.ceil(w + 1), f = I * Math.min(1, st / 6) * (0.55 + 0.45 * Math.sin(st / fade * 3.1 + k));
+        for (let oy = -R; oy <= R; oy++) for (let ox = -R; ox <= R; ox++) {
+          const px = Math.round(x) + ox, py = Math.round(y) + oy; if (px < 0 || py < 0 || px >= W || py >= Hm) continue;
+          const d = Math.hypot(px - x, py - y), v = (d < w ? 1 : d < w + 1 ? w + 1 - d : 0) * f; if (v > m[py * W + px]) m[py * W + px] = v;
+        }
+        a += (r() - 0.5) * 0.3; x += Math.cos(a) * dir * 0.8; y += Math.sin(a) * 0.8; w = Math.max(0.25, Math.min(1.1, w + (r() - 0.5) * 0.08));
+        if (x < -2 || x > L + 2 || y < -2 || y > Hh + 2) break;
+        if (k < 1 && r() < 0.004) walkers.push([x, y, a + (r() < 0.5 ? 0.6 : -0.6), w * 0.6, k + 1, I * 0.8]);
+      }
+    }
+    return (u, v) => m[Math.min(Hm - 1, Math.max(0, Math.round(v))) * W + Math.min(W - 1, Math.max(0, Math.round(u)))];
+  };
+  const strip = (x0, L, y0, y1) => {
+    const Hh = y1 - y0, tone = pick(), j = 0.9 + r() * 0.17, warm = (r() - 0.5) * 0.05, depth = Math.pow(r(), 0.9), tilt = (r() - 0.5) * 0.25;
+    const eT = edgeLine(L), eB = edgeLine(L), eL = line(Hh, 7), eR = line(Hh, 7), chip = line(L + Hh, 2.2);
+    // the face breaks into a few tilted planes along slanted, wavy cleft lines
+    const nseg = 1 + Math.floor(r() * 3.2), cuts = [0], cl = [];
+    for (let i = 1; i < nseg; i++) { cuts.push(L * (i / nseg + (r() - 0.5) * 0.25)); cl.push([(r() - 0.5) * 1.6, line(Hh, 3)]); }
+    cuts.push(L + 1);
+    const seg = cuts.slice(0, -1).map(() => ({ a: (r() - 0.5) * 0.5, b: (r() - 0.5) * 0.45, c: (r() - 0.5) * 0.26, k: 1 + (r() - 0.5) * 0.06 }));
+    const vm = P.veinP && r() < P.veinP ? veins(L, Hh) : null, grad = (r() - 0.5) * 0.14;
+    for (let iy = Math.floor(y0); iy < Math.ceil(y1); iy++) {
+      const yy = ((iy % S) + S) % S, v = iy + 0.5 - y0;
+      for (let ix = Math.floor(x0); ix < Math.ceil(x0 + L); ix++) {
+        const xx = ((ix % S) + S) % S, p = yy * S + xx, u = ix + 0.5 - x0;
+        const e = Math.min(v - gap - amp * eT(u), Hh - v - gap - amp * eB(u), u - gap - amp * 1.3 * eL(v), L - u - gap - amp * 1.3 * eR(v));
+        if (e <= 0) continue;
+        let si = 0; while (si < cl.length && u > cuts[si + 1] + cl[si][0] * (v - Hh / 2) + 3 * (cl[si][1](v) - 0.5)) si++;
+        const S0 = seg[si], b = Math.min(1, e / (bev * (0.55 + 0.9 * chip(u + v)))), un = u / L, vn = v / Hh - 0.5;
+        const face = P.relief * (S0.c + S0.a * (un - (cuts[si] + Math.min(L, cuts[si + 1])) / (2 * L)) + S0.b * vn) + P.layer * (lay[p] + (cleft[p] - 0.5) * 0.25)
+          + 0.08 * (grit[p] - 0.5) + 0.12 * (rough[p] - 0.5) + P.reliefMid * mid[p] + tilt * un;
+        const h = Math.max(0.03, (0.22 + 0.5 * depth + face) * (0.1 + 0.9 * Math.pow(b, 0.5)));
+        if (h <= hgt[p]) continue;
+        hgt[p] = h;
+        let k = j * S0.k * (1 + grad * (un - 0.5) * 2 + lay[p] * P.streak + mid[p] * P.cvar * 1.6 + (grit[p] - 0.5) * P.cvar * 0.7) * (0.8 + 0.2 * b);
+        if (r() < (P.sparkle || 0)) k *= 1.22 + r() * 0.2;
+        const lv = vm ? (P.veinLight || 140) * vm(u, v) : 0;
+        col[p * 3] = tone[0] * k * (1 + warm) + lv; col[p * 3 + 1] = tone[1] * k + lv; col[p * 3 + 2] = tone[2] * k * (1 - warm) + lv;
+      }
+    }
+  };
+  // courses: heights from hmin to hmax inches (thin ones more often), scaled to fill the tile exactly
+  const hs = []; let tot = 0;
+  while (tot < S - 0.5) { const h = ppi * (P.hmin + (P.hmax - P.hmin) * Math.pow(r(), 1.5)); hs.push(h); tot += h; }
+  const kh = S / tot; let y = 0;
+  for (const h0 of hs) {
+    const h = h0 * kh, y0 = y, y1 = y + h; y = y1;
+    const start = -r() * S; let x = start;
+    while (x < start + S - 0.5) {
+      let L = ppi * (P.lenMin + (P.lenMax - P.lenMin) * Math.pow(r(), 1.25));
+      if (x + L > start + S - ppi * P.lenMin * 0.7) L = start + S - x;            // close the course exactly so it tiles
+      if (h > ppi * 1.7 && r() < P.splitP) {                                        // two thin ledges, their joints staggered
+        const ym = y0 + h * (0.38 + r() * 0.24);
+        for (const [a, c] of [[y0, ym], [ym, y1]]) { if (L > ppi * 7 && r() < 0.6) { const m = L * (0.3 + r() * 0.4); strip(x, m, a, c); strip(x + m, L - m, a, c); } else strip(x, L, a, c); }
+      } else strip(x, L, y0, y1);
+      x += L;
+    }
+  }
+  // cavities darker, high points a touch lighter (against a blurred height, wrapping)
+  const blur = new Float32Array(N), tmp = new Float32Array(N), R = Math.max(2, Math.round(7 * sc)), inv = 1 / (2 * R + 1);
+  for (let yy = 0; yy < S; yy++) { let acc = 0; for (let k = -R; k <= R; k++) acc += hgt[yy * S + ((k + S) % S)]; for (let xx = 0; xx < S; xx++) { tmp[yy * S + xx] = acc * inv; acc += hgt[yy * S + (xx + R + 1) % S] - hgt[yy * S + (xx - R + S) % S]; } }
+  for (let xx = 0; xx < S; xx++) { let acc = 0; for (let k = -R; k <= R; k++) acc += tmp[((k + S) % S) * S + xx]; for (let yy = 0; yy < S; yy++) { blur[yy * S + xx] = acc * inv; acc += tmp[((yy + R + 1) % S) * S + xx] - tmp[((yy - R + S) % S) * S + xx]; } }
+  // and the soft shadow a proud strip casts down on the one below (light from above, as outdoors); the gaps too
+  const D = Math.max(3, Math.round(12 * sc));
+  for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) {
+    const i = yy * S + xx; let sh = 0;
+    for (let d = 1; d <= D; d++) { const q = hgt[((yy - d + S) % S) * S + xx] - hgt[i] - d * 0.035 / sc; if (q > sh) sh = q; }
+    const a = (hgt[i] > 0 ? Math.min(1.08, Math.max(0.5, 1 + (hgt[i] - blur[i]) * 1.5)) * (0.84 + 0.2 * Math.min(1, hgt[i])) : 1) * (1 - Math.min(0.5, sh * 1.5));
+    col[i * 3] *= a; col[i * 3 + 1] *= a; col[i * 3 + 2] *= a;
+  }
+  const [c2, x2] = cv(S), buf = new Uint8ClampedArray(N * 4);
+  for (let i = 0; i < N; i++) { const q = Math.min(255, hgt[i] * 255), o = i * 4; buf[o] = buf[o + 1] = buf[o + 2] = q; buf[o + 3] = 255; }
+  exPut(x2, S, S, buf);
+  return [exRGB(col, S, S), c2, exNormalCanvas(hgt, S, S, P.k * sc)];
 }
 // Wood grain; the grain runs along V. Fine, slightly wavy growth lines of varying width with dark latewood,
 // long pore streaks and a soft colour drift (reads like teak / oak veneer, HPL or WPC).
@@ -2926,16 +3030,17 @@ const COLL = [];                              // walkthrough collision: convex q
 const coll = (poly, y0, y1) => COLL.push({ poly, y0, y1 });
 let CAPB = null;
 function capDo(fn) { if (!CAPB) return; const p = CUR; CUR = CAPB; try { fn(); } finally { CUR = p; } }
+// (walls' collision outlines carry wall: true, so the plan sheets (p22) draw them solid and the furniture as outlines)
 function W(x0, x1, z0, z1, y0, y1, m = A.wall) {
   const a = Math.min(x0, x1), b = Math.max(x0, x1), c = Math.min(z0, z1), d = Math.max(z0, z1);
-  bxr(a, b, y0, y1, c, d, m); capDo(() => bxr(a, b, 0, 0.04, c, d, A.cap)); coll([[a, c], [b, c], [b, d], [a, d]], y0, y1);
+  bxr(a, b, y0, y1, c, d, m); capDo(() => bxr(a, b, 0, 0.04, c, d, A.cap)); coll([[a, c], [b, c], [b, d], [a, d]], y0, y1); COLL[COLL.length - 1].wall = true;
 }
 function WN(f, xa, xb, o1, o2, y0, y1, m = A.wall) {
   slant(f, xa, xb, o1, o2, y0, y1, m); capDo(() => slant(f, xa, xb, o1, o2, 0, 0.04, A.cap));
-  coll([[xa, f(xa) + o1], [xb, f(xb) + o1], [xb, f(xb) + o2], [xa, f(xa) + o2]], y0, y1);
+  coll([[xa, f(xa) + o1], [xb, f(xb) + o1], [xb, f(xb) + o2], [xa, f(xa) + o2]], y0, y1); COLL[COLL.length - 1].wall = true;
 }
 const lintel = (x0, x1, z0, z1, y0, y1, m = A.wall) => bxr(Math.min(x0, x1), Math.max(x0, x1), y0, y1, Math.min(z0, z1), Math.max(z0, z1), m);
-const sillW = (x0, x1, z0, z1, y0, y1, m = A.wall) => { lintel(x0, x1, z0, z1, y0, y1, m); const a = Math.min(x0, x1), b = Math.max(x0, x1), c = Math.min(z0, z1), d = Math.max(z0, z1); coll([[a, c], [b, c], [b, d], [a, d]], y0, y1); };
+const sillW = (x0, x1, z0, z1, y0, y1, m = A.wall) => { lintel(x0, x1, z0, z1, y0, y1, m); const a = Math.min(x0, x1), b = Math.max(x0, x1), c = Math.min(z0, z1), d = Math.max(z0, z1); coll([[a, c], [b, c], [b, d], [a, d]], y0, y1); COLL[COLL.length - 1].wall = true; };
 const FLZ = [];                                      // floor zones (outline, level, finish), for the skirting
 const floorR = (x0, x1, z0, z1, y, m) => { FLZ.push({ P: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y, m }); bxr(Math.min(x0, x1), Math.max(x0, x1), y, y + 0.03, Math.min(z0, z1), Math.max(z0, z1), m); };
 const floorP = (pts, y, m, holes) => { FLZ.push({ P: pts, y, m }); prism(pts, y, y + 0.03, m, holes); };
@@ -3010,7 +3115,7 @@ function doorVisible(o) { for (let p = o, n = 0; p && n < 40; p = p.parent, n++)
 // first that returns true keeps it, otherwise it opens or closes what is under it: a door, a window, or what p8 adds
 // to TAP_OPEN (the gate, the shop shutters while they are down, the louvre screen). The nearest one wins, and a wall
 // or anything else solid in front of it (above a floor view's cut does not count) keeps the tap from reaching it.
-const TAPS = [], TAP_OPEN = [];
+const TAPS = [], TAP_OPEN = [], TAP_LAST = [];                     // TAP_LAST: tried when nothing opened or closed (p21's picker)
 function tapTargets() {
   const T = [];
   for (const d of DOORS) if (doorVisible(d.pivot)) T.push({ k: 'door', o: d.pivot, go: () => doorToggle(d) });
@@ -3041,13 +3146,15 @@ function tapPick(ray) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   renderer.domElement.addEventListener('pointerup', e => {
-    const d0 = down; down = null;
-    if (!d0 || CAMCTL.override || RENDER.override || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 6 || performance.now() - d0.t > 450) return;
+    const d0 = down, touch = e.pointerType !== 'mouse'; down = null;     // a finger wobbles more than a mouse
+    if (!d0 || CAMCTL.override || RENDER.override || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > (touch ? 12 : 6) || performance.now() - d0.t > (touch ? 650 : 450)) return;
     for (const f of TAPS) { try { if (f(e)) return; } catch (err) { console.warn('tap', err); } }
+    let t = null;
     try {
       ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-      const t = tapPick(ray); if (t) t.go();
+      t = tapPick(ray); if (t) t.go();
     } catch (err) { /* a missed click is harmless */ }
+    if (!t) for (const f of TAP_LAST) { try { if (f(e)) return; } catch (err) { console.warn('tap', err); } }
   });
 }
 function doorway(axis, c, a, b, th, y, o = {}) {
@@ -3359,7 +3466,9 @@ const ST_TS = 0.06, ST_TR = 0.05, ST_NOSE = 0.06, ST_LT = 0.5, ST_WAIST = 0.42; 
 // One flight in its own frame (at x, y, z turned by ry): u runs up the flight from its first riser, y up from the level
 // it starts on, w across (centred). n treads of TREAD x r. start: 'ground' (on the ground-floor slab), 'slab' (off a
 // floor slab's edge) or 'landing'; end: 'landing' (into a landing slab) or 'slab' (into the floor slab it arrives on).
+const STAIR_PLAN = [];                               // every flight and landing, for the plan sheets (p22)
 function stairFlight(x, y, z, ry, w, n, start, end) {
+  STAIR_PLAN.push({ k: 'flight', x, y, z, ry, w, n, t: TREAD });
   const r = FTF / RISERS, t = TREAD, k = r / t, TS = ST_TS, TR = ST_TR, wv = ST_WAIST * Math.hypot(t, r) / t;
   const ys = u => k * (u - TR) - TS - wv, uAt = v => TR + (v + TS + wv) / k;    // the soffit line, and where it reaches level v
   const yb = start === 'ground' ? 0 : start === 'slab' ? -H.slab : -ST_LT, intoLanding = end === 'landing';
@@ -3384,6 +3493,7 @@ function stairFlight(x, y, z, ry, w, n, start, end) {
 // a landing: a painted slab with a stone top; edge: the side a flight arrives on ('e' or 's'), whose riser the flight
 // lays (the slab stops behind it and the stone runs out over it as a nosing)
 function stairLanding(x0, x1, z0, z1, yTop, edge) {
+  STAIR_PLAN.push({ k: 'landing', x0, x1, z0, z1, y: yTop });
   const gm = A.cuStair || A.granite, cx1 = edge === 'e' ? x1 - ST_TR : x1, cz1 = edge === 's' ? z1 - ST_TR : z1;
   bxr(x0, cx1, yTop - ST_LT, yTop - ST_TS, z0, cz1, A.slab);
   bxr(x0, edge === 'e' ? x1 + ST_NOSE : x1, yTop - ST_TS, yTop, z0, edge === 's' ? z1 + ST_NOSE : z1, gm);
@@ -4061,7 +4171,12 @@ const EXO = 0.04, EXS = 0.075;          // common skin thickness; features start
 function stoneN(n, f, xa, xb, y0, y1, out = 0.03, th = 0.1) {
   slant(f, xa, xb, -out - th, -out, y0, y1, A.stone);
   const S = EX.stoneFeat || (EX.stoneFeat = {}); S[n] = (S[n] || 0) + (xb - xa) * nrm * (y1 - y0);
+  exElev('stone', f === zPo ? 'P' : 'N', -xb * nrm, -xa * nrm, y0, y1);
 }
+// what the elevations (p22) draw from: a record of each stone panel, frame and pier face as it is built, with the part
+// it belongs to (shown only while that part shows). face: N = the ground floor's lane line, P = the first floor's,
+// E = the road face; u runs along the face as the elevation reads it (lane: -x·nrm, road: -z)
+function exElev(k, face, u0, u1, y0, y1, o) { (EX.elev || (EX.elev = [])).push({ k, face, u0: Math.min(u0, u1), u1: Math.max(u0, u1), y0, y1, part: EX.cur || null, ...(o || {}) }); }
 /* feature parts: G.exf[name][floor] is a group under G.gf / G.ff / G.rf, drawn once; vis(EX.feat) says when it shows */
 G.exf = G.exf || {};
 EX.parts = EX.parts || []; EX.lbls = EX.lbls || []; EX.colls = EX.colls || [];
@@ -4071,7 +4186,7 @@ function exPart(name, floor, vis, fn, opts) {
   (floor === 'gf' ? G.gf : floor === 'ff' ? G.ff : G.rf).add(g);
   // opts.lazy: drawn the first time it shows (balcony screens: many variants, few ever seen)
   const lazy = !!(opts && opts.lazy), rec = { name, g, vis, lazy: lazy ? fn : null, opts };
-  if (!lazy) { try { withBatch(g, fn, opts); } catch (e) { console.warn('facade feature ' + name, e); } }
+  if (!lazy) { EX.cur = rec; try { withBatch(g, fn, opts); } catch (e) { console.warn('facade feature ' + name, e); } finally { EX.cur = null; } }
   (G.exf[name] || (G.exf[name] = {}))[floor] = g;
   EX.parts.push(rec); g.visible = exVis(vis);
   if (lazy && g.visible) exPartBuild(rec);
@@ -4079,7 +4194,7 @@ function exPart(name, floor, vis, fn, opts) {
 }
 function exPartBuild(rec) {
   const fn = rec.lazy; rec.lazy = null; if (!fn) return;
-  try { withBatch(rec.g, fn, rec.opts); } catch (e) { console.warn('facade feature ' + rec.name, e); }
+  EX.cur = rec; try { withBatch(rec.g, fn, rec.opts); } catch (e) { console.warn('facade feature ' + rec.name, e); } finally { EX.cur = null; }
   try { if (typeof rqShadowDirty === 'function') rqShadowDirty(); } catch (e) { /* before p1 */ }
 }
 // a plan-variant expression on EX.feat, used by electrical/plumbing points ('v:kitchen=balcony&laundry=none') and
@@ -4098,6 +4213,7 @@ function exColl(poly, y0, y1, vis) { EX.colls.push({ c: { poly, y0, y1 }, vis })
 // box frame around an opening on a north-line wall; horizontal members get the cross-grain wood material
 function frameN(f, xa, xb, y0, y1, w, dep, m, mh, noSill) {
   mh = mh || (m === A.woodF ? EX.woodH : m);
+  exElev('frame', f === zPo ? 'P' : 'N', -xb * nrm, -xa * nrm, y0, y1, { w, mat: m === A.woodF ? 'frames' : m === A.woodPaint ? 'woodpaint' : 'accent', noSill: !!noSill });
   slant(f, xa - w, xb + w, -dep, -0.02, y1, y1 + w, mh); if (!noSill) slant(f, xa - w, xb + w, -dep, -0.02, y0 - w, y0, mh);
   slant(f, xa - w, xa, -dep, -0.02, y0, y1, m); slant(f, xb, xb + w, -dep, -0.02, y0, y1, m);
 }
@@ -4445,10 +4561,11 @@ function buildFacades() {
     at(-36.775, 0, zPo(-36.775), ANG, () => { bx(0.5, 0.12, 0.16, 0, f + 1.0 - 0.12, -0.22, EX.fixture); bx(0.4, 0.02, 0.1, 0, f + 1.0, -0.22, EX.light); exPN(4.2, 6.5, 0, f + 1.02, -0.145, EX.wash); });
   });
   exPart('stonePiers', 'gf', sp, () => {
-    const ph = gB - g, pier = (x0, x1, z0, z1, face) => { bxr(x0, x1, g, gB, z0, z1, A.stone); EX.stoneFeat.piers += face * ph; };
+    const ph = gB - g, pier = (x0, x1, z0, z1, face) => { bxr(x0, x1, g, gB, z0, z1, A.stone); EX.stoneFeat.piers += face * ph; exElev('stone', 'E', -z0, -z1, g, gB); };
     pier(-0.55, 0.25, -9.5, -11.5, 2.0 + 0.8 + 0.8);                       // between the shops
     pier(-1.8, 0.25, -23.05, zNo(-0.8) - 0.25, 1.3 + 2.05 + 0.8 + 0.8);    // corner
     at(gx, 0, zNo(gx), ANG, () => bx(2.0, gB, 1.1, 0, 0, -0.2, A.stone));   // east gate pier, standing on the lane
+    exElev('stone', 'N', -(gx + 1.0) * nrm, -(gx - 1.0) * nrm, 0, gB);
     EX.stoneFeat.piers += (2.0 + 0.75 + 0.75) * gB;
     for (const [z, w] of [[-10.5, 1.7], [-23.74, 1.2]]) { bx(0.3, 0.12, 0.3, 0.55, g, z, EX.fixture); bx(0.2, 0.02, 0.2, 0.55, g + 0.12, z, EX.light); exPE(w, 7.5, 0.27, g + 0.12, z, EX.wash); }
     at(gx, 0, zNo(gx), ANG, () => { bx(0.3, 0.12, 0.3, 0, 0, -1.05, EX.fixture); bx(0.2, 0.02, 0.2, 0, 0.12, -1.05, EX.light); exPN(1.8, 8.5, 0, 0.12, -0.77, EX.wash); });
@@ -4873,10 +4990,12 @@ function clTexFlute(seed, P) {
   return { col: exRGB(col, S, S), nrm: exNormalCanvas(hgt, S, S, 3.2), tu: 2, tv: 2 };
 }
 // stacked stone (ledgestone) colourways for p2's split-face painter: bigger, deeper ledges than the owner's mosaic
-const CL_LEDGE = { rows: 8, lmin: 0.14, lmax: 0.48, splitP: 0.28, gap: 0.9, chip: 3.0, bevel: 9, relief: 0.62, reliefMid: 0.35, cvar: 0.15, veinP: 0, band: 0.05, k: 5.2 };
+// texLedge (p2): course heights hmin..hmax and strip lengths lenMin..lenMax in inches; relief of the cleft planes, layering
+// along the strip, streaks and mottling in the colour, sparkle, the gaps darkened by jointK
+const CL_LEDGE = { ledge2: true, hmin: 1.0, hmax: 3.1, lenMin: 3.5, lenMax: 15, splitP: 0.3, relief: 0.5, reliefMid: 0.22, layer: 0.3, streak: 0.16, cvar: 0.14, sparkle: 0.003, veinP: 0, k: 6.0, jointK: 0.45 };
 Object.assign(EX_STONE, {
   noir: { ...CL_LEDGE, joint: [18, 18, 20], tones: [[[52, 52, 54], 0.3], [[70, 70, 72], 0.24], [[36, 36, 38], 0.24], [[96, 95, 93], 0.13], [[150, 147, 142], 0.09]] },
-  midnight: { ...CL_LEDGE, veinP: 0.75, veinLight: 150, joint: [14, 14, 15], tones: [[[30, 30, 32], 0.4], [[42, 42, 44], 0.3], [[58, 58, 60], 0.2], [[84, 84, 86], 0.1]] },
+  midnight: { ...CL_LEDGE, veinP: 0.6, veinLight: 125, joint: [14, 14, 15], tones: [[[30, 30, 32], 0.4], [[42, 42, 44], 0.3], [[58, 58, 60], 0.2], [[84, 84, 86], 0.1]] },
   charcoalRed: { ...CL_LEDGE, joint: [22, 20, 20], tones: [[[60, 57, 56], 0.33], [[44, 42, 42], 0.25], [[150, 72, 52], 0.18], [[118, 60, 46], 0.13], [[84, 78, 75], 0.11]] },
   mistyGrey: { ...CL_LEDGE, joint: [70, 72, 74], tones: [[[152, 154, 156], 0.3], [[128, 130, 133], 0.25], [[172, 172, 170], 0.2], [[106, 109, 113], 0.15], [[192, 190, 186], 0.1]] },
   desertSand: { ...CL_LEDGE, joint: [120, 104, 82], tones: [[[224, 202, 162], 0.3], [[206, 181, 139], 0.25], [[234, 218, 188], 0.2], [[190, 164, 124], 0.15], [[242, 231, 208], 0.1]] },
@@ -4978,6 +5097,7 @@ function clSwatch(id) {
 // from s0 to s0 + t out of the face; UVs in feet in the face (u, y), so courses and planks line up across a window
 function clSlab(F, u0, u1, y0, y1, s0, t, m) {
   if (u1 - u0 < 1e-3 || y1 - y0 < 1e-3) return 0;
+  if (CLD.cur) CLD.cur.rects.push({ face: F.dn[0] > 0.9 ? 'E' : F.dn[1] < -0.9 ? 'N' : '', a: [F.p[0] + F.du[0] * u0, F.p[1] + F.du[1] * u0], b: [F.p[0] + F.du[0] * u1, F.p[1] + F.du[1] * u1], y0, y1 });   // for the elevations (p22)
   const s1 = s0 + t, P = (u, s, y) => [F.p[0] + F.du[0] * u + F.dn[0] * s, y, F.p[1] + F.du[1] * u + F.dn[1] * s];
   const pos = [], nor = [], uv = [];
   const quad = (a, b, c, d, n, ta, tb, tc, td) => {
@@ -5010,6 +5130,10 @@ function clPierSkins(m, o) {
   bxr(0, o, g, top, c8.z0, c8.z1, m); bxr(c8.x0, o, g, top, c8.z0 - o, c8.z0, m); bxr(-0.3, o, g, top, c8.z1, c8.z1 + o, m); bxr(c8.x0 - o, c8.x0, g, top, c8.z0 - o, c8.z0 + 0.3, m);
   bxr(c9.x0, c9.x1, g, top, c9.z0 - o, c9.z0, m); bxr(c9.x0 - o, c9.x0, g, top, c9.z0 - o, c9.z1, m); bxr(c9.x1, c9.x1 + o, g, top, c9.z0 - o, c9.z0 + 0.3, m);
   bxr(c10.x0, c10.x1, g, top, c10.z0 - o, c10.z0, m); bxr(c10.x1, c10.x1 + o, g, top, c10.z0 - o, c10.z1, m);
+  if (CLD.cur) {                                                     // the faces the elevations (p22) show: the piers' street faces
+    for (const C of [c5, c6, c8]) CLD.cur.rects.push({ face: 'E', a: [0, C.z0], b: [0, C.z1], y0: g, y1: top });
+    for (const C of [c9, c10]) CLD.cur.rects.push({ face: 'N', a: [C.x0, C.z0 - o], b: [C.x1, C.z0 - o], y0: g, y1: top });
+  }
   const w = (c5.z1 - c5.z0) + 0.3 + (c6.z1 - c6.z0) + 0.6 + (c8.z1 - c8.z0) + (-c8.x0) + 0.6 + (c9.x1 - c9.x0) + (c9.z1 - c9.z0) + 0.3 + (c10.x1 - c10.x0) + (c10.z1 - c10.z0);
   return w * (top - g);
 }
@@ -5020,8 +5144,8 @@ function clWash(F, u, y, s, h, w) {
 }
 // one facade part per zone, coverage (and kitchen version for the kitchen side); records its clad area for the labels
 function clZone(z, name, floor, vis, fn) {
-  const rec = { z, name, vis, a: 0 };
-  exPart('cl.' + name, floor, vis, () => { rec.a = fn(CLD.mat[z]) || 0; });
+  const rec = { z, name, vis, a: 0, rects: [] };
+  exPart('cl.' + name, floor, vis, () => { CLD.cur = rec; try { rec.a = fn(CLD.mat[z]) || 0; } finally { CLD.cur = null; } });
   CLD.areas.push(rec);
 }
 function clAreaNow(z) { let a = 0; for (const r of CLD.areas) if (r.z === z && exVis(r.vis)) a += r.a; return Math.round(a / 5) * 5; }
@@ -5723,7 +5847,31 @@ hook('boot', () => {
    Customizable finishes come from FIN (sofa, cushions, bedding, woods, lacquers, counter, metal, leather);
    fixed things use F / DCM. Small decor goes through dcIn() into tagged batches (see "decor groups"). */
 let FY = 0;                                   // floor level used by place()
-const place = (x, z, rot, fn) => at(x, FY, z, rot, fn);
+/* Furniture footprints for the plan sheets (p22): while a layout is built (dcBatch), each outermost place() call
+   measures the box its pieces fill in its own turned frame (Batcher.add calls fpMeasure), with a kind guessed from
+   what it draws (a bed gets pillows on the plan, a sofa its back and arms...). The group says when it shows. */
+let FP = null, FP_GROUP = null;
+const FP_LIST = [];
+const FP_KINDS = [['bed', /\bbed\(|daybed\(/], ['sofa', /\bsofa\(|armchair\(/], ['wardrobe', /wardrobe\(|shoeCabinet\(|bookshelf\(|showcase\(|shopRack\(|tvUnit\(/],
+  ['table', /diningTable\(|coffeeTable\(|desk\(|dresser\(|nightstand\(/], ['wc', /\bwc\(/], ['basin', /vanity\(/], ['counter', /kitchenRun\(|kitchenette\(|fridge\(|washer\(/],
+  ['rug', /dcRug\(/], ['plant', /plant\(/]];
+function fpKind(fn) { const s = String(fn); for (const [k, re] of FP_KINDS) if (re.test(s)) return k; return 'item'; }
+function fpMeasure(g) {
+  const P = g.attributes.position, a = P.array, r = FP, n = P.count;
+  for (let i = 0; i < n; i++) {
+    const dx = a[i * 3] - r.x, dz = a[i * 3 + 2] - r.z, y = a[i * 3 + 1];
+    const u = dx * r.c - dz * r.s, v = dx * r.s + dz * r.c;
+    if (u < r.u0) r.u0 = u; if (u > r.u1) r.u1 = u; if (v < r.v0) r.v0 = v; if (v > r.v1) r.v1 = v; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y;
+  }
+}
+const place = (x, z, rot, fn) => {
+  if (FP || !FP_GROUP) return at(x, FY, z, rot, fn);
+  FP = { x, z, c: Math.cos(rot || 0), s: Math.sin(rot || 0), u0: Infinity, u1: -Infinity, v0: Infinity, v1: -Infinity, y0: Infinity, y1: -Infinity };
+  try { at(x, FY, z, rot, fn); } finally {
+    const r = FP; FP = null;
+    if (r.u1 > r.u0 && r.v1 > r.v0) FP_LIST.push({ x, z, rot: rot || 0, u0: r.u0, u1: r.u1, v0: r.v0, v1: r.v1, y0: r.y0, y1: r.y1, fy: FY, g: FP_GROUP, kind: fpKind(fn) });
+  }
+};
 const FACE = { s: 0, n: PI, e: HP, w: -HP };  // rotation so a piece faces south/north/east/west
 const wheel = (r, w, x, y, z, m, seg = 18) => add(new THREE.CylinderGeometry(r, r, w, seg), m, x, y, z, 0, 0, HP);
 
@@ -5775,7 +5923,8 @@ function dcEnd(parent) {
 }
 // build a layout into group with decor batches; base geometry is palette-merged before withBatch flushes it
 function dcBatch(group, fn) {
-  withBatch(group, () => { dcBegin(); try { fn(); } finally { try { dcPalMerge(DC.base); } catch (e) { console.warn('decor palette', e); } } });
+  const pg = FP_GROUP; FP_GROUP = group;
+  try { withBatch(group, () => { dcBegin(); try { fn(); } finally { try { dcPalMerge(DC.base); } catch (e) { console.warn('decor palette', e); } } }); } finally { FP_GROUP = pg; }
   dcEnd(group);
 }
 // Floor views cut the walls at state.cut above the floor; anything hung on a wall above that would float in mid-air,
@@ -13848,6 +13997,12 @@ function srIndex() {
   if (typeof trStart === 'function') btn('Guided tour', ['Look around'], 'tour video show me around film', () => { hudPop(''); trStart(); });
   if (typeof msToggle === 'function') btn('Measuring tape', ['Tools'], 'measure size distance feet inches width height', () => { hudPop(''); msToggle(true); });
   if (typeof ptToggle === 'function') btn('Pointer', ['Tools'], 'laser pointer pins call show', () => { hudPop(''); ptToggle(true); });
+  if (typeof shOpen === 'function') {
+    btn('Floor plans', ['Plans'], 'plan drawing 2d dimensions sizes sheet architect layout map blueprint print', () => { hudPop(''); shOpen(); });
+    btn('Elevations', ['Plans'], 'elevation front elevation facade drawing road side lane side street view levels height', () => { hudPop(''); shOpen('road'); });
+    btn('Area statement', ['Plans'], 'area carpet built-up covered sq ft square feet gaj yards metre plot size far', () => { hudPop(''); shOpen('areas'); });
+    btn('Material board', ['Plans'], 'materials cost estimate budget quantity rate rupees facade finishes paint cladding stone railing', () => { hudPop(''); shOpen('mat'); });
+  }
   btn('Open all or close all', ['Tools'], 'doors windows gate shutters open close', () => openAll(!openAny()));
   btn('Sit down', ['Walk'], 'sit seated chair eye level', () => { if (!walk.on) hudMode('walk'); setSit(true); });
   if (typeof psSetThird === 'function') btn('3rd person', ['Walk'], 'third person body avatar see yourself', () => { if (!walk.on) hudMode('walk'); psSetThird(true); });
@@ -14912,6 +15067,7 @@ function qolKeyIgnored(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return true;
   if (typeof PH === 'object' && PH && (PH.st !== 'idle' || (PH.ui && PH.ui.shot && !PH.ui.shot.hidden))) return true;
   if (typeof TR === 'object' && TR && (TR.on || TR.pending)) return true;
+  if (typeof SH === 'object' && SH && SH.open) return true;          // the plans sheet (p22) is over the model
   return false;
 }
 function qolCSS() {
@@ -14952,13 +15108,12 @@ function qolCard() {
   sec('Floors');
   cols.append(qolRow(['1'], 'Outside'), qolRow(['2'], 'Ground floor'), qolRow(['3'], 'First floor'), qolRow(['4'], 'Terrace'), qolRow(['5'], 'Walk inside'), qolRow(['·Again'], 'the same key flies back to the start'));
   sec('Changing things');
-  cols.append(qolRow(['B'], 'Design: then click anything to change it'), qolRow(['·Right-click'], 'change that thing, in any mode'), qolRow(['·Press and hold'], 'the same on a touch screen'),
+  cols.append(qolRow(['B'], 'Design: what you point at lights up; doors change too'), qolRow(['·Click'], 'change that thing (doors, windows and the gate open)'), qolRow(['·Right-click'], 'change it, even a door or window'), qolRow(['·Press and hold'], 'the same on a touch screen'),
     qolRow(['F'], 'change what you look at (Walk)'), qolRow(['/'], 'find any finish, room or plug'), qolRow(['Esc'], 'close the picker, then the panel'));
   sec('Looking around');
-  cols.append(qolRow(['·Drag'], 'orbit'), qolRow(['·Right-drag'], 'pan'), qolRow(['·Scroll'], 'zoom'), qolRow(['·Double-click'], 'turn around that spot'),
-    qolRow(['·Click'], 'open or shut a door, window, gate or shutter'));
+  cols.append(qolRow(['·Drag'], 'orbit'), qolRow(['·Right-drag'], 'pan'), qolRow(['·Scroll'], 'zoom'), qolRow(['·Double-click'], 'turn around that spot'));
   sec('Tools');
-  cols.append(qolRow(['M'], 'measuring tape'), qolRow(['L'], 'pointer and pins'), qolRow(['Esc'], 'close or leave'), qolRow(['?'], 'this card'));
+  cols.append(qolRow(['P'], 'plans, elevations, areas, materials'), qolRow(['M'], 'measuring tape'), qolRow(['L'], 'pointer and pins'), qolRow(['Esc'], 'close or leave'), qolRow(['?'], 'this card'));
   sec('Walking');
   cols.append(qolRow(['↑', '↓'], 'walk forward, back'), qolRow(['←', '→'], 'turn'), qolRow(['A', 'D'], 'step aside'), qolRow(['Shift'], 'run'), qolRow(['C'], 'sit down or stand'), qolRow(['V'], 'your eyes or 3rd person'));
   sec('Tour');
@@ -15215,8 +15370,9 @@ function hudCoachDone(key) {
   if (key) { try { const t = hudTips(); if (!t[key]) { t[key] = 1; localStorage.setItem(HUD_TIPS_KEY, JSON.stringify(t)); } } catch (e) { /* storage off */ } }
 }
 const HUD_COACH = {
-  design: ['#dz-modes [data-d="design"]', 'New: tap to change', 'Press Design, then tap anything in the house (a wall, the sofa, the stair railing) to pick its finish.'],
+  design: ['#dz-modes [data-d="design"]', 'Tap anything to change it', 'Tap a wall, a floor, the sofa or the stair railing to pick its finish. Design lights up what you point at, and lets you change doors too.'],
   walk: ['#dz-change', 'Change what you see', 'Point the cross at something and tap Change this (or press F). You can also press and hold on it.'],
+  plans: ['#dz-sheets', 'New: plans and elevations', 'Drawings of each floor with sizes and the wiring, both street elevations in your finishes, the area statement and a material board with rough costs. Press Plans, or P.'],
 };
 function hudCoach(key) {
   const c = $('dz-coach'), d = HUD_COACH[key]; if (!c || !d || HUD.coach || hudTips()[key]) return;
@@ -15224,8 +15380,10 @@ function hudCoach(key) {
   const a = document.querySelector(d[0]); if (!a || !a.getBoundingClientRect) return;
   const r = a.getBoundingClientRect(); if (!(r.width > 0)) return;
   $('dz-coach-t').textContent = d[1]; $('dz-coach-m').textContent = d[2];
-  c.style.left = Math.round(Math.min(innerWidth - 150, Math.max(150, r.left + r.width / 2))) + 'px';
+  const cx = r.left + r.width / 2, L = Math.min(innerWidth - 150, Math.max(150, cx)), w = Math.min(290, innerWidth - 24);
+  c.style.left = Math.round(L) + 'px';
   c.style.bottom = Math.round(innerHeight - r.top + 12) + 'px';
+  c.style.setProperty('--ax', Math.round(Math.min(w - 20, Math.max(20, cx - (L - w / 2)))) + 'px');   // the arrow points at the button
   c.hidden = false; HUD.coach = key;
 }
 function hudCoachSoon(key) { setTimeout(() => { try { hudCoach(key); } catch (e) { /* cosmetic */ } }, key === 'walk' ? 1800 : 2600); }
@@ -15283,7 +15441,7 @@ hook('boot', () => {
     addEventListener('keydown', hudKey, true);
     if (HUD_DRAWERS.includes(state.drawer) && innerWidth > 720) hudTool(state.drawer, true);   // phones start with the view clear
     hudSync();
-    if (!hudTips().design) hudCoachSoon('design');
+    if (!hudTips().design) hudCoachSoon('design'); else if (!hudTips().plans) hudCoachSoon('plans');   // returning visitors hear about the plans once
   } catch (e) { console.warn('HUD', e); }
 });
 hook('view', () => { try { hudSync(); if (HUD.coach === 'walk' && !hudWalking()) hudCoachDone(''); } catch (e) { console.warn('HUD', e); } });
@@ -16154,26 +16312,64 @@ function dzResolve(obj, mat) {
 }
 // the first thing along the ray that means something (hidden layouts, wall tops cut away in floor views, glass,
 // leaf cards and X-ray overlays are looked through); { none } when something solid but unchangeable is in front
-function dzCast() {
-  camera.updateMatrixWorld(); DZ.ray.setFromCamera(DZ.ndc, camera); DZ.ray.far = walk.on ? 160 : 900;
-  const hits = DZ.hits; hits.length = 0;
+// every shown mesh along a ray, nearest first (the walking person's own body is left out)
+function dzHitsAlong(ray, hits) {
+  hits.length = 0;
   const look = o => {
     if (!o || o.visible === false) return;
     if (typeof PS === 'object' && PS && o === PS.g) return;
-    if (o.isMesh) { const m = o.material; if (m && !Array.isArray(m) && m.visible !== false) { try { o.raycast(DZ.ray, hits); } catch (e) { /* skip it */ } } }
+    if (o.isMesh) { const m = o.material; if (m && !Array.isArray(m) && m.visible !== false) { try { o.raycast(ray, hits); } catch (e) { /* skip it */ } } }
     const ch = o.children; if (ch) for (let i = 0; i < ch.length; i++) look(ch[i]);
   };
   look(scene);
-  hits.sort((a, b) => a.distance - b.distance);
+  return hits.sort((a, b) => a.distance - b.distance);
+}
+const dzSeeThrough = m => m.transparent || m.alphaTest > 0 || m.opacity < 0.98;
+// a tap on the dark top of a wall cut away in a floor view means that wall: its face on your side (whatever finish that
+// room has there: paint, tiles, a feature wall). A short level ray, below the cut, from a step into the room towards
+// the spot; tried from your side first, then round, and the far side last.
+const DZ_WRAY = new THREE.Raycaster(), DZ_WHITS = [], DZ_WO = new THREE.Vector3(), DZ_WD = new THREE.Vector3();
+const dzWallish = T => T.ids.some(id => /^(wall\.|bath\.walls|bath\.tile|ext\.|kitchen\.splash)/.test(id));
+function dzWallFace(p) {
+  const v = state.view, fy = v === 'ff' ? H.ff : v === 'rf' ? H.rf : H.gf, y = Math.min(p.y - 0.6, fy + 6.0);
+  const cx = camera.position.x - p.x, cz = camera.position.z - p.z, a0 = Math.atan2(cz, cx);
+  for (const da of [0, 0.45, -0.45, 0.95, -0.95, 1.5, -1.5, 2.2, -2.2, PI]) {
+    const a = a0 + da, dx = Math.cos(a), dz = Math.sin(a);
+    DZ_WRAY.set(DZ_WO.set(p.x + dx * 1.3, y, p.z + dz * 1.3), DZ_WD.set(-dx, 0, -dz)); DZ_WRAY.near = 0; DZ_WRAY.far = 2.2;
+    const hs = dzHitsAlong(DZ_WRAY, DZ_WHITS);
+    for (let i = 0; i < hs.length; i++) {                       // furniture against the wall is passed; the first other solid thing is the wall
+      const h = hs[i], m = h.object.material;
+      if (m.depthTest === false || dzSeeThrough(m) || tapClipped(h)) continue;
+      let T = dzResolve(h.object, m);
+      if (T && dzWallish(T)) { T.point = h.point; return T; }
+      if (T) continue;
+      for (let j = i + 1; j < hs.length && hs[j].distance - h.distance < 0.3; j++) {   // a plate or a frame right on the wall
+        T = dzResolve(hs[j].object, hs[j].object.material);
+        if (T && dzWallish(T)) { T.point = hs[j].point; return T; }
+      }
+      break;
+    }
+  }
+  return null;
+}
+function dzCast() {
+  camera.updateMatrixWorld(); DZ.ray.setFromCamera(DZ.ndc, camera); DZ.ray.far = walk.on ? 160 : 900;
+  const hits = dzHitsAlong(DZ.ray, DZ.hits);
   const v = state.view, cut = v === 'gf' || v === 'ff' ? cutPlane.constant : Infinity;
-  for (const h of hits) {
-    if (!(h.point.y <= cut + 0.02)) continue;
+  const usable = h => h.point.y <= cut + 0.02 && h.object.material.depthTest !== false && !tapClipped(h);
+  for (let i = 0; i < hits.length; i++) {
+    const h = hits[i];
+    if (!usable(h)) continue;
     const m = h.object.material;
-    if (m.depthTest === false) continue;
-    if (tapClipped(h)) continue;
+    if (m === A.cap) { const W = dzWallFace(h.point); if (W) return W; }
     const T = dzResolve(h.object, m);
     if (T) { T.point = h.point; return T; }
-    if (m.transparent || m.alphaTest > 0 || m.opacity < 0.98) continue;
+    if (dzSeeThrough(m)) continue;
+    // something small and fixed in front of a finish (a switch plate, a skirting, a frame, a hook): the finish just behind
+    for (let j = i + 1; j < hits.length && hits[j].distance - h.distance < 0.6; j++) {
+      const h2 = hits[j]; if (!usable(h2)) continue;
+      const T2 = dzResolve(h2.object, h2.object.material); if (T2) { T2.point = h2.point; return T2; }
+    }
     return { none: true, obj: h.object };
   }
   return null;
@@ -16402,11 +16598,1006 @@ TAPS.push(e => {
   if (HUD.tool !== 'design' || !dzCanPick()) return false;
   return dzPickAt(e.clientX, e.clientY, 'tap');
 });
+// in Look and Walk a click picks too, once the doors, windows, gate and shutters under it have had their turn (p3's
+// TAP_LAST); a double-click still turns round that spot (p19), so the picker waits a moment for a second click
+TAP_LAST.push(e => {
+  if (HUD.tool === 'design' || !dzCanPick()) return false;
+  const now = performance.now(), dbl = now - (DZ.lastTap || 0) < 380; DZ.lastTap = now;
+  clearTimeout(DZ.tapT);
+  if (dbl) return true;
+  const x = e.clientX, y = e.clientY;
+  DZ.tapT = setTimeout(() => { if (performance.now() - DZ.lastTap >= 300) dzPickAt(x, y, 'tap'); }, 300);
+  return true;
+});
 hook('boot', () => {
   try { dzTables(); } catch (e) { console.warn('pick table', e); }
   try { dzPressSetup(); } catch (e) { console.warn('picker input', e); }
 });
 hook('view', () => { try { if (DZ.pick.open) dzPickClose(); dzHoverClear(); } catch (e) { /* cosmetic */ } });
+
+/* ---------------- p22_sheets.js: Sheets (top bar, or P) ----------------
+   Drawings made from the model as it stands, so they follow every plan choice (kitchen opening, laundry room, master
+   window size, corner shop wall, toilet layout, furniture layout):
+   - Plans: each floor cut 4'-0" above its floor, like an architect's plan. Walls solid (the 9" ones read heavier by
+     their thickness), parapets and low walls grey, doors with their swing, windows as three thin lines, the stair with
+     its treads and an arrow, the furniture of the layout you have in light outline (beds with pillows, sofas with their
+     backs, a WC...), rooms tinted by use with their name, inside size and carpet area; overall dimensions, the road and
+     the lane, the neighbours, north (the model's -z is true north, as the sun uses) and a scale bar.
+   - Areas: the covered area of each floor and every room's carpet area, in sq ft and m².
+   - Materials: the facade as a material board: each part, its finish, how much and a rough cost.
+   Everything is drawn in feet in the model's own plan coordinates (x east, z south: the SVG's y runs south too), so
+   nothing is converted; the viewBox does the scaling. Drawn only while the sheet is open. */
+const SH = { open: false, tab: 'gf', el: null, key: '', opt: { furn: true, dims: true, el: false, lt: false, pl: false } };
+const SH_FLOOR = { gf: 'Ground floor', ff: 'First floor', rf: 'Terrace' };
+const SH_CUT = 4.0;
+const SH_TINT = [[/toilet|bath/i, '#dcebee'], [/laundry/i, '#dcece7'], [/kitchen/i, '#f4ebd9'], [/bed/i, '#e5ebf5'], [/shop/i, '#ececea'],
+  [/balcon|terrace|aangan|court/i, '#e6efe0'], [/living|lounge|baithak|mumty/i, '#f5ede2'], [/hall/i, '#f6f3ee']];
+const shTint = n => { for (const [re, c] of SH_TINT) if (re.test(n)) return c; return '#f6f4f0'; };
+const shFt = v => { const t = Math.round(Math.abs(v) * 24) / 2, ft = Math.floor(t / 12), inch = t - ft * 12; return `${ft}′-${Math.floor(inch)}${inch % 1 ? '½' : ''}″`; };
+const shArea = P => { let a = 0; for (let i = 0; i < P.length; i++) { const [x0, z0] = P[i], [x1, z1] = P[(i + 1) % P.length]; a += x0 * z1 - x1 * z0; } return Math.abs(a) / 2; };
+const shEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const shN = v => (Math.round(v * 100) / 100).toString();
+const shPts = P => P.map(([x, z]) => shN(x) + ',' + shN(z)).join(' ');
+const shInPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+// a point well inside a room for its label: the grid point farthest from the room's edges
+function shPole(P, avoid = []) {
+  let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+  for (const [x, z] of P) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); }
+  const seg = (x, z, p, q) => { const dx = q[0] - p[0], dz = q[1] - p[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / L2)); return Math.hypot(x - p[0] - t * dx, z - p[1] - t * dz); };
+  let best = [(a + b) / 2, (c + d) / 2], bd = -1;
+  const st = Math.max(0.25, Math.min(b - a, d - c) / 24);
+  for (let x = a + st / 2; x < b; x += st) for (let z = c + st / 2; z < d; z += st) {
+    if (!shInPoly(x, z, P) || avoid.some(A => shInPoly(x, z, A))) continue;
+    let m = Infinity; for (let i = 0; i < P.length; i++) m = Math.min(m, seg(x, z, P[i], P[(i + 1) % P.length]));
+    if (m > bd) { bd = m; best = [x, z]; }
+  }
+  return { p: best, r: bd };
+}
+// what shows, whatever the view: the furniture layout you chose, the variants that are on (G.ff / G.rf and the layout
+// groups are hidden by the floor views themselves, so they are judged by the state instead)
+function shVisFn() {
+  const sp = new Map([[G.gf, true], [G.ff, true], [G.rf, true]]);
+  for (const k of ['A', 'B', 'C']) { if (G.gfo && G.gfo[k]) sp.set(G.gfo[k], state.gf === k); if (G.ffo && G.ffo[k]) sp.set(G.ffo[k], state.ff === k); }
+  return o => {                                                 // (and attached to the scene: a group taken out of it does not show)
+    let p = o, n = 0;
+    for (; p && p !== scene && n < 64; p = p.parent, n++) { if (sp.has(p)) { if (!sp.get(p)) return false; } else if (p.visible === false) return false; }
+    return p === scene || n >= 64;
+  };
+}
+// plan point of a local (u, v) in a frame turned by ry about Y at (x, z), as at() places things
+const shAt = (x, z, ry, u, v) => [x + u * Math.cos(ry) + v * Math.sin(ry), z - u * Math.sin(ry) + v * Math.cos(ry)];
+
+/* ---- one floor's plan as an SVG string ---- */
+function shPlanSVG(f, o = {}) {
+  const opt = { furn: true, dims: true, ...o };
+  const yF = H[f], cut = yF + SH_CUT, vis = shVisFn(), out = [], doorColl = new Set(DOORS.map(d => d.coll));
+  const outline = f === 'gf' ? GF_POLY : FF_POLY;
+  let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
+  for (const [x, z] of FF_POLY.concat(GF_POLY)) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
+  const vx0 = bx0 - 10.5, vx1 = bx1 + 13, vz0 = bz0 - 11, vz1 = bz1 + 8, W = vx1 - vx0, Hh = vz1 - vz0;
+  const P = (...a) => out.push(...a);
+  // context: neighbours (hatched), the road and the lane, the plot
+  P(`<defs><pattern id="shHatch" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="1.2" fill="#f1efea"/><path d="M0 0V1.2" stroke="#dedad2" stroke-width="0.12"/></pattern></defs>`);
+  P(`<rect x="${shN(vx0)}" y="${shN(vz0)}" width="${shN(W)}" height="${shN(Hh)}" fill="url(#shHatch)"/>`);
+  const laneN = zNo(0) - 14.5, roadE = 30;
+  P(`<polygon points="${shPts([[vx0, zNo(vx0)], [vx1, zNo(vx1)], [vx1, vz0], [vx0, vz0]])}" fill="#eceef0"/>`);   // the lane, north
+  P(`<rect x="0" y="${shN(vz0)}" width="${shN(vx1)}" height="${shN(Hh)}" fill="#eceef0"/>`);                      // the road, east
+  P(`<polyline points="${shPts([[vx0, zNo(vx0)], [0, zNo(0)], [0, vz1]])}" fill="none" stroke="#c4c8cd" stroke-width="0.12"/>`);   // property line / kerb
+  P(`<polygon points="${shPts(GF_POLY)}" fill="#ffffff"/>`);
+  if (f !== 'gf') P(`<polygon points="${shPts(FF_POLY)}" fill="#ffffff"/>`);
+  // rooms, tinted by use
+  const rooms = (typeof clRooms === 'function' ? clRooms() : []).filter(r => r[0] === f);
+  for (const [, n, Pr] of rooms) P(`<polygon points="${shPts(Pr)}" fill="${shTint(n)}"/>`);
+  // the first floor over the ground floor's streets: dashed
+  if (f === 'gf') P(`<polygon points="${shPts(FF_POLY)}" fill="none" stroke="#7c8188" stroke-width="0.07" stroke-dasharray="0.6 0.35"/>`);
+  // furniture of the layout you have, and the fixtures: light outlines with a hint of what each is
+  P(`<g fill="#ffffff" fill-opacity="0.85" stroke="#9a9ea4" stroke-width="0.05" stroke-linejoin="round">`);
+  for (const r of opt.furn ? FP_LIST : []) {
+    if (Math.abs(r.fy - yF) > 0.5 || r.y0 > cut - 0.2 || !vis(r.g)) continue;
+    const q = (u, v) => shAt(r.x, r.z, r.rot, u, v), box = (u0, u1, v0, v1) => shPts([q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1)]);
+    const { u0, u1, v0, v1 } = r, du = u1 - u0, dv = v1 - v0;
+    if (r.kind === 'rug') { P(`<polygon points="${box(u0, u1, v0, v1)}" fill="none" stroke="#c3c6ca" stroke-dasharray="0.3 0.2"/>`); continue; }
+    if (r.kind === 'plant') { const [cx, cz] = q((u0 + u1) / 2, (v0 + v1) / 2); P(`<circle cx="${shN(cx)}" cy="${shN(cz)}" r="${shN(Math.max(0.35, Math.min(du, dv) / 2))}" fill="#e3ecd9" stroke="#9fb08d"/>`); continue; }
+    P(`<polygon points="${box(u0, u1, v0, v1)}"/>`);
+    if (r.kind === 'bed' && du > 2 && dv > 3) {                  // pillows at the head (the wall side, v0) and the fold of the cover
+      const n = du > 4.2 ? 2 : 1, pw = (du - 0.6) / n;
+      for (let i = 0; i < n; i++) P(`<polygon points="${box(u0 + 0.3 + i * pw + 0.1, u0 + 0.3 + (i + 1) * pw - 0.1, v0 + 0.45, v0 + 1.45)}" fill="#f3f4f5"/>`);
+      P(`<polyline points="${shPts([q(u0, v0 + dv * 0.42), q(u1, v0 + dv * 0.42)])}" fill="none"/>`);
+    } else if (r.kind === 'sofa' && dv > 1.2) {                  // back and arms
+      P(`<polyline points="${shPts([q(u0, v0 + 0.55), q(u1, v0 + 0.55)])}" fill="none"/>`);
+      if (du > 2.4) P(`<polyline points="${shPts([q(u0 + 0.5, v0 + 0.55), q(u0 + 0.5, v1)])}" fill="none"/><polyline points="${shPts([q(u1 - 0.5, v0 + 0.55), q(u1 - 0.5, v1)])}" fill="none"/>`);
+    } else if (r.kind === 'wardrobe') {                          // the front line of the shutters
+      P(`<polyline points="${shPts([q(u0, v1 - 0.12), q(u1, v1 - 0.12)])}" fill="none"/>`);
+    } else if (r.kind === 'counter') {
+      P(`<polyline points="${shPts([q(u0, v1 - 0.1), q(u1, v1 - 0.1)])}" fill="none" stroke-dasharray="0.25 0.15"/>`);
+    } else if (r.kind === 'wc') {                                // tank at the wall, the bowl
+      const [cx, cz] = q((u0 + u1) / 2, v0 + dv * 0.62);
+      P(`<ellipse cx="${shN(cx)}" cy="${shN(cz)}" rx="${shN(du * 0.32)}" ry="${shN(dv * 0.3)}" transform="rotate(${shN(-r.rot * 180 / PI)} ${shN(cx)} ${shN(cz)})"/>`);
+    } else if (r.kind === 'basin') {
+      const [cx, cz] = q((u0 + u1) / 2, (v0 + v1) / 2 + 0.05);
+      P(`<ellipse cx="${shN(cx)}" cy="${shN(cz)}" rx="${shN(Math.min(du * 0.3, 0.7))}" ry="${shN(Math.min(dv * 0.28, 0.5))}" transform="rotate(${shN(-r.rot * 180 / PI)} ${shN(cx)} ${shN(cz)})"/>`);
+    }
+  }
+  P(`</g>`);
+  // the other fixtures that block walking (counters, ducts, the railings: thin), below the cut
+  P(`<g fill="#ffffff" fill-opacity="0.6" stroke="#9a9ea4" stroke-width="0.05">`);
+  const acs = [];
+  for (const c of COLL) {
+    if (c.wall || doorColl.has(c) || c.y0 < yF - 0.6 || c.y0 >= cut || c.y1 <= yF + 0.6 || c.y1 >= yF + 12) continue;
+    P(`<polygon points="${shPts(c.poly)}"/>`);
+    if (c.poly.length === 4) {                                   // an air-conditioner's outdoor unit: about 3′ × 1′, 2′-5″ high
+      const e1 = Math.hypot(c.poly[1][0] - c.poly[0][0], c.poly[1][1] - c.poly[0][1]), e2 = Math.hypot(c.poly[2][0] - c.poly[1][0], c.poly[2][1] - c.poly[1][1]), h = c.y1 - c.y0;
+      if (h > 2.0 && h < 2.8 && Math.min(e1, e2) > 0.8 && Math.min(e1, e2) < 1.6 && Math.max(e1, e2) > 2.6 && Math.max(e1, e2) < 3.8) acs.push([c.poly.reduce((a, p) => a + p[0], 0) / 4, c.poly.reduce((a, p) => a + p[1], 0) / 4]);
+    }
+  }
+  P(`</g>`);
+  for (const [x, z] of acs) P(`<text x="${shN(x)}" y="${shN(z + 0.16)}" class="sh-t" font-size="0.42" font-weight="800" text-anchor="middle" fill="#7a7f86">AC</text>`);
+  // the stair: its flights (treads, an arrow) and landings on this floor; on the terrace, the well it comes up
+  const fl = STAIR_PLAN.filter(s => s.y >= yF - 0.5 && s.y < yF + FTF - 0.6);
+  P(`<g fill="#ffffff" stroke="#6d7177" stroke-width="0.05">`);
+  for (const s of fl) {
+    if (s.k === 'landing') { P(`<polygon points="${shPts([[s.x0, s.z0], [s.x1, s.z0], [s.x1, s.z1], [s.x0, s.z1]])}"/>`); continue; }
+    const L = s.n * s.t, h = s.w / 2, q = (u, v) => shAt(s.x, s.z, s.ry, u, v);
+    P(`<polygon points="${shPts([q(0, -h), q(L, -h), q(L, h), q(0, h)])}"/>`);
+    for (let i = 1; i < s.n; i++) P(`<polyline points="${shPts([q(i * s.t, -h), q(i * s.t, h)])}" fill="none"/>`);
+  }
+  P(`</g>`);
+  if (fl.length) {                                               // one arrow up the whole run: flight, landing, flight...
+    const pts = []; for (const s of fl.filter(q => q.k === 'flight')) { const q = (u) => shAt(s.x, s.z, s.ry, u, 0); pts.push(q(0.25), q(s.n * s.t - 0.25)); }
+    P(`<polyline points="${shPts(pts)}" fill="none" stroke="#2a2b2e" stroke-width="0.09" stroke-linejoin="round" marker-end="url(#shArrow)"/>`);
+    P(`<defs><marker id="shArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3d4147"/></marker></defs>`);
+    P(`<text x="${shN(pts[0][0])}" y="${shN(pts[0][1] - 0.45)}" class="sh-t" font-size="0.55" text-anchor="middle" font-weight="700" fill="#3d4147">UP</text>`);
+  } else if (f === 'rf') {
+    // the steel stair up to the tanks on the mumty roof (along the lane-side wall, or the laundry's end wall)
+    const lx = EX.feat.laundry === 'room' && typeof LADDER_X === 'object', Ld = lx ? [LADDER_X.xE, LADDER_X.xF, LADDER_X.z0, LADDER_X.z1] : [LADDER.x0, LADDER.x1, LADDER.z1, LADDER.z0];
+    const [a0, a1, c0, c1] = [Math.min(Ld[0], Ld[1]), Math.max(Ld[0], Ld[1]), Math.min(Ld[2], Ld[3]), Math.max(Ld[2], Ld[3])];
+    let g = `<g fill="#ffffff" stroke="#6d7177" stroke-width="0.05"><polygon points="${shPts([[a0, c0], [a1, c0], [a1, c1], [a0, c1]])}"/>`;
+    const n = Math.max(3, Math.round((lx ? a1 - a0 : c1 - c0) / 0.75));
+    for (let i = 1; i < n; i++) { const t = i / n; g += lx ? `<polyline points="${shPts([[a0 + t * (a1 - a0), c0], [a0 + t * (a1 - a0), c1]])}" fill="none"/>` : `<polyline points="${shPts([[a0, c0 + t * (c1 - c0)], [a1, c0 + t * (c1 - c0)]])}" fill="none"/>`; }
+    const ar = lx ? [[a1 - 0.3, (c0 + c1) / 2], [a0 + 0.3, (c0 + c1) / 2]] : [[(a0 + a1) / 2, c0 + 0.3], [(a0 + a1) / 2, c1 - 0.3]];
+    g += `</g><polyline points="${shPts(ar)}" fill="none" stroke="#2a2b2e" stroke-width="0.08" marker-end="url(#shArrow)"/>`;
+    g += `<text x="${shN(lx ? a1 + 0.4 : (a0 + a1) / 2)}" y="${shN(lx ? (c0 + c1) / 2 + 0.2 : c0 - 0.4)}" class="sh-t sh-h" font-size="0.48" font-weight="700" text-anchor="${lx ? 'start' : 'middle'}" fill="#3d4147">UP to the tanks</text>`;
+    P(g, `<defs><marker id="shArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3d4147"/></marker></defs>`);
+    P(`<polygon points="${shPts(STAIR_HOLE)}" fill="none" stroke="#6d7177" stroke-width="0.05" stroke-dasharray="0.4 0.25"/>`);
+    const [cx, cz] = [(xWi + xStE1) / 2, (zS + zStN1) / 2];
+    P(`<text x="${shN(cx)}" y="${shN(cz + 1.6)}" class="sh-t" font-size="0.55" text-anchor="middle" font-weight="700" fill="#3d4147">DN · stair from below</text>`);
+  }
+  // parapets and low walls (below the cut): grey; walls cut at 4'-0": solid
+  const low = COLL.filter(c => !doorColl.has(c) && c.wall && c.y0 >= yF - 0.6 && c.y1 > yF + 1.5 && c.y1 < cut);
+  P(`<g fill="#9a9da2">${low.map(c => `<polygon points="${shPts(c.poly)}"/>`).join('')}</g>`);
+  const walls = COLL.filter(c => c.wall && c.y0 <= cut && c.y1 >= cut && c.y0 >= yF - 3.0);
+  P(`<g fill="#2a2b2e" stroke="#2a2b2e" stroke-width="0.02">${walls.map(c => `<polygon points="${shPts(c.poly)}"/>`).join('')}</g>`);
+  // windows: the wall's gap with three thin lines (frame, glass, frame)
+  P(`<g stroke="#3f6fa8" stroke-width="0.05" fill="#ffffff">`);
+  for (const o of OPENINGS) {
+    if (o.kind !== 'window' || o.y0 < yF - 0.6 || o.y0 > cut || o.y1 < cut - 0.6 || (o.vis && !o.vis())) continue;
+    const th = Math.max(0.3, Number(o.th) || 0.5), q = (u, v) => shAt(o.x, o.z, o.rot, u, v), h = o.w / 2;
+    P(`<polygon points="${shPts([q(-h, -th / 2), q(h, -th / 2), q(h, th / 2), q(-h, th / 2)])}"/>`);
+    P(`<polyline points="${shPts([q(-h, 0), q(h, 0)])}" fill="none"/>`);
+  }
+  P(`</g>`);
+  // doors: the leaf open square to the wall and its swing
+  P(`<g stroke="#2a2b2e" fill="none">`);
+  for (const d of DOORS) {
+    const c = d.coll; if (!c || c.y0 < yF - 0.6 || c.y0 > yF + 1.2 || !vis(d.hold)) continue;
+    let w = 0; for (let i = 0; i < 4; i++) { const p = c.poly[i], q = c.poly[(i + 1) % 4]; w = Math.max(w, Math.hypot(q[0] - p[0], q[1] - p[1])); }
+    const M = d.hold.matrix, hp = new THREE.Vector3().copy(d.pivot.position).applyMatrix4(M);
+    const end = th => { const v = new THREE.Vector3(Math.cos(th) * w, 0, -Math.sin(th) * w).add(d.pivot.position).applyMatrix4(M); return [v.x, v.z]; };
+    const sg = Math.sign(d.openA - d.closedA) || 1, a = end(d.closedA), b = end(d.closedA + sg * HP), H0 = [hp.x, hp.z];
+    const cr = (a[0] - H0[0]) * (b[1] - H0[1]) - (a[1] - H0[1]) * (b[0] - H0[0]);
+    P(`<polyline points="${shPts([H0, b])}" stroke-width="0.07"/><path d="M${shN(a[0])} ${shN(a[1])}A${shN(w)} ${shN(w)} 0 0 ${cr > 0 ? 1 : 0} ${shN(b[0])} ${shN(b[1])}" stroke-width="0.035"/>`);
+  }
+  P(`</g>`);
+  // the gate and the shop shutters (ground floor)
+  if (f === 'gf') {
+    const gx0 = colBox(COLS[10]).x1, gx1 = colBox(COLS[9]).x0;
+    P(`<polyline points="${shPts([[gx0, zNo(gx0) + 0.35], [gx1, zNo(gx1) + 0.35]])}" fill="none" stroke="#2a2b2e" stroke-width="0.12" stroke-dasharray="0.5 0.2"/>`);
+    for (const [z0, z1] of [[-0.746, zShP1], [zShP2, -23.33]]) P(`<polyline points="${shPts([[-0.35, z0], [-0.35, z1]])}" fill="none" stroke="#2a2b2e" stroke-width="0.09" stroke-dasharray="0.25 0.15"/>`);
+    const tx = (gx0 + gx1) / 2;
+    P(`<text x="${shN(tx)}" y="${shN(zNo(tx) - 0.55)}" class="sh-t" font-size="0.5" text-anchor="middle" fill="#3d4147" transform="rotate(${shN(Math.atan(kN) * 180 / PI)} ${shN(tx)} ${shN(zNo(tx) - 0.55)})">sliding gate</text>`);
+    P(`<text x="1.0" y="${shN((zShP2 - 23.33) / 2)}" class="sh-t" font-size="0.5" fill="#3d4147" transform="rotate(90 1.0 ${shN((zShP2 - 23.33) / 2)})" text-anchor="middle">shutter</text>`);
+    P(`<text x="1.0" y="${shN((-0.746 + zShP1) / 2)}" class="sh-t" font-size="0.5" fill="#3d4147" transform="rotate(90 1.0 ${shN((-0.746 + zShP1) / 2)})" text-anchor="middle">shutter</text>`);
+  }
+  // room names, inside sizes, carpet areas
+  // (with the lights or the plumbing on, a label keeps clear of the ceiling lights, fans and pipe points: a wide band round each)
+  const keep = (opt.lt || opt.pl ? shPtsOn(f, { lt: opt.lt, pl: opt.pl }) : []).filter(p => p.face === 'ceil' || p.face === 'pt').map(p => [[p.x - 3.3, p.z - 0.85], [p.x + 3.3, p.z - 0.85], [p.x + 3.3, p.z + 0.85], [p.x - 3.3, p.z + 0.85]]);
+  for (const { n, P: Pr, a, sz: s0 } of shRooms(f)) {
+    let pole = shPole(Pr, (f === 'rf' ? [] : [STAIR_HOLE]).concat(keep));
+    if (pole.r < 1.2 && keep.length) pole = shPole(Pr, f === 'rf' ? [] : [STAIR_HOLE]);     // nowhere clear: as before
+    const { p: [x, z], r } = pole, small = r < 2.2, fs = small ? 0.52 : 0.72, sz = small ? '' : s0;
+    P(`<text x="${shN(x)}" y="${shN(z - (sz ? fs * 0.5 : 0.1))}" class="sh-t sh-h" font-size="${fs}" text-anchor="middle" font-weight="700" fill="#22252a">${shEsc(n)}</text>`);
+    P(`<text x="${shN(x)}" y="${shN(z + fs * (sz ? 0.62 : 0.7))}" class="sh-t sh-h" font-size="${shN(fs * 0.74)}" text-anchor="middle" fill="#565b62">${shEsc((sz ? sz + ' · ' : '') + Math.round(a) + ' sq ft')}</text>`);
+  }
+  // dimensions outside the walls: along the road, the lane, the south and west, and the overhangs upstairs
+  const dims = [];
+  const dim = (p0, p1, off, txt) => dims.push(shDimSVG(p0, p1, off, txt));
+  if (f === 'gf') {
+    dim([0, 0], [0, zNo(0)], -4.6);
+    dim([xWo, zNo(xWo)], [0, zNo(0)], 4.8);
+    dim([xSEo, zSEo], [xSEeo, zSEo], -2.6); dim([xSEeo, zSEo], [xSEeo, 0], -2.4); dim([xSEeo, 0], [0, 0], -2.6 - zSEo);
+    dim([xWo, 0], [xWo, zNo(xWo)], 2.6);
+    dim([0, zShP1], [0, 0], 2.4); dim([0, zNo(0)], [0, zShP2], 2.4);
+  } else {
+    const xe = EAST_FF;
+    dim([xe, 0], [xe, zPo(xe)], -2.6); dim([xWo, zPo(xWo)], [xe, zPo(xe)], 3.0);
+    dim([0, 0.35], [xe, 0.35], -1.2, '3′-0″ over the road');
+    dim([xSEo, zSEo], [xSEeo, zSEo], -2.6); dim([xWo, 0], [xWo, zPo(xWo)], 2.6);
+    dim([xWo, zNo(xWo)], [xWo, zPo(xWo)], 5.0, shFt(zNo(xWo) - zPo(xWo)) + '\nover the lane');
+  }
+  if (opt.dims) P(`<g class="sh-dim">${dims.join('')}</g>`);
+  // the electrical, lighting and plumbing points of the layouts chosen now, in plan symbols
+  if (opt.el || opt.lt || opt.pl) P(shPtsSVG(f, opt));
+  // street names, north, a scale bar
+  { const cx = (vx0 + 0) / 2 - 4, z = zNo(cx) - 7.0, rot = Math.atan(kN) * 180 / PI;
+    P(`<text x="${shN(cx)}" y="${shN(z)}" class="sh-t" font-size="0.9" font-weight="700" letter-spacing="0.25" text-anchor="middle" fill="#8a8f96" transform="rotate(${shN(rot)} ${shN(cx)} ${shN(z)})">LANE · 14′-6″ WIDE</text>`); }
+  { const x = vx1 - 3.2, z = (vz0 + vz1) / 2 + 2;
+    P(`<text x="${shN(x)}" y="${shN(z)}" class="sh-t" font-size="0.9" font-weight="700" letter-spacing="0.25" text-anchor="middle" fill="#8a8f96" transform="rotate(90 ${shN(x)} ${shN(z)})">PANJABI COLONY ROAD · 30′-0″</text>`); }
+  { const x = vx0 + 3.2, z = (bz0 + bz1) / 2 + 4;
+    P(`<text x="${shN(x)}" y="${shN(z)}" class="sh-t" font-size="0.7" letter-spacing="0.2" text-anchor="middle" fill="#a29d93" transform="rotate(-90 ${shN(x)} ${shN(z)})">NEIGHBOUR</text>`);
+    const x2 = (xSEeo + 0) / 2, z2 = Math.min(vz1 - 2, zSEo + 2.6);
+    if (x2 < vx1) P(`<text x="${shN(x2)}" y="${shN(z2 + 3.4)}" class="sh-t" font-size="0.7" letter-spacing="0.2" text-anchor="middle" fill="#a29d93">NEIGHBOUR</text>`); }
+  { const x = vx0 + 3.0, z = vz0 + 3.2;                          // north
+    P(`<g transform="translate(${shN(x)} ${shN(z)})"><circle r="1.6" fill="#ffffff" stroke="#3d4147" stroke-width="0.07"/><path d="M0 -1.35L0.6 0.9L0 0.45L-0.6 0.9z" fill="#3d4147"/><text y="-1.95" class="sh-t" font-size="0.7" font-weight="700" text-anchor="middle" fill="#3d4147">N</text></g>`); }
+  { const x = vx0 + 1.5, z = vz1 - 1.6;                          // scale bar: 0 5 10 20 ft
+    let s = `<g transform="translate(${shN(x)} ${shN(z)})">`;
+    for (const [a, b, k] of [[0, 5, 0], [5, 10, 1], [10, 20, 0]]) s += `<rect x="${a}" y="0" width="${b - a}" height="0.35" fill="${k ? '#ffffff' : '#3d4147'}" stroke="#3d4147" stroke-width="0.05"/>`;
+    for (const t of [0, 5, 10, 20]) s += `<text x="${t}" y="1.15" class="sh-t" font-size="0.55" text-anchor="middle" fill="#3d4147">${t}${t === 20 ? ' ft' : ''}</text>`;
+    P(s + '</g>'); }
+  return `<svg class="sh-svg" viewBox="${shN(vx0)} ${shN(vz0)} ${shN(W)} ${shN(Hh)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${SH_FLOOR[f]} plan">${out.join('')}</svg>`;
+}
+// an aligned dimension: extension lines from p0 and p1, the line pushed off by `off` (feet, + = left of p0→p1),
+// architect's ticks and the length (or txt) along it, kept upright
+function shDimSVG(p0, p1, off, txt) {
+  const dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz); if (L < 0.5) return '';
+  const ux = dx / L, uz = dz / L, nx = uz, nz = -ux, a = [p0[0] + nx * off, p0[1] + nz * off], b = [p1[0] + nx * off, p1[1] + nz * off];
+  const ext = (p, q) => { const s = Math.sign(off) || 1, g = 0.3 * s; return `<polyline points="${shPts([[p[0] + nx * g, p[1] + nz * g], [q[0] + nx * 0.4 * s, q[1] + nz * 0.4 * s]])}"/>`; };
+  const tick = p => `<polyline points="${shPts([[p[0] - (ux + nx) * 0.28, p[1] - (uz + nz) * 0.28], [p[0] + (ux + nx) * 0.28, p[1] + (uz + nz) * 0.28]])}" stroke-width="0.07"/>`;
+  let ang = Math.atan2(dz, dx) * 180 / PI; if (ang > 90.01) ang -= 180; if (ang < -90.01) ang += 180;
+  const s = txt || shFt(L), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], line = `${off ? ext(p0, a) + ext(p1, b) : ''}<polyline points="${shPts([a, b])}"/>${tick(a)}${tick(b)}`;
+  const rows = s.split('\n'), long = Math.max(...rows.map(r => r.length));
+  if (L < long * 0.3 + 0.8) {                                   // too short for its text: the text sits level, beside the line, on the outside
+    const so = Math.sign(off) || 1, ox = nx * so, oz = nz * so, side = Math.abs(ox) >= Math.abs(oz);
+    const x = side ? m[0] + ox * 0.45 : m[0], y = side ? m[1] + 0.2 - (rows.length - 1) * 0.33 : m[1] + (oz > 0 ? 0.75 : -0.3 - (rows.length - 1) * 0.66);
+    const ts = rows.map((r, i) => `<tspan x="${shN(x)}" y="${shN(y + i * 0.66)}">${shEsc(r)}</tspan>`).join('');
+    return `${line}<text class="sh-t" font-size="0.56" text-anchor="${side ? (ox > 0 ? 'start' : 'end') : 'middle'}">${ts}</text>`;
+  }
+  const tp = [m[0] - Math.sin(ang * PI / 180) * 0.25, m[1] - Math.cos(ang * PI / 180) * 0.25];
+  return `${line}<text x="${shN(tp[0])}" y="${shN(tp[1])}" class="sh-t" font-size="0.56" text-anchor="middle" transform="rotate(${shN(ang)} ${shN(tp[0])} ${shN(tp[1])})">${shEsc(s)}</text>`;
+}
+
+/* ---- service points as plan symbols (p7b's EL.pts: boards, sockets, AC, heaters; lights and fans; plumbing) ---- */
+const shCol = k => '#' + (((EL_KIND[k] && EL_KIND[k].col) ?? 0x555555) >>> 0).toString(16).padStart(6, '0');
+function shPtsOn(f, opt) {
+  if (typeof EL !== 'object' || !EL.pts) return [];
+  return EL.pts.filter(p => p.f === f && elActive(p) && ((p.layer === 'el' && opt.el) || (p.layer === 'lt' && opt.lt) || (p.layer === 'pl' && opt.pl)));
+}
+// one symbol at the origin, the wall behind it along -y when it is on a wall (the caller turns it to face the room)
+function shSym(k, n) {
+  const c = shCol(k), t = (s, fs = 0.3) => `<text y="${shN(fs * 0.36)}" class="sh-t" font-size="${fs}" font-weight="800" text-anchor="middle" fill="#ffffff">${s}</text>`;
+  switch (k) {
+    case 'lt': return `<circle r="0.32" fill="#fff" stroke="${c}" stroke-width="0.07"/><path d="M-.22 -.22L.22 .22M.22 -.22L-.22 .22" stroke="${c}" stroke-width="0.06"/>`;
+    case 'pd': return `<circle r="0.3" fill="#fff" stroke="${c}" stroke-width="0.07"/><circle r="0.11" fill="${c}"/>`;
+    case 'ol': return `<circle r="0.28" fill="${c}"/><path d="M-.18 -.18L.18 .18M.18 -.18L-.18 .18" stroke="#fff" stroke-width="0.06"/>`;
+    case 'wl': return `<path d="M-.3 0A.3 .3 0 0 0 .3 0z" fill="#fff" stroke="${c}" stroke-width="0.07"/><path d="M-.15 .03L.15 .25M.15 .03L-.15 .25" stroke="${c}" stroke-width="0.05"/>`;
+    case 'led': return `<path d="M-.7 0H.7" stroke="${c}" stroke-width="0.12" stroke-dasharray="0.14 0.08"/>`;
+    case 'fan': return `<circle r="0.44" fill="#fff" stroke="${c}" stroke-width="0.06"/><circle r="0.08" fill="${c}"/>${[0, 120, 240].map(a => `<path d="M0 0L.36 -.08Q.4 .06 .3 .1z" fill="${c}" transform="rotate(${a})"/>`).join('')}`;
+    case 'ex': return `<rect x="-.26" y="0" width=".52" height=".44" fill="#fff" stroke="${c}" stroke-width="0.06"/><circle cy=".22" r=".15" fill="none" stroke="${c}" stroke-width="0.05"/>`;
+    case 'sb': return `<rect x="-.36" y="0" width=".72" height=".3" rx=".05" fill="${c}"/>${n > 1 ? `<text y=".24" class="sh-t" font-size=".24" font-weight="800" text-anchor="middle" fill="#fff">${n}M</text>` : ''}`;
+    case 's6': return `<path d="M-.22 0A.22 .22 0 0 0 .22 0z" fill="#fff" stroke="${c}" stroke-width="0.07"/>${n > 1 ? `<path d="M-.1 .12h.2" stroke="${c}" stroke-width="0.05"/>` : ''}`;
+    case 's16': return `<path d="M-.26 0A.26 .26 0 0 0 .26 0z" fill="${c}"/>`;
+    case 'ac': return `<rect x="-.42" y="0" width=".84" height=".32" rx=".04" fill="${c}"/><text y=".25" class="sh-t" font-size=".24" font-weight="800" text-anchor="middle" fill="#fff">AC</text>`;
+    case 'ht': return `<circle cy=".26" r=".26" fill="${c}"/><text y=".35" class="sh-t" font-size=".26" font-weight="800" text-anchor="middle" fill="#fff">H</text>`;
+    case 'db': return `<rect x="-.55" y="0" width="1.1" height=".4" rx=".05" fill="${c}"/><text y=".29" class="sh-t" font-size=".26" font-weight="800" text-anchor="middle" fill="#fff">DB</text>`;
+    case 'inv': return `<rect x="-.6" y="0" width="1.2" height=".4" rx=".05" fill="${c}"/><text y=".29" class="sh-t" font-size=".24" font-weight="800" text-anchor="middle" fill="#fff">INV</text>`;
+    case 'wsup': case 'whot': return `<circle r=".2" fill="${c}" stroke="#fff" stroke-width=".05"/>`;
+    case 'wsoil': return `<circle r=".3" fill="#fff" stroke="${c}" stroke-width=".1"/><circle r=".1" fill="${c}"/>`;
+    case 'wwaste': return `<circle r=".24" fill="#fff" stroke="${c}" stroke-width=".07"/><path d="M-.14 0H.14M0 -.14V.14" stroke="${c}" stroke-width=".06"/>`;
+    case 'wrain': return `<circle r=".26" fill="#fff" stroke="${c}" stroke-width=".08"/><path d="M0 -.12L.1 .08H-.1z" fill="${c}"/>`;
+    default: return `<circle r=".22" fill="${c}"/>${t('?')}`;
+  }
+}
+function shPtsSVG(f, opt) {
+  const placed = [], out = [];
+  for (const p of shPtsOn(f, opt)) {
+    let x = p.x, z = p.z, rot = 0;
+    const wall = typeof p.face === 'number' || (typeof p.face === 'string' && p.face.length === 1);
+    if (wall) {                                                  // on a wall: the symbol's back on the wall face, turned to face the room
+      const ry = elRy(p.face), dx = Math.sin(ry), dz = Math.cos(ry);
+      rot = Math.atan2(dz, dx) * 180 / PI - 90;
+      x += dx * (0.04 + (p.off || 0)); z += dz * (0.04 + (p.off || 0));
+      // two points at one spot (a board over a socket): step along the wall
+      for (let k = 1; k < 6 && placed.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.62); k++) { const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.68; x = p.x + dx * 0.04 - dz * s; z = p.z + dz * 0.04 + dx * s; }
+    } else for (let k = 1; k < 6 && placed.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.5); k++) { x = p.x + 0.55 * k * (k % 2 ? 1 : -1); }
+    placed.push([x, z]);
+    out.push(`<g transform="translate(${shN(x)} ${shN(z)})${rot ? ` rotate(${shN(rot)})` : ''}"><title>${shEsc((EL_KIND[p.kind] || {}).one || p.kind)}${p.note ? ': ' + shEsc(p.note) : ''}</title>${shSym(p.kind, p.n)}</g>`);
+  }
+  return `<g class="sh-pts">${out.join('')}</g>`;
+}
+// what the symbols on this floor add up to: points per kind (boards with their modules)
+function shPtsCount(f, opt) {
+  const m = new Map();
+  for (const p of shPtsOn(f, opt)) { const e = m.get(p.kind) || { k: p.kind, n: 0, mod: 0 }; e.n++; e.mod += p.n || 1; m.set(p.kind, e); }
+  const order = Object.keys(EL_KIND);
+  return [...m.values()].sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
+}
+
+/* ---- rooms and their areas ----
+   Carpet area is inside the walls; the stair's box is left out of the room it opens into (the hall, the mumty) and
+   counted as the stair. Covered (built-up) area is to the outer face of the walls: the ground floor's outline, the
+   first floor's slab (with the balconies and the parts over the road and the lane), and on the terrace the rooms up
+   there with their walls. */
+function shClipRect(P, x0, x1, z0, z1) {                         // a polygon cut to an upright rectangle (Sutherland-Hodgman)
+  const cuts = [[p => p[0] >= x0, (a, b) => [x0, a[1] + (x0 - a[0]) / (b[0] - a[0]) * (b[1] - a[1])]], [p => p[0] <= x1, (a, b) => [x1, a[1] + (x1 - a[0]) / (b[0] - a[0]) * (b[1] - a[1])]],
+    [p => p[1] >= z0, (a, b) => [a[0] + (z0 - a[1]) / (b[1] - a[1]) * (b[0] - a[0]), z0]], [p => p[1] <= z1, (a, b) => [a[0] + (z1 - a[1]) / (b[1] - a[1]) * (b[0] - a[0]), z1]]];
+  let out = P;
+  for (const [ins, cut] of cuts) {
+    const inp = out; out = [];
+    for (let i = 0; i < inp.length; i++) {
+      const a = inp[(i + inp.length - 1) % inp.length], b = inp[i];
+      if (ins(b)) { if (!ins(a)) out.push(cut(a, b)); out.push(b); } else if (ins(a)) out.push(cut(a, b));
+    }
+    if (!out.length) break;
+  }
+  return out;
+}
+function shRooms(f) {
+  const xs = STAIR_HOLE.map(p => p[0]), zs = STAIR_HOLE.map(p => p[1]), b = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  return (typeof clRooms === 'function' ? clRooms() : []).filter(r => r[0] === f).map(([, n, P]) => {
+    const all = shArea(P), c = shClipRect(P, ...b), st = c.length > 2 ? shArea(c) : 0, open = /terrace|balcon/i.test(n);
+    let sz = '';
+    if (P.length === 4) { const px = P.map(p => p[0]), pz = P.map(p => p[1]); sz = shFt(Math.max(...px) - Math.min(...px)) + ' × ' + shFt(Math.max(...pz) - Math.min(...pz)); }
+    return { n, P, all, st, a: all - st, open, sz };
+  });
+}
+// the stair's box, on every floor (on the terrace it is where the stair comes up, under the mumty's roof)
+function shStair() { return shArea(STAIR_HOLE); }
+function shCovered(f) {
+  if (f === 'gf') return shArea(GF_POLY);
+  if (f === 'ff') return shArea(FF_POLY);
+  const cut = H.rf + SH_CUT; let a = shStair();
+  for (const r of shRooms('rf')) if (!r.open) a += r.a;
+  for (const c of COLL) if (c.wall && c.y0 <= cut && c.y1 >= cut && c.y0 >= H.rf - 3.0) a += shArea(c.poly);
+  return a;
+}
+const shSq = v => Math.round(v).toLocaleString('en-IN');
+const shM2 = v => (Math.round(v * 0.092903 * 10) / 10).toLocaleString('en-IN');
+const shInr = v => (v >= 1e5 ? (Math.round(v / 1e4) / 10).toLocaleString('en-IN') + ' lakh' : v >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v)));
+const shRange = (lo, hi) => (hi >= 1e5 ? `₹${(Math.round(lo / 1e4) / 10).toLocaleString('en-IN')}–${(Math.round(hi / 1e4) / 10).toLocaleString('en-IN')} lakh` : `₹${shInr(lo)}–${shInr(hi)}`);
+
+/* ---- the material board: what is on the street faces now, how much and a rough cost ----
+   Rates are 2026 ballparks for north India, materials and labour, GST extra: the tiles' own listed prices (CL_LIB notes)
+   plus fixing; paint and railings from contractors' rate guides; the rest are typical installed rates. Quantities come
+   from the model: each clad part's area (clAreaNow), the stone tile tally (EX.stoneNow), the balcony's railing run,
+   and the street faces less their windows, shutters, gate, cladding and stone for the paint. Neighbours' walls left out. */
+const SH_RATE = {                                                // installed ₹/sq ft [low, high], when a finish has no listed tile price
+  ledge: [130, 230], brick: [120, 210], stone: [150, 350], wood: [300, 550], panel: [300, 550], clay: [180, 380], plaster: [90, 180],
+  kota: [120, 220], marble: [130, 240], fcPlank: [180, 320], acp: [220, 400], corten: [350, 650], clayTile: [150, 280], romanBrick: [150, 300],
+  micro: [250, 450], board: [150, 300], rustic: [45, 90],
+};
+const SH_RAIL = { glass: [1400, 2500], ms: [450, 900], msJaali: [900, 1600], clay: [600, 1200] };   // ₹ per running foot
+const SH_STONE = { marble: [130, 240], sandstone: [125, 230], slate: [140, 260] };                    // split-face strips, fixed
+function shFinRate(id) {
+  const L = CL_LIB[id], m = /₹\s?(\d+)\s*\/\s*sq ft/.exec(L[2] || '');
+  if (m && (L[0] === 'ledge' || L[0] === 'brick')) { const t = +m[1] * 1.1; return [t + 70, t + 130, `₹${m[1]}/sq ft tile, +10% wastage, fixing ₹70–130`]; }
+  const r = SH_RATE[id] || SH_RATE[L[0]] || [150, 300]; return [r[0], r[1], `₹${r[0]}–${r[1]}/sq ft, fixed`];
+}
+function shRailRun() {                                           // the balcony's open edges: along the lane and down the road
+  const b = (typeof clRooms === 'function' ? clRooms() : []).find(r => r[1] === 'Balconies');
+  if (!b) return 0;
+  let L = 0; const P = b[2];
+  for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; if (Math.abs(p[0] - EAST_FF) < 0.05 && Math.abs(q[0] - EAST_FF) < 0.05) L += Math.abs(q[1] - p[1]); else if (Math.abs(p[1] - zPo(p[0])) < 0.05 && Math.abs(q[1] - zPo(q[0])) < 0.05) L += Math.hypot(q[0] - p[0], q[1] - p[1]); }
+  return L;
+}
+function shPaintArea(clad, stone) {                              // street faces, ground to the parapet top, less what is not plaster
+  const hG = H.ff, hF = exYP - H.ff;
+  const gross = -zNo(0) * hG + -zPo(EAST_FF) * hF + EAST_FF * hF + -xWo * nrm * hG + (EAST_FF - xWo) * nrm * hF + (zNo(xWo) - zPo(xWo)) * hF;
+  let open = 0;
+  for (const o of OPENINGS) {
+    if (o.vis && !o.vis()) continue;
+    if (Math.abs(o.x) < 1.2 || Math.abs(o.x - EAST_FF) < 1.2 || Math.abs(o.z - zNo(o.x)) < 1.2 || Math.abs(o.z - zPo(o.x)) < 1.2) open += o.w * (o.y1 - o.y0);
+  }
+  open += (Math.abs(zShP1 + 0.746) + Math.abs(-23.33 - zShP2)) * 10;                   // the two shop shutters
+  try { open += (colBox(COLS[9]).x0 - colBox(COLS[10]).x1) * 8.5; } catch (e) { /* no gate */ }
+  if (cwV() === 'window') open += CW.ww * (CW.head - CW.sill);
+  return Math.max(0, Math.round((gross - open - clad - stone) / 10) * 10);
+}
+function shMatItems() {
+  const c = EX.feat, cfg = EX.cfg, items = [], extra = [];
+  const zk = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: 'clTop' };
+  const where = {
+    gf: () => [({ piers: 'street piers', wall: 'lane wall', both: 'piers and lane wall' })[c.clGF], cwV(c) === 'clad' || (cwV(c) === 'match' && (c.clGF === 'wall' || c.clGF === 'both')) ? 'corner shop wall' : ''].filter(Boolean).join(' + '),
+    kit: () => (kitV(c) === 'balcony' ? 'kitchen wall behind its balcony' : 'kitchen box over the road'), room: () => 'master bedroom box over the lane',
+    back: () => (c.clBack === 'all' ? 'all the walls behind the corner balcony' : 'bedroom 3’s corner, behind the balcony'), top: () => 'a band along the street parapets',
+  };
+  // cladding: one card per finish, with every part that wears it
+  const fin = new Map(); let clad = 0;
+  for (const z of CL_ZONES) {
+    const on = (c[zk[z]] && c[zk[z]] !== 'none') || (z === 'gf' && cwV(c) === 'clad'), a = on ? clAreaNow(z) : 0;
+    if (!a) continue;
+    const id = CL_LIB[CLD.cfg[z]] ? CLD.cfg[z] : 'noir', e = fin.get(id) || { id, a: 0, where: [] };
+    e.a += a; e.where.push(where[z]()); fin.set(id, e); clad += a;
+  }
+  // stone tile
+  const stone = cfg.stone !== 'none' ? (EX.stoneNow || 0) : 0;
+  // paint
+  const P = EX.PAINT[cfg.paint] || EX.PAINT.white, sw = [[P.hex, P.label + ' walls']];
+  if (c.gfPaint === 'grey') sw.push(['#9a9da1', 'grey piers and beams']); else if (c.gfPaint === 'twoTone') sw.push(['#bab2a7', 'warm grey ground floor']);
+  const acc = EX.ACCENT[cfg.accent] || EX.ACCENT.charcoal; if (c.band !== 'none') sw.push([acc.hex, acc.label.toLowerCase() + ' bands']);
+  const pa = shPaintArea(clad, stone);
+  items.push({ k: 'paint', name: 'Exterior paint', sub: sw.map(s => s[1]).join(' · '), sw: sw.map(s => s[0]), a: pa, unit: 'sq ft', lo: pa * 20, hi: pa * 40,
+    rate: '₹20–40/sq ft: primer and two coats of weatherproof emulsion', note: 'Street faces only; the neighbours’ walls are left out.' });
+  for (const e of fin.values()) {
+    const L = CL_LIB[e.id], [lo, hi, rt] = shFinRate(e.id), fam = (CL_KINDS.find(k => k[0] === L[0]) || [0, ''])[1];
+    items.push({ k: 'clad', name: L[1] + (fam ? ' · ' + fam.toLowerCase() : ''), sub: e.where.join(' + '), tex: e.id, bg: clSwatch(e.id), a: e.a, unit: 'sq ft', lo: e.a * lo, hi: e.a * hi, rate: rt, note: L[2].replace(/\s*·\s*₹.*$/, '') });
+  }
+  if (stone) {
+    const S = EX.STONES[cfg.stone] || EX.STONES.marble, r = SH_STONE[cfg.stone] || SH_STONE.marble, cl = c.clGF === 'wall' || c.clGF === 'both', clp = c.clGF === 'piers' || c.clGF === 'both';
+    const w = [c.stoneGate && !cl ? 'the panel by the gate' : '', c.stoneFF && (c.clRoom || 'none') === 'none' ? 'the first-floor panel' : '', c.stonePiers && !clp ? 'the piers' : '', c.stoneName && !cl ? 'the nameplate panel' : '', cwV(c) === 'stone' ? 'the corner shop wall' : ''].filter(Boolean);
+    items.push({ k: 'stone', name: S.label, sub: w.join(', '), stone: cfg.stone, a: stone, unit: 'sq ft', lo: stone * r[0], hi: stone * r[1], rate: `₹${r[0]}–${r[1]}/sq ft with fixing`, note: S.note });
+  }
+  // railing
+  const rl = (EX.CHOICES.railing.find(x => x[0] === c.railing) || EX.CHOICES.railing[0]), run = Math.round(shRailRun()), rr = SH_RAIL[rl[0]] || SH_RAIL.ms;
+  if (run) items.push({ k: 'rail', name: rl[1] + ' railing', sub: (rl[2] || '') + ', round the balcony', sw: [{ glass: '#cfe0e6', ms: '#2b2d30', msJaali: '#3a3c40', clay: '#b0603e' }[rl[0]] || '#888'], a: run, unit: 'ft', lo: run * rr[0], hi: run * rr[1], rate: `₹${rr[0].toLocaleString('en-IN')}–${rr[1].toLocaleString('en-IN')} per running ft` });
+  // frames, gate, screen: named, priced with the windows and the gate
+  const fr = EX.FRAMES[cfg.frames] || EX.FRAMES.wood, g = cfg.gate === 'match' ? fr.label + ' (like the frames)' : (EX.GATES[cfg.gate] || EX.GATES.match).label;
+  items.push({ k: 'frame', name: fr.label + ' frames', sub: 'window frames; gate: ' + g.toLowerCase(), sw: [fr.hex], note: 'Priced with the windows and the gate.' });
+  if (c.scr && c.scr !== 'none' && typeof SCR_T === 'object' && SCR_T[c.scrM]) { const ch = EX.CHOICES.scr.find(x => x[0] === c.scr); items.push({ k: 'screen', name: SCR_T[c.scrM][0] + ' screen', sub: (ch ? ch[1].toLowerCase() + ': ' + ch[2] : '') , bg: SCR_T[c.scrM][3], note: SCR_T[c.scrM][1] }); }
+  // the small things
+  if (c.grooves && c.grooves !== 'none') extra.push(c.grooves === 'slits' ? 'vertical plaster grooves' : 'horizontal plaster lines');
+  if (c.chajjas) extra.push('RCC chajjas'); if (c.fins) extra.push('wood-look fins'); if (c.slats) extra.push('kitchen window slats'); if (c.woodFrame) extra.push('wood-look frame round the master window');
+  if (c.grills && c.grills !== 'none') extra.push(c.grills + ' window grills'); if (c.awnings) extra.push('shop awnings'); if (c.gateJaal) extra.push('jaali over the gate');
+  if (c.gatePlants && c.gatePlants !== 'none') extra.push(c.gatePlants === 'hedge' ? 'hedge planter by the gate' : 'two pots by the gate');
+  if (c.parapetPlants) extra.push('parapet planters'); if (c.balconyPlants) extra.push('balcony planters');
+  if (c.cladLights && fin.size) extra.push('uplights on the cladding');
+  return { items, extra, look: typeof lkNow === 'function' ? lkNow().name : '' };
+}
+
+/* ---- the three tabs' contents (HTML strings; numbers and names only, escaped) ---- */
+const SH_PROJECT = 'Corner house · Panjabi Colony Road, Shamli';
+const SH_LAYS = [['furn', 'Furniture'], ['dims', 'Sizes'], ['el', 'Electrical'], ['lt', 'Lights + fans'], ['pl', 'Plumbing']];
+function shToday() { try { return new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+const SH_KEY = [
+  ['<rect x="2" y="7" width="24" height="6" fill="#2a2b2e"/>', 'Wall, cut at 4′-0″'],
+  ['<rect x="2" y="8" width="24" height="4" fill="#9a9da2"/>', 'Parapet or low wall'],
+  ['<rect x="2" y="7" width="24" height="6" fill="#fff" stroke="#3f6fa8" stroke-width="1"/><path d="M2 10h24" stroke="#3f6fa8" stroke-width="1"/>', 'Window'],
+  ['<path d="M4 17V4" stroke="#2a2b2e" stroke-width="1.6"/><path d="M4 4A13 13 0 0 1 17 17" fill="none" stroke="#2a2b2e" stroke-width=".8"/><path d="M2 17h24" stroke="#2a2b2e" stroke-width="1.6"/>', 'Door and its swing'],
+  ['<rect x="3" y="3" width="22" height="14" fill="none" stroke="#7c8188" stroke-width="1" stroke-dasharray="3 2"/>', 'First floor above (ground floor)'],
+  ['<rect x="3" y="4" width="22" height="12" fill="#fff" stroke="#6d7177" stroke-width=".8"/><path d="M8 4v12M13 4v12M18 4v12" stroke="#6d7177" stroke-width=".8"/><path d="M5 10h17" stroke="#2a2b2e" stroke-width="1.4"/><path d="M22 7l3 3-3 3z" fill="#2a2b2e"/>', 'Stair, arrow going up'],
+];
+function shPlanView(f) {
+  const rooms = shRooms(f), cov = shCovered(f), carpet = rooms.filter(r => !r.open).reduce((s, r) => s + r.a, 0), st = shStair();
+  const open = rooms.filter(r => r.open).reduce((s, r) => s + r.a, 0);
+  const row = (k, v) => `<div class="sh-tbr"><span>${k}</span><b>${v}</b></div>`, pts = SH.opt.el || SH.opt.lt || SH.opt.pl ? shPtsCount(f, SH.opt) : [];
+  const list = rooms.map((r, i) => `<li><button type="button" data-room="${i}" title="Zoom to ${shEsc(r.n)}"><i style="background:${shTint(r.n)}"></i><span>${shEsc(r.n)}${r.sz ? `<em>${shEsc(r.sz)}</em>` : ''}</span><b>${shSq(r.a)}</b></button></li>`).join('');
+  return `<div class="sh-pv">
+<div class="sh-paper"><div class="sh-lay" role="group" aria-label="Show on the plan">${SH_LAYS.map(([k, t]) => `<button type="button" data-o="${k}" aria-pressed="${SH.opt[k] ? 'true' : 'false'}">${t}</button>`).join('')}</div>
+<div class="sh-plan" tabindex="0" role="img" aria-label="${SH_FLOOR[f]} plan: drag to move, scroll or pinch to zoom">${shPlanSVG(f, SH.opt)}</div>
+<div class="sh-zoom"><button type="button" data-z="in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" data-z="out" aria-label="Zoom out" title="Zoom out (−)">−</button><button type="button" data-z="fit" class="wide" title="Fit (0)">Fit</button></div>
+<div class="sh-hint">Drag to move · scroll or pinch to zoom · a room’s name zooms to it</div></div>
+<aside class="sh-side">
+<div class="sh-tb"><small>${shEsc(SH_PROJECT)}</small><h3>${SH_FLOOR[f]} plan</h3>
+${row(f === 'ff' ? 'Covered, with balconies' : f === 'rf' ? 'Covered (rooms)' : 'Covered', `${shSq(cov)} sq ft · ${shM2(cov)} m²`)}
+${row('Carpet (rooms)', `${shSq(carpet)} sq ft`)}${st > 1 ? row('Stair', `${shSq(st)} sq ft`) : ''}${open > 1 ? row(f === 'rf' ? 'Open terrace' : 'Balconies', `${shSq(open)} sq ft`) : ''}
+${row('Drawn', `${shToday()} · cut 4′-0″ up`)}</div>
+${pts.length ? `<div class="sh-sec"><h4>Points on this floor <span>for the layouts chosen now</span></h4><ul class="sh-key sh-pk">${pts.map(e => `<li><svg viewBox="-0.7 -0.55 1.4 1.1" aria-hidden="true"><g${/^(sb|s6|s16|ac|db|inv|ex|wl)$/.test(e.k) ? ' transform="translate(0 -0.2)"' : ''}>${shSym(e.k, 0)}</g></svg><span>${shEsc((EL_KIND[e.k] || {}).name || e.k)}</span><b>${e.n}${e.k === 'sb' ? ` · ${e.mod} modules` : (e.k === 's6' || e.k === 's16') && e.mod > e.n ? ` · ${e.mod} sockets` : ''}</b></li>`).join('')}</ul></div>` : ''}
+<div class="sh-sec"><h4>Rooms <span>carpet, sq ft</span></h4><ul class="sh-rooms">${list}</ul></div>
+<div class="sh-sec"><h4>Key</h4><ul class="sh-key">${SH_KEY.filter((k, i) => f === 'gf' || i !== 4).map(([s, t]) => `<li><svg viewBox="0 0 28 20" aria-hidden="true">${s}</svg>${t}</li>`).join('')}</ul></div>
+<p class="sh-fine">Drawn from the model as it stands, so it follows your choices: kitchen opening, laundry room, master window, corner shop wall and the furniture layout you picked. Sizes are inside the walls; check them on site before ordering anything made to measure.</p>
+</aside></div>`;
+}
+function shAreasHTML() {
+  const fl = ['gf', 'ff', 'rf'].map(f => {
+    const rooms = shRooms(f), cov = shCovered(f), carpet = rooms.filter(r => !r.open).reduce((s, r) => s + r.a, 0), st = shStair();
+    const inside = f === 'ff' ? rooms.filter(r => r.open).reduce((s, r) => s + r.a, 0) : 0;        // the balconies are inside the first floor's slab
+    return { f, rooms, cov, carpet, st, walls: Math.max(0, cov - carpet - st - inside) };
+  });
+  const plot = shArea(GF_POLY), built = fl.reduce((s, x) => s + x.cov, 0), carpet = fl.reduce((s, x) => s + x.carpet, 0), over = Math.max(0, fl[1].cov - plot);
+  const terr = fl[2].rooms.filter(r => r.open).reduce((s, r) => s + r.a, 0), balc = fl[1].rooms.filter(r => r.open).reduce((s, r) => s + r.a, 0);
+  const kpi = (k, v, s) => `<div class="sh-kpi"><span>${k}</span><b>${v}</b><small>${s}</small></div>`;
+  const segsOf = x => {
+    const segs = x.rooms.filter(r => !r.open).map(r => [r.a, shTint(r.n), r.n]).concat([[x.st, 'repeating-linear-gradient(45deg,#ffffff 0 3px,#d9dbde 3px 5px)', 'Stair'], [x.walls, '#5b5f66', 'Walls', 1]]);
+    if (x.f === 'ff') segs.push([balc, '#e6efe0', 'Balconies']);
+    if (x.f === 'rf') segs.push([terr, 'repeating-linear-gradient(90deg,#e6efe0 0 6px,#d7e4ce 6px 7px)', 'Open terrace']);
+    return segs.filter(q => q[0] > 0.5);
+  };
+  const all = fl.map(segsOf), max = Math.max(...all.map(sg => sg.reduce((s, q) => s + q[0], 0)));
+  const bars = fl.map((x, i) => {
+    const sg = all[i], tot = sg.reduce((s, q) => s + q[0], 0);
+    return `<div class="sh-bar"><div class="sh-barh"><b>${SH_FLOOR[x.f]}</b><span>${shSq(x.cov)} sq ft covered${x.f === 'rf' ? ` · ${shSq(terr)} open` : ''}</span></div><div class="sh-bart" style="width:${Math.round(tot / max * 1000) / 10}%">${sg.map(q => `<i style="flex:${Math.round(q[0])};background:${q[1]}${q[3] ? ';color:#fff' : ''}" title="${shEsc(q[2])}: ${shSq(q[0])} sq ft">${q[0] / max > 0.075 ? `<span${q[0] / max > 0.15 ? ' class="w"' : ''}>${shEsc(q[2])}</span>` : ''}</i>`).join('')}</div></div>`;
+  }).join('');
+  const rows = fl.map(x => `<tbody><tr class="sh-th"><th colspan="4">${SH_FLOOR[x.f]}</th></tr>${x.rooms.map(r => `<tr${r.open ? ' class="sh-open"' : ''}><td><i style="background:${shTint(r.n)}"></i>${shEsc(r.n)}</td><td>${shEsc(r.sz)}</td><td>${shSq(r.a)}</td><td>${shM2(r.a)}</td></tr>`).join('')}
+${x.st > 1 ? `<tr><td><i class="sh-st"></i>Stair</td><td></td><td>${shSq(x.st)}</td><td>${shM2(x.st)}</td></tr>` : ''}<tr><td><i style="background:#5b5f66"></i>Walls and ducts</td><td></td><td>${shSq(x.walls)}</td><td>${shM2(x.walls)}</td></tr>
+<tr class="sh-sum"><td>Covered</td><td></td><td>${shSq(x.cov)}</td><td>${shM2(x.cov)}</td></tr></tbody>`).join('');
+  return `<div class="sh-areas">
+<div class="sh-kpis">${kpi('Plot', `${shSq(plot)} sq ft`, `${shM2(plot)} m² · ${shSq(plot / 9)} gaj (sq yd)`)}${kpi('Built-up, all floors', `${shSq(built)} sq ft`, `${shM2(built)} m² · ${(Math.round(built / plot * 100) / 100).toFixed(2)} × the plot`)}
+${kpi('Carpet, all rooms', `${shSq(carpet)} sq ft`, `${Math.round(carpet / built * 100)}% of built-up; the rest is walls, stair, ducts`)}${kpi('Over the road and lane', `${shSq(over)} sq ft`, 'the first floor beyond the plot line (3′-0″ each way)')}</div>
+<div class="sh-sec"><h4>How each floor is used</h4><div class="sh-bars">${bars}</div><div class="sh-legend"><span><i style="background:#e5ebf5"></i>rooms, coloured as on the plans</span><span><i class="sh-st"></i>stair</span><span><i style="background:#5b5f66"></i>walls</span><span><i style="background:#e6efe0"></i>balconies and open terrace</span></div></div>
+<div class="sh-sec"><h4>Area statement</h4><table class="sh-tab"><thead><tr><th>Room</th><th>Inside size</th><th>sq ft</th><th>m²</th></tr></thead>${rows}
+<tfoot><tr class="sh-sum"><td>Built-up, all floors</td><td></td><td>${shSq(built)}</td><td>${shM2(built)}</td></tr><tr><td>Open terrace (not built-up)</td><td></td><td>${shSq(terr)}</td><td>${shM2(terr)}</td></tr></tfoot></table></div>
+<p class="sh-fine">Carpet area is inside the walls. Built-up is to the outer face of the walls: the ground floor’s outline, the first floor’s slab with its balconies, and the rooms on the terrace. 1 gaj = 1 sq yd = 9 sq ft. A planning aid from the model, not a measured survey: the sanctioned map and the bye-laws count some parts (balconies, the stair, the mumty) their own way.</p>
+</div>`;
+}
+function shMatHTML() {
+  const { items, extra, look } = shMatItems(), priced = items.filter(i => i.hi), lo = priced.reduce((s, i) => s + i.lo, 0), hi = priced.reduce((s, i) => s + i.hi, 0);
+  const sw = i => (i.tex || i.stone ? `<canvas class="sh-swc" width="168" height="112" data-tex="${shEsc(i.tex || '')}" data-stone="${shEsc(i.stone || '')}" style="background:${i.bg || ({ marble: '#d0d2d5', sandstone: '#d9bb8e', slate: '#4d5258' })[i.stone] || '#ccc'}" aria-hidden="true"></canvas>`
+    : i.bg ? `<div class="sh-swc" style="background:${i.bg}"></div>` : `<div class="sh-swc sh-swp">${(i.sw || []).map(h => `<i style="background:${h}"></i>`).join('')}</div>`);
+  const card = i => `<article class="sh-card">${sw(i)}<div class="sh-cb"><h5>${shEsc(i.name)}</h5><p class="sh-where">${shEsc(i.sub || '')}</p>
+${i.a ? `<dl><div><dt>How much</dt><dd>≈ ${shSq(i.a)} ${i.unit}</dd></div>${i.hi ? `<div><dt>Rough cost</dt><dd>${shRange(i.lo, i.hi)}</dd></div>` : ''}</dl>` : ''}${i.rate ? `<p class="sh-rate">${shEsc(i.rate)}</p>` : ''}${i.note ? `<p class="sh-note">${shEsc(i.note)}</p>` : ''}</div></article>`;
+  return `<div class="sh-mat">
+<div class="sh-mhead"><div><small>Facade look</small><h3>${shEsc(look || 'Your own mix')}</h3><p>Every finish on the street faces now, with how much of it and a rough cost. Change the look in Design › Outside and this board follows.</p></div>
+<div class="sh-total"><small>Facade finishes, roughly</small><b>${shRange(lo, hi)}</b><span>materials and labour, GST extra</span></div></div>
+<div class="sh-cards">${items.map(card).join('')}</div>
+${extra.length ? `<div class="sh-sec"><h4>Also on the facade</h4><p class="sh-chips">${extra.map(e => `<span>${shEsc(e)}</span>`).join('')}</p></div>` : ''}
+<p class="sh-fine">Rates are 2026 ballparks for western UP and Delhi NCR: the tiles’ own listed prices plus fixing, paint and railings from contractors’ rate guides, the rest typical installed rates. Quantities are measured on the model (each clad part, the stone panels, the railing round the balcony, the street faces less their openings). Get two local quotes before you buy: prices, wastage and scaffolding vary.</p>
+</div>`;
+}
+
+/* ---- the sheet: a full-screen overlay, five tabs ---- */
+const SH_TABS = [['gf', 'Ground floor'], ['ff', 'First floor'], ['rf', 'Terrace'], ['road', 'Road side'], ['lane', 'Lane side'], ['areas', 'Areas'], ['mat', 'Materials']];
+function shCSS() {
+  if (document.getElementById('css-sh')) return;
+  const st = document.createElement('style'); st.id = 'css-sh';
+  st.textContent = `#sh{position:fixed;inset:0;z-index:46;display:flex;flex-direction:column;background:light-dark(#e8ebee,#101113);color:var(--ink)}
+#sh[hidden]{display:none}
+.sh-head{display:flex;align-items:center;gap:12px;padding:9px 12px 9px 14px;background:var(--panel-solid);border-bottom:1px solid var(--line);flex:none}
+.sh-ttl{display:flex;align-items:center;gap:10px;min-width:0;flex:none}
+.sh-ttl svg{width:28px;height:28px;color:var(--accent);flex:none}
+.sh-ttl b{display:block;font-size:15px;font-weight:800;line-height:1.15}
+.sh-ttl small{display:block;font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.2}
+.sh-tabs{display:flex;gap:3px;margin:0 auto;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:13px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.sh-tabs::-webkit-scrollbar{display:none}
+.sh-tabs button{border:0;background:none;border-radius:10px;padding:0 13px;min-height:36px;font-weight:800;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap;flex:none}
+.sh-tabs button:hover{color:var(--ink);background:var(--tint)}
+.sh-tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+.sh-x{flex:none}
+.sh-body{flex:1;min-height:0;overflow:auto;padding:16px;outline:none}
+.sh-pv{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;height:100%;min-height:460px}
+.sh-paper{position:relative;display:flex;flex-direction:column;min-height:0;background:#fbfaf7;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.12);overflow:hidden;color:#1b1c1f}
+.sh-plan{position:relative;flex:1;min-height:0;touch-action:none;cursor:grab;outline:none}
+.sh-plan:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.sh-plan.drag{cursor:grabbing}
+.sh-plan svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.sh-svg .sh-t{font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+.sh-svg .sh-h{paint-order:stroke;stroke:#ffffff;stroke-width:.16;stroke-linejoin:round}
+.sh-svg .sh-dim polyline{stroke:#555a61;stroke-width:.04;fill:none}
+.sh-svg .sh-dim text{fill:#3c4047}
+.sh-svg .sh-hl{fill:rgba(154,79,44,.12);stroke:#9a4f2c;stroke-width:.14;pointer-events:none}
+.sh-zoom{position:absolute;left:12px;bottom:12px;display:flex;gap:4px}
+.sh-lay{display:flex;flex-wrap:wrap;gap:5px;padding:10px 12px 2px;flex:none}
+.sh-lay button{min-height:32px;padding:0 11px;border-radius:999px;border:1px solid #d6d8dc;background:rgba(255,255,255,.92);color:#41454b;font:800 12px/1 Manrope,system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.sh-lay button:hover{border-color:#9a4f2c;color:#9a4f2c}
+.sh-lay button[aria-pressed=true]{background:#2a2b2e;border-color:#2a2b2e;color:#ffffff}
+.sh-fin svg{width:34px;height:23px;border-radius:5px}
+.sh-fin span{display:flex;flex-direction:column;color:var(--ink);font-weight:700;line-height:1.2}
+.sh-fin em{font-style:normal;font-size:11px;color:var(--muted);font-weight:700}
+.sh-pk li{justify-content:space-between}
+.sh-pk span{flex:1;min-width:0}
+.sh-pk b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+.sh-zoom button{min-width:38px;height:38px;padding:0;border-radius:10px;border:1px solid #d6d8dc;background:#ffffff;color:#24262a;font:800 18px/1 Manrope,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.sh-zoom button:hover{border-color:#9a4f2c;color:#9a4f2c}
+.sh-zoom button.wide{padding:0 12px;font-size:12.5px}
+.sh-hint{position:absolute;right:14px;bottom:16px;font-size:11.5px;color:#80858c;font-weight:700;pointer-events:none;text-align:right;max-width:45%}
+.sh-side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;padding-bottom:4px}
+.sh-tb,.sh-sec,.sh-kpi,.sh-card,.sh-mhead{background:var(--panel-solid);border:1px solid var(--line);border-radius:14px}
+.sh-tb{padding:13px 14px 10px;border-top:4px solid var(--accent)}
+.sh-tb small{display:block;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.sh-tb h3{margin:3px 0 8px;font-size:19px;font-weight:800;line-height:1.15}
+.sh-tbr{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}
+.sh-tbr span{color:var(--muted);font-weight:700}
+.sh-tbr b{font-weight:800;text-align:right;white-space:nowrap}
+.sh-sec{padding:12px 14px}
+.sh-sec h4{margin:0 0 8px;font-size:13px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sh-sec h4 span{font-size:11px;color:var(--muted);font-weight:700}
+.sh-rooms{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.sh-rooms button{width:100%;display:flex;align-items:center;gap:9px;padding:6px 7px;border:0;border-radius:9px;background:none;cursor:pointer;text-align:left;font-size:13px}
+.sh-rooms button:hover,.sh-rooms button:focus-visible{background:var(--tint)}
+.sh-rooms i{width:14px;height:14px;border-radius:4px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sh-rooms span{flex:1;min-width:0;font-weight:700;line-height:1.2}
+.sh-rooms em{display:block;font-style:normal;font-size:11px;color:var(--muted);font-weight:700}
+.sh-rooms b{font-weight:800;font-variant-numeric:tabular-nums}
+.sh-key{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--muted)}
+.sh-key li{display:flex;align-items:center;gap:9px}
+.sh-key svg{width:30px;height:21px;flex:none;background:#fbfaf7;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.sh-fine{margin:2px 2px 0;font-size:11.5px;line-height:1.45;color:var(--muted)}
+.sh-areas,.sh-mat{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.sh-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sh-kpi{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.sh-kpi span{font-size:11.5px;font-weight:800;color:var(--muted)}
+.sh-kpi b{font-size:21px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.sh-kpi small{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.35}
+.sh-bars{display:flex;flex-direction:column;gap:10px}
+.sh-barh{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-bottom:4px}
+.sh-barh span{color:var(--muted);font-weight:700}
+.sh-bart{display:flex;height:26px;border-radius:7px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);background:#fff}
+.sh-bart i{display:block;font-style:normal;min-width:2px;border-right:1px solid rgba(255,255,255,.9);overflow:hidden;color:#3c4047}
+.sh-bart span{display:block;padding:0 6px;font-size:10.5px;font-weight:800;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--muted);font-weight:700}
+.sh-legend span{display:flex;align-items:center;gap:6px}
+.sh-legend i,.sh-tab i{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sh-st{background:repeating-linear-gradient(45deg,#ffffff 0 2px,#c9ccd1 2px 3.5px)}
+.sh-tab{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.sh-tab th,.sh-tab td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line)}
+.sh-tab th:first-child,.sh-tab td:first-child{text-align:left}
+.sh-tab td:nth-child(2),.sh-tab th:nth-child(2){text-align:left;color:var(--muted);font-weight:600}
+.sh-tab thead th{font-size:11.5px;color:var(--muted);font-weight:800}
+.sh-tab td:first-child{display:flex;align-items:center;gap:8px;font-weight:700}
+.sh-tab .sh-th th{padding-top:14px;font-size:13px;font-weight:800;border-bottom:2px solid var(--line)}
+.sh-tab .sh-sum td{font-weight:800}
+.sh-tab .sh-open td{color:var(--muted)}
+.sh-tab tfoot td{border-bottom:0}
+.sh-tab tfoot .sh-sum td{border-top:2px solid var(--ink)}
+.sh-mhead{display:flex;justify-content:space-between;gap:18px;padding:16px 18px;align-items:flex-start}
+.sh-mhead small{font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.sh-mhead h3{margin:2px 0 6px;font-size:20px;font-weight:800;line-height:1.2}
+.sh-mhead p{margin:0;font-size:13px;color:var(--muted);max-width:560px}
+.sh-total{flex:none;text-align:right;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;background:var(--tint)}
+.sh-total b{font-size:22px;font-weight:800;color:var(--accent);line-height:1.2}
+.sh-total span{font-size:11.5px;color:var(--muted);font-weight:700}
+.sh-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.sh-card{overflow:hidden;display:flex;flex-direction:column}
+.sh-swc{display:block;width:100%;height:112px;background:#ccc;border-bottom:1px solid var(--line)}
+.sh-swp{display:flex}
+.sh-swp i{flex:1}
+.sh-cb{padding:11px 13px 12px;display:flex;flex-direction:column;gap:6px}
+.sh-cb h5{margin:0;font-size:14px;font-weight:800;line-height:1.25}
+.sh-where{margin:0;font-size:12px;color:var(--muted);font-weight:700;line-height:1.35}
+.sh-cb dl{margin:2px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sh-cb dl div{background:var(--card);border-radius:9px;padding:6px 8px}
+.sh-cb dt{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.sh-cb dd{margin:0;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.sh-rate,.sh-note{margin:0;font-size:11.5px;line-height:1.4;color:var(--muted)}
+.sh-rate{font-weight:700}
+.sh-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.sh-chips span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+@media (max-width:980px){.sh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.sh-pv{grid-template-columns:minmax(0,1fr);height:auto}.sh-paper{height:min(68vh,620px)}.sh-side{overflow:visible}.sh-ttl small{display:none}}
+@media (max-width:640px){.sh-head{flex-wrap:wrap;gap:8px;padding:8px 8px 8px 10px}.sh-x{margin-left:auto}.sh-bart span:not(.w){display:none}.sh-tabs{order:3;width:100%;margin:0}.sh-body{padding:10px}.sh-hint{display:none}
+.sh-mhead{flex-direction:column}.sh-total{text-align:left;width:100%}.sh-kpi b{font-size:18px}.sh-tab{font-size:12px}.sh-tab th,.sh-tab td{padding:5px 5px}}`;
+  document.head.appendChild(st);
+}
+function shBuild() {
+  if (SH.el) return SH.el;
+  shCSS();
+  const el = document.createElement('div'); el.id = 'sh'; el.hidden = true;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'sh-ttl');
+  el.innerHTML = `<header class="sh-head"><div class="sh-ttl"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 3.5h17v17h-17z" fill="currentColor" fill-opacity=".12"/><path d="M3.5 11h7v9.5M10.5 3.5v4.5M14.5 11h6M10.5 15h4"/></svg><div><b id="sh-ttl">Plans and elevations</b><small>Drawn from the model, as you have it now</small></div></div>
+<div class="sh-tabs" role="tablist" aria-label="Sheets">${SH_TABS.map(([k, t]) => `<button type="button" role="tab" id="sh-tab-${k}" data-tab="${k}" aria-controls="sh-body" aria-selected="false" tabindex="-1">${t}</button>`).join('')}</div>
+<button type="button" class="btn sh-x" aria-label="Close the sheets" title="Close (Esc)">Close</button></header>
+<main class="sh-body" id="sh-body" role="tabpanel" tabindex="-1"></main>`;
+  document.body.appendChild(el);
+  SH.el = el; SH.body = el.querySelector('.sh-body'); SH.tabs = [...el.querySelectorAll('.sh-tabs button')];
+  for (const b of SH.tabs) b.onclick = () => shTab(b.dataset.tab, true);
+  const x = el.querySelector('.sh-x'); if (x) x.onclick = () => shClose();
+  return el;
+}
+function shTabKey(e, b) {
+  const i = SH.tabs.indexOf(b), n = SH.tabs.length;
+  const j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+  if (j < 0) return; e.preventDefault(); shTab(SH.tabs[j].dataset.tab, true); SH.tabs[j].focus();
+}
+// the floor you are looking at, or the ground floor from outside
+function shFloorNow() { try { const v = state.view === 'walk' && typeof elWalkFloor === 'function' ? elWalkFloor() : state.view; return ['gf', 'ff', 'rf'].includes(v) ? v : 'gf'; } catch (e) { return 'gf'; } }
+function shOpen(tab) {
+  if (typeof PH === 'object' && PH && PH.st !== 'idle') return;
+  const el = shBuild();
+  SH.back = document.activeElement; SH.open = true; SH.vb = {}; el.hidden = false;
+  try { if (typeof walk === 'object' && walk.keys) walk.keys.clear(); if (typeof hudPop === 'function') hudPop(''); if (typeof dzPickIsOpen === 'function' && dzPickIsOpen()) dzPickClose(true); } catch (e) { /* nothing open */ }
+  document.body.classList.add('sh-on');
+  try { if (typeof hudCoachDone === 'function') hudCoachDone('plans'); } catch (e) { /* no tip */ }
+  shTab(tab || shFloorNow(), false);
+  const t = SH.tabs.find(b => b.dataset.tab === SH.tab); if (t && t.focus) t.focus();
+}
+function shClose() {
+  if (!SH.open) return;
+  SH.open = false; if (SH.el) { SH.el.hidden = true; } SH.body.textContent = '';
+  document.body.classList.remove('sh-on');
+  const b = SH.back; SH.back = null; try { if (b && b.focus && b.isConnected !== false) b.focus(); } catch (e) { /* gone */ }
+  if (typeof wake === 'function') wake(400);
+}
+function shTab(k, user) {
+  if (!SH_TABS.some(t => t[0] === k)) k = 'gf';
+  SH.tab = k;
+  for (const b of SH.tabs) { const on = b.dataset.tab === k; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; }
+  SH.body.setAttribute('aria-labelledby', 'sh-tab-' + k);
+  try {
+    if (k === 'areas') SH.body.innerHTML = shAreasHTML();
+    else if (k === 'mat') { SH.body.innerHTML = shMatHTML(); shMatSwatches(); }
+    else if (k === 'road' || k === 'lane') { SH.body.innerHTML = shElevView(k); shPlanWire(k); }
+    else { SH.body.innerHTML = shPlanView(k); shPlanWire(k); }
+  } catch (e) { console.warn('sheets', e); SH.body.textContent = 'This sheet could not be drawn: ' + (e && e.message ? e.message : e); }
+  if (user && SH.body.scrollTo) SH.body.scrollTo(0, 0);
+}
+// the finishes' real textures as swatches (cladding already made for the model; the stone tile's)
+function shMatSwatches() {
+  for (const cv of SH.body.querySelectorAll('canvas[data-tex],canvas[data-stone]')) {
+    try {
+      let t = null;
+      if (cv.dataset.tex && CL_LIB[cv.dataset.tex]) t = clMake(cv.dataset.tex).map;
+      else if (cv.dataset.stone) t = exStoneTex(cv.dataset.stone).map;
+      const img = t && t.image; if (!img || !img.width) continue;
+      const g = cv.getContext('2d'), s = Math.min(img.width / cv.width, img.height / cv.height) * 0.62;
+      g.drawImage(img, 0, 0, cv.width * s, cv.height * s, 0, 0, cv.width, cv.height);
+    } catch (e) { /* the CSS swatch stays */ }
+  }
+}
+
+/* ---- a plan you can move and zoom: the viewBox is the camera ---- */
+function shPlanWire(f) {
+  const host = SH.body.querySelector('.sh-plan'), svg = host && host.querySelector('svg');
+  if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return;
+  const b = svg.viewBox.baseVal, V0 = { x: b.x, y: b.y, w: b.width, h: b.height };
+  let V = SH.vb[f] || { ...V0 };
+  const apply = () => { svg.setAttribute('viewBox', `${shN(V.x)} ${shN(V.y)} ${shN(V.w)} ${shN(V.h)}`); SH.vb[f] = V; };
+  const toUser = (cx, cy) => { const m = svg.getScreenCTM(); if (!m) return { x: V.x + V.w / 2, y: V.y + V.h / 2 }; const i = m.inverse(); return { x: i.a * cx + i.c * cy + i.e, y: i.b * cx + i.d * cy + i.f }; };
+  const zoomAt = (cx, cy, k) => {
+    const w = Math.min(V0.w * 1.25, Math.max(V0.w / 10, V.w * k)), r = w / V.w, p = toUser(cx, cy);
+    V = { x: p.x - (p.x - V.x) * r, y: p.y - (p.y - V.y) * r, w, h: V.h * r }; apply();
+  };
+  const centre = () => { const r = host.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const fit = () => { V = { ...V0 }; apply(); };
+  const unitsPerPx = () => { const r = host.getBoundingClientRect(); return Math.max(V.w / (r.width || 1), V.h / (r.height || 1)); };
+  SH.zoom = { in: () => zoomAt(...centre(), 1 / 1.35), out: () => zoomAt(...centre(), 1.35), fit, pan: (dx, dy) => { const u = unitsPerPx(); V = { ...V, x: V.x + dx * u, y: V.y + dy * u }; apply(); } };
+  apply();
+  host.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 16 : 1))) * 0.0022)); }, { passive: false });
+  const pts = new Map(); let pinch = 0;
+  host.addEventListener('pointerdown', e => { if (e.button > 0) return; host.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); host.classList.add('drag'); pinch = 0; });
+  host.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    if (pts.size === 1) { const u = unitsPerPx(); V = { ...V, x: V.x - (e.clientX - p[0]) * u, y: V.y - (e.clientY - p[1]) * u }; apply(); }
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) {
+      const [a, c] = [...pts.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]);
+      if (pinch && d > 0) zoomAt((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, pinch / d);
+      pinch = d;
+    }
+  });
+  const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) host.classList.remove('drag'); };
+  host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+  host.addEventListener('dblclick', e => zoomAt(e.clientX, e.clientY, 1 / 1.8));
+  for (const zb of SH.body.querySelectorAll('.sh-zoom button')) zb.onclick = () => SH.zoom[zb.dataset.z]();
+  for (const cb of SH.body.querySelectorAll('.sh-lay button')) cb.onclick = () => { SH.opt[cb.dataset.o] = !SH.opt[cb.dataset.o]; const y = SH.body.scrollTop; shTab(SH.tab); SH.body.scrollTop = y; const nb = SH.body.querySelector(`.sh-lay button[data-o="${cb.dataset.o}"]`); if (nb && nb.focus) nb.focus(); };
+  // a room in the list: outline it on the plan while pointed at, zoom to it when picked
+  const rooms = shRooms(f), NS = 'http://www.w3.org/2000/svg';
+  const hl = document.createElementNS(NS, 'polygon'); hl.setAttribute('class', 'sh-hl'); hl.setAttribute('points', ''); svg.appendChild(hl);
+  for (const rb of SH.body.querySelectorAll('.sh-rooms button')) {
+    const r = rooms[+rb.dataset.room]; if (!r) continue;
+    const show = on => hl.setAttribute('points', on ? shPts(r.P) : '');
+    rb.onmouseenter = () => show(true); rb.onmouseleave = () => show(false); rb.onfocus = () => show(true); rb.onblur = () => show(false);
+    rb.onclick = () => {
+      const xs = r.P.map(p => p[0]), zs = r.P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+      const hr = host.getBoundingClientRect(), asp = (hr.width || 4) / (hr.height || 3), pad = 3.5;
+      let w = x1 - x0 + pad * 2, h = z1 - z0 + pad * 2; if (w / h < asp) w = h * asp; else h = w / asp;
+      V = { x: (x0 + x1) / 2 - w / 2, y: (z0 + z1) / 2 - h / 2, w, h }; apply(); show(true);
+    };
+  }
+}
+// keys while the sheet is open (from the gate in p1_core, ahead of every other key handler): Esc or P closes it, + − 0
+// zoom the plan, Tab stays inside; nothing reaches the 3D view behind. Closed, P opens it.
+function shKeyGate(e) {
+  if (!SH.open) {
+    if (e.code !== 'KeyP' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false;
+    if ((typeof qolKeyIgnored === 'function' && qolKeyIgnored(e)) || (typeof QOL === 'object' && QOL && QOL.back && !QOL.back.hidden)) return false;
+    if (document.body.classList.contains('tr-on') || document.body.classList.contains('ph-on')) return false;
+    e.preventDefault(); shOpen(); return true;
+  }
+  const tg = e.target && e.target.tagName;
+  if (e.key === 'Escape' || (e.code === 'KeyP' && !/INPUT|TEXTAREA|SELECT/.test(tg || ''))) { e.preventDefault(); shClose(); return true; }
+  if (e.key === 'Tab' && SH.el) {
+    const f = [...SH.el.querySelectorAll('button,[tabindex="0"]')].filter(x => !x.hidden && x.offsetParent !== null);
+    if (f.length) { const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+    return true;
+  }
+  // the handlers inside the sheet are called from here (the event goes no further): arrows move between the tabs, or
+  // move the plan when it has the focus; + − 0 zoom the plan
+  const t = e.target, tab = t && t.closest ? t.closest('.sh-tabs button') : null;
+  if (tab) { shTabKey(e, tab); return true; }
+  if (SH.zoom && /^(gf|ff|rf|road|lane)$/.test(SH.tab) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const k = e.key, s = 40;
+    if (k === '+' || k === '=') { e.preventDefault(); SH.zoom.in(); } else if (k === '-' || k === '_') { e.preventDefault(); SH.zoom.out(); } else if (k === '0') { e.preventDefault(); SH.zoom.fit(); }
+    else if (/^Arrow/.test(k) && t && t.closest && t.closest('.sh-plan')) { e.preventDefault(); SH.zoom.pan(k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0); }
+  }
+  return true;
+}
+hook('boot', () => {
+  try { const b = document.getElementById('dz-sheets'); if (b) b.onclick = () => (SH.open ? shClose() : shOpen()); } catch (e) { console.warn('sheets button', e); }
+});
+
+/* ---- elevations: the road side (looking west) and the lane side (looking south) ----
+   A coloured drawing of each street face as you have it: the walls in their paint (and the ground floor's grey or warm
+   grey), the slab bands, every clad part in a pattern of its finish (CLD.areas[].rects, recorded as they are built),
+   the stone panels with their frames and the stone piers (EX.elev), windows from OPENINGS, the balcony doors from
+   DOORS, the shop shutters, the gate, the corner shop's wall design, the balconies with their railing, the mumty, the
+   laundry room, the tanks and the solar panels behind the parapet, the neighbours, floor levels and the overall sizes.
+   x runs along the face as you look at it (road: north to the right, u = -z; lane: west to the right, u = -x·nrm), and
+   up is -y in the SVG. Small things (lights, grills, planters, AC units) are left out. */
+const shShade = (hex, k) => { const n = parseInt(String(hex).slice(1), 16) || 0; const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return '#' + ((f(n >> 16 & 255) << 16) | (f(n >> 8 & 255) << 8) | f(n & 255)).toString(16).padStart(6, '0'); };
+const SH_STONECOL = { marble: ['#e4e2dc', '#b9bbbd', '#8c9096'], sandstone: ['#d9bb8e', '#c9a77c', '#e6d2b0'], slate: ['#4d5258', '#62676e', '#3e4247'] };
+// a pattern for a finish (cladding id, or 'st-' + the stone tile's kind), in feet
+function shPat(id) {
+  const pid = 'shp-' + id.replace(/[^\w-]/g, '');
+  let fam = 'ledge', c = ['#888', '#999', '#777'];
+  if (id.startsWith('st-')) c = SH_STONECOL[id.slice(3)] || SH_STONECOL.marble;
+  else if (CL_LIB[id]) { fam = CL_LIB[id][0]; c = CL_LIB[id][5]; }
+  const jt = shShade(c[0], 0.55), body = (() => {
+    if (fam === 'ledge') {                                       // thin strips, staggered: four courses in 0.75 ft
+      const rows = [[0, 0.16, [[0, 0.9, 0], [0.9, 1.6, 1], [1.6, 2.4, 2]]], [0.16, 0.36, [[0, 0.5, 1], [0.5, 1.7, 0], [1.7, 2.4, 1]]], [0.36, 0.53, [[0, 1.1, 2], [1.1, 1.8, 1], [1.8, 2.4, 0]]], [0.53, 0.75, [[0, 0.7, 0], [0.7, 1.4, 2], [1.4, 2.4, 1]]]];
+      return `<rect width="2.4" height="0.75" fill="${jt}"/>` + rows.map(([a, b, ps]) => ps.map(([x0, x1, k]) => `<rect x="${x0 + 0.02}" y="${a + 0.02}" width="${shN(x1 - x0 - 0.04)}" height="${shN(b - a - 0.04)}" fill="${c[k]}"/>`).join('')).join('');
+    }
+    if (fam === 'brick') return `<rect width="0.8" height="0.54" fill="${c[2]}"/><rect x="0.02" y="0.02" width="0.72" height="0.23" fill="${c[0]}"/><rect x="0.42" y="0.29" width="0.72" height="0.23" fill="${c[1]}"/><rect x="-0.38" y="0.29" width="0.72" height="0.23" fill="${c[1]}"/>`;
+    if (fam === 'stone') return `<rect width="2" height="1" fill="${c[0]}"/><rect x="1" y="0" width="1" height="1" fill="${c[1]}" opacity="0.5"/><path d="M0 0H2M0 0V1M1 0V1" stroke="${jt}" stroke-width="0.03"/>`;
+    if (fam === 'wood') return `<rect width="1" height="0.5" fill="${c[0]}"/><rect y="0.25" width="1" height="0.25" fill="${c[1]}" opacity="0.55"/><path d="M0 0.49H1" stroke="${c[2]}" stroke-width="0.03"/>`;
+    if (fam === 'panel') return `<rect width="2" height="4" fill="${c[0]}"/><path d="M0 0H2M0 0V4" stroke="${c[2]}" stroke-width="0.05"/>`;
+    if (fam === 'clay') return id.startsWith('flut') ? `<rect width="0.1667" height="1" fill="${c[0]}"/><rect x="0.1" width="0.0667" height="1" fill="${c[2]}" opacity="0.7"/>` : `<rect width="1" height="0.5" fill="${c[0]}"/><path d="M0 0H1M0 0V0.5" stroke="${c[2]}" stroke-width="0.03"/>`;
+    return `<rect width="1" height="1" fill="${c[0]}"/>`;
+  })();
+  const [w, h] = fam === 'ledge' ? [2.4, 0.75] : fam === 'brick' ? [0.8, 0.54] : fam === 'stone' ? [2, 1] : fam === 'wood' ? [1, 0.5] : fam === 'panel' ? [2, 4] : fam === 'clay' ? (id.startsWith('flut') ? [0.1667, 1] : [1, 0.5]) : [1, 1];
+  return { id: pid, def: `<pattern id="${pid}" patternUnits="userSpaceOnUse" width="${w}" height="${h}">${body}</pattern>` };
+}
+function shElevSVG(side) {
+  const road = side === 'road', c = EX.feat, cfg = EX.cfg, out = [], defs = new Map(), P = (...a) => out.push(...a);
+  const U = (x, z) => (road ? -z : -x * nrm), Y = y => shN(-y);
+  const R = (u0, u1, y0, y1, a) => (u1 - u0 > 0.01 && y1 - y0 > 0.01 ? `<rect x="${shN(u0)}" y="${Y(y1)}" width="${shN(u1 - u0)}" height="${shN(y1 - y0)}" ${a}/>` : '');
+  const pat = id => { const p = shPat(id); defs.set(p.id, p.def); return `url(#${p.id})`; };
+  const paint = (EX.PAINT[cfg.paint] || EX.PAINT.white).hex, acc = (EX.ACCENT[cfg.accent] || EX.ACCENT.charcoal).hex, frm = (EX.FRAMES[cfg.frames] || EX.FRAMES.wood).hex;
+  const gfCol = c.gfPaint === 'twoTone' ? '#bab2a7' : paint, pierCol = c.gfPaint === 'grey' ? '#9a9da1' : gfCol, line = 'stroke="#3a3d42" stroke-width="0.05"';
+  const gateCol = cfg.gate === 'match' || !EX.GATES[cfg.gate] ? frm : ({ wood: '#9a5e3a', black: '#1f2022', grey: '#4c5157' })[cfg.gate] || frm;
+  const kb = kitV(c) === 'balcony', lau = c.laundry === 'room', g = H.gf, fS = H.ff - H.slab, rS = H.rf - H.slab;
+  // the spans of this face
+  const GF = road ? [0, -zNo(0)] : [0, -xWo * nrm], FF = road ? [0, -zPo(EAST_FF)] : [-EAST_FF * nrm, -xWo * nrm];
+  const BAL = road ? [kb ? 0 : -zK2, -zPo(EAST_FF)] : [-EAST_FF * nrm, -xStE2 * nrm];
+  const u0 = Math.min(GF[0], FF[0]), u1 = Math.max(GF[1], FF[1]), topY = H.mumty + 6.5;
+  const mt = MUMTY_TOP.map(([x, z]) => U(x, z)), ma = Math.min(...mt), mb = Math.max(...mt), L0 = Math.min(u0, ma) - 1.6;
+  const vx0 = L0 - 7.5, vx1 = Math.max(u1, mb) + 15, vy0 = -(topY + 3), vy1 = 7;
+  const onFace = (x, z) => (road ? Math.abs(x) < 1.2 || Math.abs(x - EAST_FF) < 1.2 : Math.abs(z - zNo(x)) < 1.2 || Math.abs(z - zPo(x)) < 1.2);
+  const win = (a, b, y0, y1, shade = 1) => {                     // a frame, glass, a mullion if wide
+    const fr = shShade(frm, shade), w = b - a;
+    let s = R(a, b, y0, y1, `fill="${fr}"`) + R(a + 0.15, b - 0.15, y0 + 0.15, y1 - 0.15, `fill="${shShade('#a9c1cc', shade)}"`) + R(a + 0.15, b - 0.15, y1 - 0.15 - (y1 - y0) * 0.35, y1 - 0.15, `fill="#ffffff" opacity="0.18"`);
+    if (w > 3.4) s += R((a + b) / 2 - 0.06, (a + b) / 2 + 0.06, y0 + 0.15, y1 - 0.15, `fill="${fr}"`);
+    if (c.chajjas && shade === 1) s += R(a - 0.5, b + 0.5, y1 + 0.1, y1 + 0.42, `fill="${shShade(paint, 0.8)}"`);
+    return s;
+  };
+  // sky and ground
+  P(`<rect x="${shN(vx0)}" y="${shN(vy0)}" width="${shN(vx1 - vx0)}" height="${shN(-vy0)}" fill="#eef2f4"/>`);
+  P(`<rect x="${shN(vx0)}" y="0" width="${shN(vx1 - vx0)}" height="${shN(vy1)}" fill="url(#shHatch)"/><path d="M${shN(vx0)} 0H${shN(vx1)}" stroke="#5c6066" stroke-width="0.1"/>`);
+  P(`<defs><pattern id="shHatch" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="1.2" fill="#f1efea"/><path d="M0 0V1.2" stroke="#dedad2" stroke-width="0.12"/></pattern></defs>`);
+  // neighbours (beside the house) and across the street
+  const nb = (a, b, h, t) => R(a, b, 0, h, 'fill="#e4e2dd" stroke="#c9c6bf" stroke-width="0.06"') + `<text x="${shN((a + b) / 2)}" y="${Y(h / 2)}" class="sh-t" font-size="0.75" letter-spacing="0.2" text-anchor="middle" fill="#a29d93">${t}</text>`;
+  if (road) { P(nb(vx0, 0, 23, 'NEIGHBOUR')); P(nb(GF[1] + 14.5, vx1, 21, 'ACROSS THE LANE')); }
+  else P(nb(GF[1] + 0.05, vx1, 23, 'NEIGHBOUR'));
+  // set back: the mumty (and the laundry room carried on to the lane), its door, tanks and solar on its roof
+  const mCol = shShade(paint, 0.9);
+  P(R(ma, mb, H.rf, H.mumty, `fill="${mCol}" ${line}`), R(ma - 0.3, mb + 0.3, H.mumty - 0.35, H.mumty, `fill="${shShade(paint, 0.78)}"`));
+  if (lau && typeof LAU === 'object') { const la = [U(LAU.x0, LAU.zs), U(LAU.x1, LAU.zs), U(LAU.x0, LAU.zn(LAU.x0)), U(LAU.x1, LAU.zn(LAU.x1))]; P(R(Math.min(...la), Math.max(...la), H.rf, H.mumty, `fill="${road ? mCol : paint}" ${line}`)); }
+  if (road) P(R(6.25, 9.65, H.rf, H.rf + 7, `fill="${shShade(frm, 0.75)}"`), R(6.55, 9.35, H.rf + 3.2, H.rf + 6.7, `fill="${shShade(frm, 0.95)}"`));   // the terrace door on the mumty's east wall
+  const tank = u => R(u - 1.85, u + 1.85, H.mumty + 0.35, H.mumty + 4.4, 'fill="#2b2d30" rx="0.5"') + R(u - 0.62, u + 0.62, H.mumty + 4.4, H.mumty + 4.75, 'fill="#3a3d41"');
+  P(R(road ? 1.0 : U(-37.35, 0), road ? 9.2 : U(-33.45, 0), H.mumty, H.mumty + 0.35, 'fill="#9a9a96"'));
+  for (const tz of road ? [-7.25, -2.9] : [-2.9]) P(tank(road ? -tz : U(-35.4, tz)));
+  if (c.solar) {
+    if (road) P(`<path d="M${shN(-10.5)} ${Y(H.mumty + 1.4)}L${shN(-3.8)} ${Y(H.mumty + 4.8)}" stroke="#1f3550" stroke-width="0.32"/><path d="M${shN(-9.8)} ${Y(H.mumty)}V${Y(H.mumty + 1.7)}M${shN(-4.5)} ${Y(H.mumty)}V${Y(H.mumty + 4.4)}" stroke="#7b8087" stroke-width="0.1"/>`);
+    else P(R(U(-23.0, 0), U(-37.7, 0), H.mumty + 1.4, H.mumty + 4.8, 'fill="#2a3442" stroke="#6b7280" stroke-width="0.05"'));
+  }
+  // the first floor: behind the balcony (the walls set back to the ground floor's line, their doors and windows), then the front
+  P(R(BAL[0], BAL[1], H.ff, rS, `fill="${shShade(paint, 0.82)}"`));
+  for (const o of OPENINGS) {
+    if ((o.vis && !o.vis()) || o.y0 < H.ff - 0.5 || o.y0 > H.rf || !onFace(o.x, o.z)) continue;
+    const uc = U(o.x, o.z), back = uc > BAL[0] && uc < BAL[1] && (road ? Math.abs(o.x) < 1.2 : Math.abs(o.z - zNo(o.x)) < 1.2);
+    if (back) P(win(uc - o.w / 2, uc + o.w / 2, o.y0, o.y1, 0.86));
+  }
+  for (const d of DOORS) {                                       // the doors out to the balcony
+    const cl = d.coll; if (!cl || Math.abs(cl.y0 - H.ff) > 0.6) continue;
+    const xs = cl.poly.map(p => p[0]), zs = cl.poly.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    const backLine = road ? Math.abs(cx) < 1.6 : Math.abs(cz - zNo(cx)) < 1.6, uc = U(cx, cz); if (!backLine || uc < BAL[0] || uc > BAL[1]) continue;
+    let w = 0; for (let i = 0; i < 4; i++) { const p = cl.poly[i], q = cl.poly[(i + 1) % 4]; w = Math.max(w, Math.hypot(q[0] - p[0], q[1] - p[1])); }
+    P(R(uc - w / 2, uc + w / 2, H.ff, H.ff + DH, `fill="${shShade(frm, 0.8)}"`), R(uc - w / 2 + 0.2, uc + w / 2 - 0.2, H.ff + DH * 0.45, H.ff + DH - 0.2, `fill="${shShade('#a9c1cc', 0.85)}"`));
+  }
+  // the front walls: ground floor (the corner shop / shutters / gate cut out), first floor (the boxes)
+  P(R(GF[0], GF[1], 0, fS, `fill="${gfCol}" ${line}`));
+  const boxes = road ? (kb ? [] : [[0, -zK2]]) : [[-xStE2 * nrm, FF[1]]];
+  for (const [a, b] of boxes) P(R(a, b, H.ff, rS, `fill="${paint}" ${line}`));
+  if (road && FF[1] > GF[1]) P(R(GF[1], FF[1], fS - 0.6, fS, `fill="${shShade(paint, 0.7)}"`));           // the soffit over the lane
+  if (!road && FF[0] < GF[0]) P(R(FF[0], GF[0], fS - 0.6, fS, `fill="${shShade(paint, 0.7)}"`));          // and over the road
+  // ground floor details
+  const pier = (a, b) => P(R(a, b, 0, H.gf + 10, `fill="${pierCol}" ${line}`));
+  if (road) {
+    const c5 = colBox(COLS[5]), c6 = colBox(COLS[6]), c8 = colBox(COLS[8]);
+    const shut = (a, b) => { let s = R(a, b, g, g + 10, 'fill="#a5a9ae" stroke="#7d8288" stroke-width="0.06"'); for (let y = g + 0.35; y < g + 10; y += 0.35) s += `<path d="M${shN(a)} ${Y(y)}H${shN(b)}" stroke="#8f949a" stroke-width="0.03"/>`; return s + R(a, b, g, g + 0.25, 'fill="#6f747a"'); };
+    P(shut(-c5.z0, -c6.z1), shut(-c6.z0, -c8.z1));
+    for (const C of [c5, c6, c8]) pier(-C.z1, -C.z0);
+    if (c.gfPaint === 'grey') P(R(GF[0], GF[1], H.gf + 10, fS, `fill="${pierCol}"`));
+    P(R(GF[0], GF[1], 0, g, `fill="${shShade(gfCol, 0.85)}"`));                                           // the plinth
+  } else {
+    const c8 = colBox(COLS[8]), c9 = colBox(COLS[9]), c10 = colBox(COLS[10]), cw = cwV(c), ua = U(CW.x1, 0), ub = U(CW.x0, 0);
+    if (cw === 'window') P(win(U(CW.w1, 0), U(CW.w0, 0), g + CW.sill, g + CW.head), R(U(CW.w1, 0) - 0.2, U(CW.w0, 0) + 0.2, g + CW.sill - 0.15, g + CW.sill, 'fill="#cfcac0"'));
+    else if (cw === 'garden') P(R(ua + 0.3, ub - 0.3, g + 0.3, g + 9.6, 'fill="#5f7d4a"'), R(ua + 0.3, ub - 0.3, g + 0.3, g + 2.0, 'fill="#8a6b4e"'));
+    else if (cw === 'mural') P(`<defs><linearGradient id="shMur" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#e0a458"/><stop offset="0.5" stop-color="#c8553d"/><stop offset="1" stop-color="#2d6a73"/></linearGradient></defs>`, R(ua + 0.4, ub - 0.4, g + 0.8, g + 9.4, 'fill="url(#shMur)"'));
+    else if (cw === 'jaali') { P(R(ua + 0.3, ub - 0.3, g + 0.5, g + 9.5, 'fill="#2e2f33"')); for (let u = ua + 0.8; u < ub - 0.5; u += 0.7) for (let y = g + 1.0; y < g + 9.2; y += 0.7) P(`<circle cx="${shN(u)}" cy="${Y(y)}" r="0.18" fill="#f2c98a" opacity="0.8"/>`); }
+    const gx0 = U(c9.x0, 0), gx1 = U(c10.x1, 0);                // the gate between its piers, and the jaali over it
+    P(R(gx0, gx1, 0, gB, 'fill="#3b3d41"'));
+    let gs = R(gx0, gx1, 0.1, 7.6, `fill="${gateCol}"`); for (let u = gx0 + 0.45; u < gx1 - 0.2; u += 0.45) gs += `<path d="M${shN(u)} ${Y(0.3)}V${Y(7.4)}" stroke="${shShade(gateCol, 0.6)}" stroke-width="0.07"/>`; P(gs);
+    if (c.gateJaal) { P(R(gx0, gx1, 7.8, gB - 0.1, `fill="${shShade(gateCol, 0.75)}"`)); for (let u = gx0 + 0.5; u < gx1 - 0.3; u += 0.6) P(`<path d="M${shN(u)} ${Y(8.0)}L${shN(u + 0.3)} ${Y(gB - 0.3)}" stroke="${shShade(gateCol, 1.25)}" stroke-width="0.06"/>`); }
+    for (const C of [c8, c9, c10]) pier(U(C.x1, 0), U(C.x0, 0));
+    if (c.gfPaint === 'grey') P(R(GF[0], GF[1], gB, fS, `fill="${pierCol}"`));
+  }
+  // cladding, in the pattern of each part's finish; stone panels with their frames; stone piers
+  for (const rec of CLD.areas) {
+    if (!exVis(rec.vis) || !rec.rects) continue;
+    const id = CL_LIB[CLD.cfg[rec.z]] ? CLD.cfg[rec.z] : 'noir';
+    for (const r of rec.rects) {
+      if (r.face !== (road ? 'E' : 'N')) continue;
+      const a = U(r.a[0], r.a[1]), b = U(r.b[0], r.b[1]);
+      P(R(Math.min(a, b), Math.max(a, b), r.y0, r.y1, `fill="${pat(id)}" stroke="${shShade(CL_LIB[id][5][0], 0.6)}" stroke-width="0.03"`));
+    }
+  }
+  const stoneId = 'st-' + (cfg.stone === 'none' ? 'marble' : cfg.stone);
+  for (const e of EX.elev || []) {
+    if (e.part && !e.part.g.visible) continue;
+    if (road ? e.face !== 'E' : e.face === 'E') continue;
+    if (e.k === 'stone') P(R(e.u0, e.u1, e.y0, e.y1, cfg.stone === 'none' ? `fill="${shShade(paint, 0.94)}"` : `fill="${pat(stoneId)}"`));
+    else if (e.k === 'frame') { const col = e.mat === 'frames' ? frm : e.mat === 'woodpaint' ? '#c9a27a' : acc; P(`<path d="M${shN(e.u0 - e.w / 2)} ${Y(e.y0 - (e.noSill ? 0 : e.w / 2))}V${Y(e.y1 + e.w / 2)}H${shN(e.u1 + e.w / 2)}V${Y(e.y0 - (e.noSill ? 0 : e.w / 2))}${e.noSill ? '' : 'Z'}" fill="none" stroke="${col}" stroke-width="${shN(e.w)}"/>`); }
+  }
+  // windows on the front faces
+  for (const o of OPENINGS) {
+    if ((o.vis && !o.vis()) || o.y0 > H.rf || !onFace(o.x, o.z)) continue;
+    const uc = U(o.x, o.z), back = uc > BAL[0] && uc < BAL[1] && o.y0 >= H.ff - 0.5 && (road ? Math.abs(o.x) < 1.2 : Math.abs(o.z - zNo(o.x)) < 1.2);
+    if (!back && !(!road && uc > U(CW.x1, 0) - 0.1 && uc < U(CW.x0, 0) + 0.1 && o.y0 < H.ff)) P(win(uc - o.w / 2, uc + o.w / 2, o.y0, o.y1));
+  }
+  // the balcony's railing, in front
+  const rTop = H.ff + 3.4, rl = c.railing;
+  if (rl === 'glass') { P(R(BAL[0], BAL[1], H.ff, rTop, 'fill="#cfe2e8" opacity="0.55" stroke="#8a949b" stroke-width="0.05"')); for (let u = BAL[0] + 0.15; u <= BAL[1]; u += 4) P(R(u - 0.06, u + 0.06, H.ff, rTop, 'fill="#7f878e"')); }
+  else if (rl === 'ms' || rl === 'msJaali') { let s = ''; if (rl === 'ms') for (let u = BAL[0] + 0.2; u < BAL[1]; u += 0.42) s += `<path d="M${shN(u)} ${Y(H.ff)}V${Y(rTop)}" stroke="#2b2d30" stroke-width="0.06"/>`; else s = R(BAL[0], BAL[1], H.ff + 0.3, rTop - 0.2, 'fill="#2b2d30" opacity="0.75"'); P(s, R(BAL[0], BAL[1], H.ff + 0.25, H.ff + 0.35, 'fill="#2b2d30"')); }
+  else if (rl === 'clay') { P(R(BAL[0], BAL[1], H.ff, rTop, 'fill="#b0603e"')); for (let u = BAL[0] + 0.4; u < BAL[1]; u += 0.55) for (let y = H.ff + 0.45; y < rTop - 0.2; y += 0.55) P(`<rect x="${shN(u - 0.15)}" y="${Y(y + 0.15)}" width="0.3" height="0.3" fill="#3a2a22" transform="rotate(45 ${shN(u)} ${Y(y)})"/>`); }
+  P(R(BAL[0], BAL[1], rTop - 0.12, rTop + 0.05, `fill="${c.railCap ? frm : '#5c6268'}"`));
+  // slab bands, the parapet and its coping, on top of everything
+  const deep = c.band === 'frame', bandCol = c.band === 'none' ? shShade(paint, 0.93) : acc;
+  P(R(FF[0], FF[1], fS - (deep ? 0.35 : 0), H.ff + (deep ? 0.2 : 0), `fill="${bandCol}" ${line}`), R(FF[0], FF[1], rS - (deep ? 0.35 : 0), H.rf + (deep ? 0.2 : 0), `fill="${bandCol}" ${line}`));
+  P(R(FF[0], FF[1], H.rf + (deep ? 0.2 : 0), exYP - 0.18, `fill="${paint}" ${line}`), R(FF[0] - 0.15, FF[1] + 0.15, exYP - 0.18, exYP, `fill="${deep ? acc : '#d9d6cf'}" ${line}`));
+  // soft shadows: under the first floor's slab on the ground floor, under the roof slab inside the balcony
+  P(`<defs><linearGradient id="shSh" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>`);
+  P(R(GF[0], GF[1], fS - 1.4, fS, 'fill="url(#shSh)"'), R(BAL[0], BAL[1], rS - 1.6, rS, 'fill="url(#shSh)"'), R(FF[0], FF[1], exYP - 0.6, exYP - 0.18, 'fill="url(#shSh)" opacity="0.5"'));
+  // levels at the left, the overall sizes
+  for (const [y, t] of [[0, road ? 'road' : 'lane'], [g, 'ground floor'], [H.ff, 'first floor'], [H.rf, 'terrace'], [exYP, 'parapet top'], [H.mumty, 'mumty roof']]) {
+    P(`<path d="M${shN(L0 - 0.55)} ${Y(y + 0.55)}L${shN(L0 + 0.55)} ${Y(y + 0.55)}L${shN(L0)} ${Y(y)}Z" fill="#3d4147"/><path d="M${shN(L0 + 0.7)} ${Y(y)}H${shN(u0 - 0.3)}" stroke="#8a8f96" stroke-width="0.04" stroke-dasharray="0.3 0.2"/>`);
+    P(`<text x="${shN(L0 - 0.9)}" y="${Y(y - 0.18)}" class="sh-t" font-size="0.62" font-weight="800" text-anchor="end" fill="#2a2b2e">${y < 0.01 ? '±0′-0″' : '+' + shFt(y)}</text><text x="${shN(L0 - 0.9)}" y="${Y(y - 0.95)}" class="sh-t" font-size="0.5" text-anchor="end" fill="#6d7177">${t}</text>`);
+  }
+  P(`<g class="sh-dim">${[shDimSVG([GF[0], 0], [GF[1], 0], -2.4), shDimSVG([FF[0], -exYP], [FF[1], -exYP], 2.0), shDimSVG([u1 + 3.5, 0], [u1 + 3.5, -exYP], 0), shDimSVG([u1 + 6.5, 0], [u1 + 6.5, -H.mumty], 0)].join('')}</g>`);
+  const svgDefs = `<defs>${[...defs.values()].join('')}</defs>`;
+  return `<svg class="sh-svg" viewBox="${shN(vx0)} ${shN(vy0)} ${shN(vx1 - vx0)} ${shN(vy1 - vy0)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${road ? 'Road' : 'Lane'}-side elevation">${svgDefs}${out.join('')}</svg>`;
+}
+function shElevView(side) {
+  const road = side === 'road', c = EX.feat, cfg = EX.cfg, defs = new Map(), sw = [];
+  const paint = EX.PAINT[cfg.paint] || EX.PAINT.white, acc = EX.ACCENT[cfg.accent] || EX.ACCENT.charcoal, frm = EX.FRAMES[cfg.frames] || EX.FRAMES.wood;
+  const chip = (fill, name, note) => sw.push(`<li><svg viewBox="0 0 3 2" aria-hidden="true"><rect width="3" height="2" fill="${fill}"/></svg><span>${shEsc(name)}${note ? `<em>${shEsc(note)}</em>` : ''}</span></li>`);
+  chip(paint.hex, paint.label + ' paint', 'walls');
+  if (c.gfPaint === 'grey') chip('#9a9da1', 'Grey paint', 'piers and beams'); else if (c.gfPaint === 'twoTone') chip('#bab2a7', 'Warm grey paint', 'the ground floor');
+  if (c.band !== 'none') chip(acc.hex, acc.label + ' bands', c.band === 'frame' ? 'deep slab bands and the coping' : 'at the slabs');
+  const seen = new Set();
+  for (const rec of CLD.areas) {
+    if (!exVis(rec.vis) || !rec.rects || !rec.rects.some(r => r.face === (road ? 'E' : 'N'))) continue;
+    const id = CL_LIB[CLD.cfg[rec.z]] ? CLD.cfg[rec.z] : 'noir'; if (seen.has(id)) continue; seen.add(id);
+    const p = shPat(id); defs.set(p.id, p.def);
+    sw.push(`<li><svg viewBox="0 0 3 2" aria-hidden="true"><rect width="3" height="2" fill="url(#${p.id})"/></svg><span>${shEsc(CL_LIB[id][1])}<em>${shEsc((CL_KINDS.find(k => k[0] === CL_LIB[id][0]) || [0, ''])[1].toLowerCase())}</em></span></li>`);
+  }
+  if (cfg.stone !== 'none' && (EX.elev || []).some(e => e.k === 'stone' && (!e.part || e.part.g.visible) && (road ? e.face === 'E' : e.face !== 'E'))) {
+    const p = shPat('st-' + cfg.stone); defs.set(p.id, p.def);
+    sw.push(`<li><svg viewBox="0 0 3 2" aria-hidden="true"><rect width="3" height="2" fill="url(#${p.id})"/></svg><span>${shEsc((EX.STONES[cfg.stone] || EX.STONES.marble).label)}<em>stone panels</em></span></li>`);
+  }
+  chip(frm.hex, frm.label + ' frames', 'windows' + (road ? '' : ' and the gate'));
+  const rl = EX.CHOICES.railing.find(x => x[0] === c.railing) || EX.CHOICES.railing[0];
+  chip({ glass: '#cfe2e8', ms: '#2b2d30', msJaali: '#3a3c40', clay: '#b0603e' }[rl[0]] || '#888', rl[1] + ' railing', 'round the balcony');
+  const lv = [[0, road ? 'Road' : 'Lane'], [H.gf, 'Ground floor'], [H.ff, 'First floor'], [H.rf, 'Terrace'], [exYP, 'Parapet top'], [H.mumty, 'Mumty roof']];
+  const row = (k, v) => `<div class="sh-tbr"><span>${k}</span><b>${v}</b></div>`;
+  return `<div class="sh-pv">
+<div class="sh-paper"><div class="sh-plan" tabindex="0" role="img" aria-label="${road ? 'Road' : 'Lane'}-side elevation: drag to move, scroll or pinch to zoom">${shElevSVG(side)}</div>
+<div class="sh-zoom"><button type="button" data-z="in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" data-z="out" aria-label="Zoom out" title="Zoom out (−)">−</button><button type="button" data-z="fit" class="wide" title="Fit (0)">Fit</button></div>
+<div class="sh-hint">Drag to move · scroll or pinch to zoom</div></div>
+<aside class="sh-side">
+<div class="sh-tb"><small>${shEsc(SH_PROJECT)}</small><h3>${road ? 'Road-side elevation' : 'Lane-side elevation'}</h3>
+${row('Looking', road ? 'west, from Panjabi Colony Road' : 'south, from the lane')}${lv.map(([y, t]) => row(t, y < 0.01 ? '±0′-0″' : '+' + shFt(y))).join('')}
+${row('Drawn', shToday())}</div>
+<div class="sh-sec"><h4>Finishes on this face</h4><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${[...defs.values()].join('')}</defs></svg><ul class="sh-key sh-fin">${sw.join('')}</ul></div>
+<p class="sh-fine">The street face as you have it: paint, bands, cladding and stone where the model has them, windows, doors, the shutters${road ? '' : ', the gate and the corner shop wall'}, the balcony and its railing, and the mumty with the tanks behind the parapet. Lights, grills, planters and AC units are left out. Levels are from the ${road ? 'road' : 'lane'}.</p>
+</aside></div>`;
+}
 
 /* ---------------- lights, sky, sun ----------------
    Levels were calibrated against a numeric port of the r170 Sky shader + AgX (see p9_render.js): sunlit white wall

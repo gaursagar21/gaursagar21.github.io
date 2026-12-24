@@ -3316,6 +3316,25 @@ function stairWin(y0, yT, m) {
   sillW(SW0, SW1, zBw, zS, y0, y0 + SWS, m); lintel(SW0, SW1, zBw, zS, y0 + SWH, yT, m);
   windowAt((SW0 + SW1) / 2, (zBw + zS) / 2, 0, SW1 - SW0, y0 + SWS, y0 + SWH, zBw - zS, { glass: CU_FROST, kind: 'internal', panes: 3 });
 }
+// Windows in the two first-floor toilets (both clear of their exhaust fans and shower glass, sill 6'-0", head 8'-0" in
+// line with the door heads):
+// - toilet 1 (the master's): 3'-0" x 2'-0" in its wall on the stair well, over the WC; frosted, so private both ways,
+//   and it slides open for air onto the stair. Internal: it borrows the skylight's daylight, no sky of its own.
+// - toilet 2: 2'-6" x 2'-0" onto the balcony, between the shower glass and the fan; clear glass, too high to see in.
+const TWIN1 = { x0: -32.0, x1: -29.0, sill: 6.0, head: 8.0 }, TWIN2 = { x0: -24.4, x1: -21.9, sill: 6.0, head: 8.0 };
+function toiletWinsFF(y0, yT, WI, WX) {
+  const A1 = TWIN1, A2 = TWIN2, t = T9 * nrm;
+  // toilet 1 / stair well wall (zStN1-zStN2)
+  W(xWi, A1.x0, zStN1, zStN2, y0, yT, WI); W(A1.x1, xStE2, zStN1, zStN2, y0, yT, WI);
+  sillW(A1.x0, A1.x1, zStN1, zStN2, y0, y0 + A1.sill, WI); lintel(A1.x0, A1.x1, zStN1, zStN2, y0 + A1.head, yT, WI);
+  windowAt((A1.x0 + A1.x1) / 2, (zStN1 + zStN2) / 2, 0, A1.x1 - A1.x0, y0 + A1.sill, y0 + A1.head, zStN1 - zStN2, { glass: CU_FROST, kind: 'internal', panes: 2 });
+  // toilet 2 / balcony wall (zNo, perimeter)
+  WN(zNo, xStE2, A2.x0, 0, t, y0, yT, WX); WN(zNo, A2.x1, xT2e2, 0, t, y0, yT, WX);
+  slant(zNo, A2.x0, A2.x1, 0, t, y0, y0 + A2.sill, WX); coll([[A2.x0, zNo(A2.x0)], [A2.x1, zNo(A2.x1)], [A2.x1, zNo(A2.x1) + t], [A2.x0, zNo(A2.x0) + t]], y0, y0 + A2.sill); COLL[COLL.length - 1].wall = true;
+  slant(zNo, A2.x0, A2.x1, 0, t, y0 + A2.head, yT, WX);
+  const cx = (A2.x0 + A2.x1) / 2;
+  windowAt(cx, zNo(cx) + t / 2, ANG, (A2.x1 - A2.x0) * nrm, y0 + A2.sill, y0 + A2.head, T9, { panes: 2 });
+}
 // Curtains for those two high windows (Ground floor › Guest room, First floor › Bedroom 1), on the room side: one choice
 // for each window. Every style is built once per window (hwBuild, from the floor builders) and the choice shows one.
 const CU_HW = { guest: 'roller', bed1: 'roman', g: { guest: {}, bed1: {} }, pk: { guest: [], bed1: [] } };   // pk: what a tap in Design picks
@@ -3555,27 +3574,35 @@ function stairCascade() {
 // above a brass strip at 4'-0" (the colour chosen for the tiles stays below). Built hidden; the option shows it.
 const CU_DADO = { on: false, groups: [] };
 const CU_DADO_UP = arch({ map: t.bathW, roughness: 0.2 }), CU_DADO_TRIM = arch({ color: 0xb8914f, metalness: 0.85, roughness: 0.32 });
-function tileRoom(x0, x1, z0, z1, y, h, m, door, skip = [], parent = null) {
+function tileRoom(x0, x1, z0, z1, y, h, m, door, skip = [], parent = null, win = null) {
   const e = 0.03, segs = [];
-  const seg = (side, a, b, ya) => {
-    segs.push([side, a, b, ya]); if (ya) return;
-    if (side === 'w') bxr(x0, x0 + e, y, y + h, a, b, m); if (side === 'e') bxr(x1 - e, x1, y, y + h, a, b, m);
-    if (side === 's') bxr(a, b, y, y + h, z1 - e, z1, m); if (side === 'n') bxr(a, b, y, y + h, z0, z0 + e, m);
+  // seg: tiles over [a,b] along a side; ya: they start above the floor there (over a door, drawn by the caller), yb: they
+  // stop below the top (under a window's sill)
+  const seg = (side, a, b, ya, yb) => {
+    segs.push([side, a, b, ya, yb]); if (ya) return;
+    const top = yb || y + h;
+    if (side === 'w') bxr(x0, x0 + e, y, top, a, b, m); if (side === 'e') bxr(x1 - e, x1, y, top, a, b, m);
+    if (side === 's') bxr(a, b, y, top, z1 - e, z1, m); if (side === 'n') bxr(a, b, y, top, z0, z0 + e, m);
   };
   for (const side of ['w', 'e', 's', 'n']) {
     if (skip.includes(side)) continue;
     const [a, b] = side === 'w' || side === 'e' ? [z0, z1] : [x0, x1];
-    if (door && door.side === side) { const lo = Math.min(door.a, door.b), hi = Math.max(door.a, door.b); seg(side, a, lo); seg(side, hi, b); seg(side, lo, hi, y + DH); bxr(side === 'w' ? x0 : side === 'e' ? x1 - e : lo, side === 'w' ? x0 + e : side === 'e' ? x1 : hi, y + DH, y + h, side === 's' ? z1 - e : side === 'n' ? z0 : lo, side === 's' ? z1 : side === 'n' ? z0 + e : hi, m); }
+    if (win && win.side === side) {               // a window: full height either side, below the sill under it, above the head over it
+      const lo = Math.min(win.a, win.b), hi = Math.max(win.a, win.b);
+      seg(side, a, lo); seg(side, hi, b); seg(side, lo, hi, 0, Math.min(win.y0, y + h));
+      if (win.y1 < y + h - 0.02) { seg(side, lo, hi, win.y1); bxr(side === 'w' ? x0 : side === 'e' ? x1 - e : lo, side === 'w' ? x0 + e : side === 'e' ? x1 : hi, win.y1, y + h, side === 's' ? z1 - e : side === 'n' ? z0 : lo, side === 's' ? z1 : side === 'n' ? z0 + e : hi, m); }
+    } else if (door && door.side === side) { const lo = Math.min(door.a, door.b), hi = Math.max(door.a, door.b); seg(side, a, lo); seg(side, hi, b); seg(side, lo, hi, y + DH); bxr(side === 'w' ? x0 : side === 'e' ? x1 - e : lo, side === 'w' ? x0 + e : side === 'e' ? x1 : hi, y + DH, y + h, side === 's' ? z1 - e : side === 'n' ? z0 : lo, side === 's' ? z1 : side === 'n' ? z0 + e : hi, m); }
     else seg(side, a, b);
   }
   const yd = y + 4.0, f = e + 0.006;
   const g = withBatch(new THREE.Group(), () => {
-    for (const [side, a, b, ya] of segs) {
-      const y0 = Math.max(yd, ya || 0), trim = !ya; if (y0 > y + h - 0.02) continue;
-      if (side === 'w') { bxr(x0 + e, x0 + f, y0, y + h, a, b, CU_DADO_UP); if (trim) bxr(x0 + e, x0 + e + 0.04, yd - 0.06, yd + 0.1, a, b, CU_DADO_TRIM); }
-      if (side === 'e') { bxr(x1 - f, x1 - e, y0, y + h, a, b, CU_DADO_UP); if (trim) bxr(x1 - e - 0.04, x1 - e, yd - 0.06, yd + 0.1, a, b, CU_DADO_TRIM); }
-      if (side === 's') { bxr(a, b, y0, y + h, z1 - f, z1 - e, CU_DADO_UP); if (trim) bxr(a, b, yd - 0.06, yd + 0.1, z1 - e - 0.04, z1 - e, CU_DADO_TRIM); }
-      if (side === 'n') { bxr(a, b, y0, y + h, z0 + e, z0 + f, CU_DADO_UP); if (trim) bxr(a, b, yd - 0.06, yd + 0.1, z0 + e, z0 + e + 0.04, CU_DADO_TRIM); }
+    for (const [side, a, b, ya, yb] of segs) {
+      const y0 = Math.max(yd, ya || 0), y1 = yb || y + h, trim = !ya && y1 > yd + 0.1; if (y0 > y1 - 0.02) { if (!trim) continue; }
+      const up = y1 > y0 + 0.02;
+      if (side === 'w') { if (up) bxr(x0 + e, x0 + f, y0, y1, a, b, CU_DADO_UP); if (trim) bxr(x0 + e, x0 + e + 0.04, yd - 0.06, yd + 0.1, a, b, CU_DADO_TRIM); }
+      if (side === 'e') { if (up) bxr(x1 - f, x1 - e, y0, y1, a, b, CU_DADO_UP); if (trim) bxr(x1 - e - 0.04, x1 - e, yd - 0.06, yd + 0.1, a, b, CU_DADO_TRIM); }
+      if (side === 's') { if (up) bxr(a, b, y0, y1, z1 - f, z1 - e, CU_DADO_UP); if (trim) bxr(a, b, yd - 0.06, yd + 0.1, z1 - e - 0.04, z1 - e, CU_DADO_TRIM); }
+      if (side === 'n') { if (up) bxr(a, b, y0, y1, z0 + e, z0 + f, CU_DADO_UP); if (trim) bxr(a, b, yd - 0.06, yd + 0.1, z0 + e, z0 + e + 0.04, CU_DADO_TRIM); }
     }
   });
   (parent || (y < H.ff - 1 ? G.gf : G.ff)).add(g); g.visible = CU_DADO.on; CU_DADO.groups.push(g);
@@ -3852,14 +3879,13 @@ function buildFF() {
     // toilet 2
     W(xStE2, T2a, zT2a, zT2b, y0, yT, WI); W(T2b, xT2e2, zT2a, zT2b, y0, yT, WI); lintel(T2a, T2b, zT2a, zT2b, y0 + DH, yT, WI);
     W(xT2e1, xT2e2, zT2b, zNi(xT2e2), y0, yT, WI);
-    WN(zNo, xStE2, xT2e2, 0, T9 * nrm, y0, yT, WX);
-    slant(zNo, xT2e2, xShB1, 0, T9 * nrm, y0 + WH, yT, WX);
+    slant(zNo, xT2e2, xShB1, 0, T9 * nrm, y0 + WH, yT, WX);   // (toilet 2's balcony wall, with its window: toiletWinsFF)
     // bedroom 2 east wall (door to living, wall with toilet 2, door to balcony)
     W(xStE1, xStE2, MDa, zNo(xStE1), y0, yT, WI); lintel(xStE1, xStE2, zT1b, MDa, y0 + DH, yT, WI); lintel(xStE1, xStE2, zNo(xStE1), zPi(xStE1), y0 + DH, yT, WX);
     // the stair is open to the living room (no wall or door, just a beam above, as on the ground floor); toilet 1 east wall
     lintel(xStE1, xStE2, zS, zStN1, y0 + 10.0, yT, WI); W(xStE1, xStE2, zStN1, zT1a, y0, yT, WI);
     stairWin(y0, yT, WI); lintel(B1D, xSEei, zBw, zS, y0 + DH, yT, WI);   // wall on the stair, with its window
-    W(xWi, xStE2, zStN1, zStN2, y0, yT, WI);
+    toiletWinsFF(y0, yT, WI, WX);                            // toilet 1's wall on the stair well and toilet 2's on the balcony, with their windows
     W(xWi, ATa, zT1a, zT1b, y0, yT, WI); W(ATb, xStE2, zT1a, zT1b, y0, yT, WI); lintel(ATa, ATb, zT1a, zT1b, y0 + DH, yT, WI);
     // bedroom 2 projected north wall: the stretch that holds the window is one of its sizes (mbwBuildFF, after this batch)
     WN(zPo, xWi, MBW_X0, 0, T4 * nrm, y0, yT, WX); WN(zPo, MBW_XM, xStE2, 0, T4 * nrm, y0, yT, WX);
@@ -3868,7 +3894,7 @@ function buildFF() {
     // toilets above the tiles, kitchen
     cuSkin('z', xWi, zS, zStN1, 1, y0, yT, WI); cuSkin('x', zS, xWi, xSEo, -1, y0, yT, WI);
     cuSkin('z', xWi, zStN2, zT1a, 1, y0 + 7.5, yC, WI);
-    cuSkinN(zNi, xStE2, xT2e1, 1, y0 + 7.5, yC, WI);
+    cuSkinN(zNi, xStE2, xT2e1, 1, y0 + 7.5, yC, WI, [[TWIN2.x0, TWIN2.x1, y0 + TWIN2.sill, y0 + TWIN2.head]]);
     { const c10 = colBox(COLS[10]); cuSkin('x', c10.z1, xStE2, c10.x1, 1, y0 + 7.5, yC, WI); bxr(xStE2, c10.x1, y0, y0 + 7.5, c10.z1, c10.z1 + 0.03, A.bathW); }
     cuSkin('x', zS, xShB2, xNEe, -1, y0, yC, WI);                                   // the rest of the kitchen is in its versions (p3b)
     // living + dining
@@ -3916,9 +3942,10 @@ function buildFF() {
     floorP([[xStE2, zT2b], [xT2e1, zT2b], [xT2e1, zNi(xT2e1)], [xStE2, zNi(xStE2)]], y0, FL.cuBath);
     floorP([[xStE2, zNo(xStE2)], [0, zNo(0)], [0, zK2], [EAST_FF, zK2], [EAST_FF, zPo(EAST_FF)], [xStE2, zPo(xStE2)]], y0, FL.kota);
     floorR(xStE1, xStE2, zS, zStN1, y0, A.cuStair);   // the strip along the stair's open edge, under the beam: the stair arrives and leaves here
-    tileRoom(xWi, xStE1, zT1a, zStN2, y0, 7.5, A.bathW2, { side: 'n', a: ATa, b: ATb });
+    tileRoom(xWi, xStE1, zT1a, zStN2, y0, 7.5, A.bathW2, { side: 'n', a: ATa, b: ATb }, [], null, { side: 's', a: TWIN1.x0, b: TWIN1.x1, y0: y0 + TWIN1.sill, y1: y0 + TWIN1.head });
     tileRoom(xStE2, xT2e1, zNi(xStE2), zT2b, y0, 7.5, A.bathW, { side: 's', a: T2a, b: T2b }, ['n']);
-    slant(zNi, xStE2, xT2e1, 0, 0.03, y0, y0 + 7.5, A.bathW);
+    slant(zNi, xStE2, TWIN2.x0, 0, 0.03, y0, y0 + 7.5, A.bathW); slant(zNi, TWIN2.x1, xT2e1, 0, 0.03, y0, y0 + 7.5, A.bathW);   // round toilet 2's window
+    slant(zNi, TWIN2.x0, TWIN2.x1, 0, 0.03, y0, y0 + TWIN2.sill, A.bathW);
     for (const [x, z] of [[-20, -5], [-20, -14], [-5, -5.2], [-30.3, 4.8], [-33, -23], [-6.8, -17], [-33, -13.2], [-22.6, -22.8], [-15.7, -22.6]]) ceilingLight(x, z, yT - H.slab);
     stairs(y0, false);
     doorway('x', (zBw + zS) / 2, xSEei, B1D, T4, y0, { side: 1, open: 95 });
@@ -4320,7 +4347,9 @@ function exShellFF() {
   // balcony slab edge (north + east); the kitchen box (east) is one of the kitchen versions (p3b: kitBuildExt)
   slant(zPo, xStE2, EAST_FF + o, -o, 0, ys, f, m); bxr(EAST_FF, EAST_FF + o, ys, f, zPo(EAST_FF) - o, zK2, m);
   // walls behind the balcony: north at zNo (toilet 2, living glazing head, bedroom 3), east at x = 0, ends
-  slant(zNo, xStE2, xT2e2, -o, 0, f, yt, m); slant(zNo, xT2e2, xShB1, -o, 0, f + WH, yt, m); slant(zNo, xShB1, o, -o, 0, f, yt, m);
+  slant(zNo, xStE2, TWIN2.x0, -o, 0, f, yt, m); slant(zNo, TWIN2.x1, xT2e2, -o, 0, f, yt, m);                    // toilet 2, round its window (p3)
+  slant(zNo, TWIN2.x0, TWIN2.x1, -o, 0, f, f + TWIN2.sill, m); slant(zNo, TWIN2.x0, TWIN2.x1, -o, 0, f + TWIN2.head, yt, m);
+  slant(zNo, xT2e2, xShB1, -o, 0, f + WH, yt, m); slant(zNo, xShB1, o, -o, 0, f, yt, m);
   bxr(0, o, f, yt, dw0FF, zK2, m); bxr(0, o, f + WH, yt, dw1FF, dw0FF, m); bxr(0, o, f, yt, zNo(0), dw1FF, m);
   bxr(xStE2, xStE2 + o, f, yt, zPo(xStE2), zPi(xStE2), m); bxr(xStE2, xStE2 + o, f + DH, yt, zPi(xStE2), zNo(xStE2), m);
   // party walls
@@ -5214,7 +5243,8 @@ function buildCladding() {
   // the walls behind the corner balcony (floor to soffit): bedroom 3's two walls, or all of them
   const lg = [[uN(xShB1), uN(xT2e2), f, f + WH]], dg = [[-dw0FF, -dw1FF, f, f + WH]], east = m => clSlabs(FE(0), m, [[uK2, -zNo(0) + F, f, yt, dg]]);
   clZone('back', 'back.corner', 'ff', c => c.clBack === 'corner', m => clSlabs(FN(zNo), m, [[-F, uN(xShB1), f, yt]]) + east(m));
-  clZone('back', 'back.all', 'ff', c => c.clBack === 'all', m => clSlabs(FN(zNo), m, [[-F, uN(xStE2), f, yt, lg]]) + east(m));
+  const tw2 = [uN(TWIN2.x1), uN(TWIN2.x0), f + TWIN2.sill, f + TWIN2.head];                                   // toilet 2's window (p3)
+  clZone('back', 'back.all', 'ff', c => c.clBack === 'all', m => clSlabs(FN(zNo), m, [[-F, uN(xStE2), f, yt, [...lg, tw2]]]) + east(m));
   // the street parapets: a band from the roof slab to the coping
   const yp0 = r - 0.5, yp1 = exYP - 0.07;
   clZone('top', 'top.band', 'rf', c => c.clTop === 'band', m => clSlabs(FN(zPo), m, [[uN(EAST_FF) - F, uN(xWo), yp0, yp1]]) + clSlabs(FE(EAST_FF), m, [[0.05, -zPo(EAST_FF) + F, yp0, yp1]]));
@@ -16897,6 +16927,13 @@ function shPlanSVG(f, o = {}) {
     const th = Math.max(0.3, Number(o.th) || 0.5), q = (u, v) => shAt(o.x, o.z, o.rot, u, v), h = o.w / 2;
     P(`<polygon points="${shPts([q(-h, -th / 2), q(h, -th / 2), q(h, th / 2), q(-h, th / 2)])}"/>`);
     P(`<polyline points="${shPts([q(-h, 0), q(h, 0)])}" fill="none"/>`);
+  }
+  P(`</g>`);
+  // high windows (the sill above the cut: the toilets' windows, the frosted strips onto the stair): dashed, over the wall
+  P(`<g stroke="#3f6fa8" stroke-width="0.045" stroke-dasharray="0.22 0.14" fill="none">`);
+  for (const wn of WINS) {
+    if (!(wn.y0 > cut) || wn.y0 > yF + 9 || wn.y0 < yF || !vis(wn.hold)) continue;
+    for (const sl of wn.slots || []) P(`<polygon points="${shPts(sl)}"/>`);
   }
   P(`</g>`);
   // doors: the leaf open square to the wall and its swing

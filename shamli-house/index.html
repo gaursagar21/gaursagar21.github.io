@@ -7586,11 +7586,13 @@ function wtrInit() {
     for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) { x2.beginPath(); x2.arc(px + ox, py + oy, rad, 0, 6.283); x2.stroke(); }
   }
   WTR.rip = TX(c2, 1, true); WTR.rip.repeat.set(1.5, 1.5);
+  WTR.flow.userData.anim = WTR.rip.userData.anim = true;          // they slide every frame: photo mode (p11) ignores that
   WTR.sheet = std({ color: 0xe8f6fa, map: WTR.flow, transparent: true, opacity: 0.9, roughness: 0.06, metalness: 0.1, emissive: 0x7898a0, emissiveIntensity: 0.2, depthWrite: false, side: THREE.DoubleSide });
   WTR.pool = std({ color: 0xa6cbd3, map: WTR.rip, roughness: 0.03, metalness: 0.35, transparent: true, opacity: 0.95 });
 }
 hook('frame', dt => {
   if (!WTR.sheet || !WTR.on) return;
+  if (typeof PH === 'object' && PH && PH.st !== 'idle') return;      // still water for a photograph: the picture would restart each time it moved
   WTR.t += Math.min(Number(dt) || 0, 0.1);
   WTR.flow.offset.y = (WTR.t * 1.1) % 1;
   WTR.rip.offset.set(Math.sin(WTR.t * 0.37) * 0.05, (WTR.t * 0.025) % 1);
@@ -12598,7 +12600,8 @@ function phMatSig(list) {
     for (const k of PH_TEXKEYS) {
       const t = m[k];
       if (!t) { out.push(-1); continue; }
-      out.push(t.id, t.version || 0, t.repeat ? t.repeat.x : 0, t.repeat ? t.repeat.y : 0, t.offset ? t.offset.x : 0, t.offset ? t.offset.y : 0, t.rotation || 0);
+      const still = !(t.userData && t.userData.anim);             // an animated texture's sliding (the water) is not a change to the picture
+      out.push(t.id, t.version || 0, t.repeat ? t.repeat.x : 0, t.repeat ? t.repeat.y : 0, still && t.offset ? t.offset.x : 0, still && t.offset ? t.offset.y : 0, t.rotation || 0);
     }
   }
   return out;

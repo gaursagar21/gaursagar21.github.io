@@ -578,7 +578,7 @@ body #tr-map{top:calc(var(--top-h) + 22px)}
   <div id="keyrow"><button class="lnk" id="keyshow" type="button">Keys and gestures <kbd>?</kbd></button></div>
   <div id="keeprow" hidden><span>Your choices stay on this device.</span><button class="btn" id="keepfresh" type="button">Start fresh</button></div>
   <details class="about"><summary>About this model</summary><p>Walls, rooms and sizes follow your two drawings, with the 2′-0″ plinth and 12′-6″ walls. Furniture, finishes, neighbours and solar are ideas to react to.</p><p>Floor views remove the ceiling, so rooms are lit from above. Walk shows real daylight, which comes in only through the stair skylight, the street-side windows, balcony doors and shop fronts.</p></details>
-  <p id="dz-ver">Version 27 Dec 2026, 18:04</p>
+  <p id="dz-ver">Version 27 Dec 2026, 18:19</p>
  </div>
 </div>
 <div id="dz-roompop" class="dz-pop" role="dialog" aria-label="Go to a room" hidden><header><h2>Go to a room</h2><button class="dz-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header><div class="dz-popb dz-rooms" id="dz-roomlist"></div></div>
@@ -15891,7 +15891,7 @@ function phFlatten(m) {
         sub.dispose();
       } else sub.applyMatrix4(m.matrixWorld);
       // surfaces in one plane: the lower ones a hair back (surfRanks, p13), or the rays land on either by chance
-      const rk = mat.userData && mat.userData.rank; if (rk && out) { const a = out.attributes.position, b = out.attributes.normal; if (a && b) for (let k = 0; k < a.count; k++) a.setXYZ(k, a.getX(k) - b.getX(k) * rk * 0.0012, a.getY(k) - b.getY(k) * rk * 0.0012, a.getZ(k) - b.getZ(k) * rk * 0.0012); }
+      const rk = mat.userData && mat.userData.rank; if (rk && out) { const a = out.attributes.position, b = out.attributes.normal; if (a && b) for (let k = 0; k < a.count; k++) a.setXYZ(k, a.getX(k) - b.getX(k) * rk * 0.0003, a.getY(k) - b.getY(k) * rk * 0.0003, a.getZ(k) - b.getZ(k) * rk * 0.0003); }
       if (out) parts.push({ geo: out, mat });
     }
   } finally { base.dispose(); }

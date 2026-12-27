@@ -108,6 +108,20 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .lbl.road small{color:#d5d8dc}
 
 /* ---- HUD surfaces ---- */
+/* the two final facade designs, one tap apart (p4c lkFinBar): top centre, a second row when the top bar is full */
+#dz-fin{left:calc(50% + var(--vx));top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;height:var(--top-h);padding:0 5px 0 13px;border-radius:15px;white-space:nowrap;transition:left .25s ease}
+#dz-fin[hidden]{display:none}
+#dz-fin>span{font-size:12px;font-weight:800;color:var(--muted);margin-right:5px}
+#dz-fin button,.dz-lk-fin button{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 12px 0 7px;border:0;border-radius:11px;background:none;color:var(--ink);font-size:13px;font-weight:800;cursor:pointer}
+#dz-fin button:hover,.dz-lk-fin button:hover{background:var(--tint)}
+#dz-fin button i,.dz-lk-fin button i{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,var(--muted) 20%,transparent);font-style:normal;font-size:12px;flex:none}
+#dz-fin button[aria-pressed=true],.dz-lk-fin button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#dz-fin button[aria-pressed=true] i,.dz-lk-fin button[aria-pressed=true] i{background:rgba(255,255,255,.24)}
+.dz-lk-fin{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
+.dz-lk-fin button{min-height:46px;border:1.5px solid var(--line);background:var(--card);text-align:left;line-height:1.15}
+.dz-lk-old{padding:0 2px;margin:0 0 4px}
+body.dz-open #dz-fin{top:calc(var(--top-h) + 20px)}
+@media (max-width:1240px){#dz-fin{top:calc(var(--top-h) + 20px)}}
 .dz-hud{position:fixed;z-index:12}
 .dz-surf{background:var(--hud);border:1px solid var(--line);box-shadow:var(--sh);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
 .lite .dz-surf,.lite #panel,.lite #tr-map,.lite #slot-actions .btn,.lite #walkhud .btn{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel-solid)}
@@ -406,6 +420,8 @@ body.dz-open.dock-right #tr-map{right:auto;left:12px}
 .dz-lay-where small{font-weight:600;color:var(--muted)}
 #dz-rffacts{margin-top:10px}
 /* the photo card (Photo mode) */
+#dz-fin button em,.dz-lk-fin button em{font-style:normal}
+body:has(#dz-banner:not([hidden])) #dz-fin{display:none}
 #dz-photo{left:calc(50% + var(--vx));bottom:calc(var(--mb-h) + 24px);transform:translateX(-50%);width:min(560px,calc(100vw - 24px));padding:12px 14px;border-radius:20px;transition:left .25s ease}
 .dz-ph-top{display:flex;align-items:center;gap:12px}
 .dz-shutter{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 18px 0 8px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:14.5px;font-weight:800;cursor:pointer;flex:none;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 45%,transparent)}
@@ -535,6 +551,10 @@ body #tr-map{top:calc(var(--top-h) + 22px)}
  :root{--mb-h:62px;--top-h:44px}
  body,body.dz-open,body.dz-open.dock-right{--vx:0px}
  #dz-top{left:8px;right:8px;top:8px}
+ #dz-fin,body.dz-open #dz-fin{left:66px;right:76px;top:calc(var(--top-h) + 16px);transform:none;justify-content:center;padding:0 4px}
+ #dz-fin>span{display:none}
+ #dz-fin button{flex:1;min-width:0;justify-content:center;padding:0 6px 0 5px;font-size:12.5px}
+ #dz-fin button em{display:none}
  #dz-where{max-width:44vw;padding:3px 11px 3px 11px}
  #dz-where>svg{display:none}
  #dz-where b{font-size:13.5px}
@@ -1969,7 +1989,7 @@ EX.STONES = {
 };
 EX.FRAMES = { wood: { label: 'Wood-look', hex: '#9a5e3a' }, charcoal: { label: 'Charcoal', hex: '#36393d' }, white: { label: 'White', hex: '#f2f1ec' } };
 EX.ACCENT = { charcoal: { label: 'Charcoal', hex: '#3a3d41' }, grey: { label: 'Grey', hex: '#8f9398' }, brown: { label: 'Brown', hex: '#6b4a35' }, maroon: { label: 'Maroon', hex: '#6e2a2a' }, white: { label: 'White', hex: '#f0eee9' } };
-EX.GATES = { match: { label: 'Match frames' }, wood: { label: 'Wood-look' }, black: { label: 'Black MS' }, grey: { label: 'Grey MS' } };
+EX.GATES = { match: { label: 'Match frames' }, wood: { label: 'Wood-look' }, black: { label: 'Black MS' }, grey: { label: 'Grey MS' }, plank: { label: 'Teak planks' } };
 const exHexN = h => parseInt(String(h).replace('#', ''), 16) || 0;
 function exMap(m, key, tex) { if (!m || m[key] === tex) return; m[key] = tex; m.needsUpdate = true; }
 function exStoneTex(kind) {
@@ -2004,7 +2024,7 @@ function exRefresh() {
     exFinish(A.woodF, fr); exFinish(EX.woodH, fr); exFinish(A.woodPaint, fr, 0xe6d6c6); A.woodPaint.roughness = 0.82;
     EX.accent.color.setHex(exHexN((EX.ACCENT[c.accent] || EX.ACCENT.charcoal).hex));
     const g = EX.GATES[c.gate] ? (c.gate === 'match' ? fr : c.gate) : fr;
-    exFinish(EX.gateSlat, g); exFinish(EX.gateSlatH, g); EX.gateFrame.color.setHex(g === 'grey' ? 0x4c5157 : g === 'white' ? 0x3a3d41 : 0x1f2022);
+    exFinish(EX.gateSlat, g === 'plank' ? 'wood' : g); exFinish(EX.gateSlatH, g === 'plank' ? 'wood' : g); EX.gateFrame.color.setHex(g === 'grey' ? 0x4c5157 : g === 'white' ? 0x3a3d41 : 0x1f2022);
   } catch (e) { console.warn('exterior options', e); }
   try { exNight(); } catch (e) { console.warn('exterior night', e); }
   try { if (typeof exStoneTally === 'function') exStoneTally(); } catch (e) { console.warn('stone tally', e); }
@@ -2040,11 +2060,11 @@ EX.LOOKS = {
 // choices: [value, label, note?, cost?]  (cost: 1 = ₹, 2 = ₹₹, 3 = ₹₹₹)
 EX.CHOICES = {
   gfPaint: [['grey', 'Grey piers', 'piers + beams'], ['twoTone', 'Warm grey', 'whole ground floor'], ['plain', 'Same as above', 'one colour']],
-  band: [['slim', 'Slim band', 'at the slab'], ['frame', 'Charcoal frame', 'deep slab + parapet bands'], ['none', 'None']],
+  band: [['slim', 'Slim band', 'at the slab'], ['frame', 'Charcoal frame', 'deep slab + parapet bands'], ['white', 'Deep, white', '1′-8″ deep, 6″ proud of the wall', 1], ['board', 'Deep, concrete', 'the same, board-formed', 2], ['none', 'None']],
   kitchenBox: [['plain', 'Plain paint'], ['charcoal', 'Charcoal frame', 'wood-look window surround'], ['woodpaint', 'Wood-texture paint', 'also round the master window']],
-  railing: [['glass', 'Glass', 'toughened, steel posts', 3], ['ms', 'MS bars', 'powder coated', 1], ['msJaali', 'MS jaali', 'laser-cut panels', 2], ['clay', 'Terracotta jaali', 'clay blocks + coping', 1]],
+  railing: [['glass', 'Glass', 'toughened, steel posts', 3], ['frameless', 'Frameless glass', 'black spigots, a slim top rail', 3], ['ms', 'MS bars', 'powder coated', 1], ['msJaali', 'MS jaali', 'laser-cut panels', 2], ['clay', 'Terracotta jaali', 'clay blocks + coping', 1]],
   grills: [['bars', 'Bars'], ['grid', 'Grid'], ['diamond', 'Diamond'], ['none', 'None']],
-  gatePlants: [['hedge', 'Hedge planter'], ['pots', 'Two pots'], ['none', 'None']],
+  gatePlants: [['hedge', 'Hedge planter'], ['pots', 'Two pots'], ['stone', 'Slate planters', 'both sides of the gate', 3], ['none', 'None']],
   shade: [['none', 'None'], ['pergola', 'Pergola', 'with a jhoola', 2], ['sail', 'Shade sail', 'on GI posts', 1]],
 };
 function exFeatSet(k, v) {
@@ -2075,7 +2095,7 @@ custOption({ id: 'ext.frames', group: 'Exterior', sub: EXS_PAINT, label: 'Frames
 custOption({ id: 'ext.accent', group: 'Exterior', sub: EXS_PAINT, label: 'Bands and parapet edge', type: 'swatch', order: 5, def: 'charcoal',
   choices: Object.entries(EX.ACCENT).map(([v, o]) => ({ v, label: o.label, hex: o.hex })), apply: v => { EX.cfg.accent = exPick(EX.ACCENT, v, 'charcoal'); exRefresh(); } });
 custOption({ id: 'ext.gate', group: 'Exterior', sub: EXS_PAINT, label: 'Gate', type: 'choice', order: 6, def: 'match',
-  choices: Object.entries(EX.GATES).map(([v, o]) => ({ v, label: o.label })), apply: v => { EX.cfg.gate = exPick(EX.GATES, v, 'match'); exRefresh(); } });
+  choices: Object.entries(EX.GATES).map(([v, o]) => ({ v, label: o.label })), apply: v => { EX.cfg.gate = exPick(EX.GATES, v, 'match'); exRefresh(); try { fdSync(); } catch (e) { /* before the gate */ } } });
 exTogOpt('stoneGate', 'Panel by the gate', EXS_STONE, 10);
 exTogOpt('stoneFF', 'First-floor panel', EXS_STONE, 11);
 exTogOpt('stonePiers', 'Base piers', EXS_STONE, 12, 'Shop, corner and gate piers.');
@@ -3203,15 +3223,18 @@ function doorway(axis, c, a, b, th, y, o = {}) {
 }
 /* Balcony doors: the first-floor doors and floor-to-lintel glazing that open onto the balconies (master, living,
    bedroom 3) are never plain glass, for safety. Either solid sangwan to 3'-0" with toughened glass and an MS grille
-   above (the default), or full glass behind an MS grille. Both versions are built; the option shows one. */
+   above (the default), or full glass behind an MS grille; 'solid' is the first with the single doors all wood. Each version
+   is built; the option shows one. */
 const CU_BAL = { st: 'half', v: [] };
 const CU_GRILLE = arch({ color: 0x24262a, roughness: 0.55, metalness: 0.4 });
-function cuBalSet(v) { CU_BAL.st = v; for (const p of CU_BAL.v) { p.half.visible = v === 'half'; p.grille.visible = v === 'grille'; } }
-function cuBalPair(parent) {
-  const half = new THREE.Group(), grille = new THREE.Group(); half.name = 'balcony door: wood + grille'; grille.name = 'balcony door: glass + grille';
-  CU_BAL.v.push({ half, grille }); half.visible = CU_BAL.st === 'half'; grille.visible = CU_BAL.st === 'grille';
-  if (parent) parent.add(half, grille); else if (CUR && CUR.obj) { CUR.obj(half); CUR.obj(grille); }
-  return { half, grille };
+function cuBalPose(p) { const v = CU_BAL.st, s = v === 'solid'; p.half.visible = v === 'half' || (s && !p.solid); p.grille.visible = v === 'grille'; if (p.solid) p.solid.visible = s; }
+function cuBalSet(v) { CU_BAL.st = v; for (const p of CU_BAL.v) cuBalPose(p); }
+function cuBalPair(parent, leaf) {
+  const half = new THREE.Group(), grille = new THREE.Group(), solid = leaf ? new THREE.Group() : null; half.name = 'balcony door: wood + grille'; grille.name = 'balcony door: glass + grille';
+  if (solid) solid.name = 'balcony door: solid wood';
+  const p = { half, grille, solid }; CU_BAL.v.push(p); cuBalPose(p);
+  for (const g of [half, grille, solid]) if (g) { if (parent) parent.add(g); else if (CUR && CUR.obj) CUR.obj(g); }
+  return p;
 }
 // vertical MS bars (1/2" square, 4" apart) with a flat at each end and one across the middle, over x0..x1, y0..y1
 function cuGrille(x0, x1, y0, y1, z) {
@@ -3221,7 +3244,7 @@ function cuGrille(x0, x1, y0, y1, z) {
 }
 // a door leaf (hinge at x = 0.13, width lw, height h, in the pivot's frame): the stiles and rails are already drawn
 function cuBalLeaf(pivot, lw, h, m) {
-  const { half, grille } = cuBalPair(pivot), x0 = 0.35, x1 = lw - 0.09, xc = lw / 2 + 0.13, gw = lw - 0.3;
+  const { half, grille, solid } = cuBalPair(pivot, true), x0 = 0.35, x1 = lw - 0.09, xc = lw / 2 + 0.13, gw = lw - 0.3;
   withBatch(half, () => {
     bx(gw, 2.72, 0.1, xc, 0.3, 0, m); bx(gw, 0.22, 0.14, xc, 3.0, 0, m);                     // solid lower panel + lock rail
     const g = 0.035, gm = A.groove;
@@ -3230,11 +3253,13 @@ function cuBalLeaf(pivot, lw, h, m) {
     cuGrille(x0, x1, 3.22, h - 0.42, 0.06);
   });
   withBatch(grille, () => { bx(gw, h - 0.65, 0.05, xc, 0.3, 0, A.glass); cuGrille(x0, x1, 0.3, h - 0.42, 0.085); });
+  withBatch(solid, () => { bx(gw, h - 0.72, 0.1, xc, 0.3, 0, m); for (let i = 1; i < 5; i++) for (const z of [0.052, -0.052]) bx(0.03, h - 0.9, 0.012, x0 + (x1 - x0) * i / 5, 0.4, z, A.groove); });   // wide upright boards
 }
 custOption({ id: 'door.balcony', group: 'Woodwork', label: 'Balcony doors', type: 'choice', def: 'half', order: 4.5,
   note: 'The first-floor doors and full-height glazing onto the balconies (master, living, bedroom 3): never plain glass, for safety.',
   choices: [{ v: 'half', label: 'Wood below, grille above', note: "solid sangwan to 3'-0\", toughened glass with an MS grille above" },
-    { v: 'grille', label: 'Glass behind a grille', note: 'full glass with an MS grille over it' }],
+    { v: 'grille', label: 'Glass behind a grille', note: 'full glass with an MS grille over it' },
+    { v: 'solid', label: 'Solid wood doors', note: 'the single doors (master bedroom, kitchen) all sangwan; the glazed openings stay wood below, grille above' }],
   apply: v => cuBalSet(v) });
 // window / glazed opening on a wall: (cx, cz) centre, rot = rotY of the wall line, width w, sill & head heights (absolute y)
 // Every window / glazed opening is also recorded here (world centre, wall rotation, size) so lighting and
@@ -4335,7 +4360,8 @@ function copingStreet(m) {
   slant(zPo, xWo, EAST_FF, -0.16, T4 * nrm + 0.08, y, y + 0.22, m); bxr(EAST_FF - T4 - 0.08, EAST_FF + 0.16, y, y + 0.22, 0.1, zPo(EAST_FF) - 0.16, m);
   slant(zPo, xWo, EAST_FF + 0.16, -0.16, -0.12, y - 0.06, y, m); bxr(EAST_FF + 0.12, EAST_FF + 0.16, y - 0.06, y, 0.1, zPo(EAST_FF) - 0.12, m);
 }
-function signBand() { const e = EXS + 0.005; bxr(e, 0.15, gB, gC, 0.1, zNo(0.15) - 0.15, EX.accent); slant(zNo, xStE1, e, -0.15, -e, gB, gC, EX.accent); }
+function signBandE() { const e = EXS + 0.005; bxr(e, 0.15, gB, gC, 0.1, zNo(0.15) - 0.15, EX.accent); }            // over the shop fronts
+function signBandN(xa, xb) { const e = EXS + 0.005; slant(zNo, xa, xb, -0.15, -e, gB, gC, EX.accent); }             // along the lane
 // stand-off steel nameplate + house number on a north-line wall; dz = how far the mounting surface is out of zNo
 function exNameplate(x, y, dz, f = zNo) {
   at(x, 0, f(x), ANG, () => {
@@ -4392,8 +4418,13 @@ function exShellFF() {
 }
 function exShellRF() {
   const m = A.ext, o = EXO, yt = H.rf - H.slab, yp = exYP;
-  bxr(xWo - o, xWi, yt, yp, zPo(xWo) - o, zPo(xWo), m); slant(zPo, xWi, EAST_FF + o, -o, 0, yt, yp, m);
-  bxr(EAST_FF, EAST_FF + o, yt, yp, zPo(EAST_FF), 0, m);
+  exPart('parapetSkin', 'rf', fdSolid, () => {                                              // the two street sides: the solid parapet's (Terrace edge)
+    bxr(xWo - o, xWi, yt, yp, zPo(xWo) - o, zPo(xWo), m); slant(zPo, xWi, EAST_FF + o, -o, 0, yt, yp, m);
+    bxr(EAST_FF, EAST_FF + o, yt, yp, zPo(EAST_FF), 0, m);
+    copingStreet(EX.accent);                                                               // precast coping, grime streaks under it
+    for (const [x, w] of [[-34.0, 7.5], [-24.0, 6.0], [-13.5, 8.0], [-4.2, 6.5]]) at(x, 0, zPo(x), ANG, () => exStreak(w, 2.4, 0, exYP - 0.02, -EXO - 0.012));
+    exPE(9.0, 2.2, EAST_FF + EXO + 0.012, exYP - 2.22, -13.0, EX.grime);
+  });
   bxr(xWo - o, xWo, yt, yp, zPo(xWo), o, m); bxr(xWo, xSEo, yt, yp, 0, o, m);
   bxr(xSEo - o, xSEo, yt, yp, o, zSEo, m); bxr(xSEo - o, xSEeo + o, yt, yp, zSEo, zSEo + o, m); bxr(xSEeo, xSEeo + o, yt, yp, o, zSEo, m);
   bxr(xSEeo, EAST_FF + o, yt, yp, 0, o, m);
@@ -4403,14 +4434,12 @@ function exCommonDetails() {
   const g = H.gf, f = H.ff, r = H.rf, yt = r - H.slab, c10 = colBox(COLS[10]);
   withBatch(G.gf, () => {
     exShellGF();
-    plinth(); signBand();                                                                                  // grey plinth, charcoal sign band
-    wallLight((c10.x0 + c10.x1) / 2, g + 7.4, c10.z0 - EXS, 0);                                           // gate light on the west gate pier
-    bx(0.35, 1.2, 0.85, EXS + 0.18, 12.2, -23.8, EX.white); bx(0.36, 0.5, 0.3, EXS + 0.19, 12.5, -23.8, F.blackGlass);    // electricity meter board on the corner beam
+    plinth();                                                                                              // grey plinth
     for (const x of [-36.6, -31.4, -24.2, -16.6, -9.0, -3.2]) exDownlight(x, gC, zNo(x) - 1.5);          // soffit under the lane projection
     for (const z of [-3.8, -8.0, -14.0, -19.8]) exDownlight(1.5, gC, z);                                 // soffit over the shop fronts
     at((c10.x0 + c10.x1) / 2, 0, c10.z0 - EXS, 0, () => {                                                 // letter box + bell on the gate pier
-      bx(0.6, 0.78, 0.26, 0, g + 3.2, -0.13, EX.ms); bx(0.42, 0.03, 0.02, 0, g + 3.78, -0.27, F.black);
-      bx(0.2, 0.3, 0.05, 0, g + 4.5, -0.025, EX.white); cyl(0.04, 0.04, 0.03, 0, g + 4.64, -0.06, EX.brass, 10, HP);
+      bx(0.6, 0.78, 0.4, 0, g + 3.2, -0.2, EX.ms); bx(0.42, 0.03, 0.02, 0, g + 3.78, -0.41, F.black);
+      bx(0.2, 0.3, 0.19, 0, g + 4.5, -0.095, EX.white); cyl(0.04, 0.04, 0.03, 0, g + 4.64, -0.2, EX.brass, 10, HP);
     });
   });
   withBatch(G.ff, () => {
@@ -4428,10 +4457,14 @@ function exCommonDetails() {
   withBatch(G.rf, () => {
     exShellRF();
     slant(zPo, xStE2, EAST_FF - 0.08, 0.08, 0.14, yt - 0.07, yt, A.ext); bxr(EAST_FF - 0.14, EAST_FF - 0.08, yt - 0.07, yt, zPo(EAST_FF) + 0.14, zK2, A.ext);   // (on over the kitchen balcony: p3b)
-    copingStreet(EX.accent);                                                                               // precast coping, grime streaks under it
-    for (const [x, w] of [[-34.0, 7.5], [-24.0, 6.0], [-13.5, 8.0], [-4.2, 6.5]]) at(x, 0, zPo(x), ANG, () => exStreak(w, 2.4, 0, exYP - 0.02, -EXO - 0.012));
-    exPE(9.0, 2.2, EAST_FF + EXO + 0.012, exYP - 2.22, -13.0, EX.grime);
   });
+  // the charcoal sign band: over the shops, along the lane; on the lane it gives way to slate that runs up to the slab band
+  // (clGF 'lane', p4d), except over the gate, unless terracotta blocks stand there. The dark shop fronts bring their own fascia
+  exPart('signBandE', 'gf', c => c.shopFront !== 'dark', signBandE);
+  exPart('meterBoard', 'gf', c => c.shopFront !== 'dark', () => { bx(0.35, 1.2, 0.85, EXS + 0.18, 12.2, -23.8, EX.white); bx(0.36, 0.5, 0.3, EXS + 0.19, 12.5, -23.8, F.blackGlass); });   // electricity meter board on the corner beam (the dark shop fronts have it in their colour)
+  exPart('signBandN', 'gf', c => c.clGF !== 'lane', () => signBandN(xStE1, EXS + 0.005));
+  exPart('signBandGate', 'gf', c => c.clGF === 'lane' && !(c.gateJaal && c.gateJaalM === 'clay'), () => signBandN(GATE_X0, GATE_X1));
+  exPart('lightGateW', 'gf', c => c.clGF !== 'lane', () => wallLight((c10.x0 + c10.x1) / 2, g + 7.4, c10.z0 - EXS, 0));   // gate light on the west gate pier
 }
 // the balcony edge, o inside the slab edge (0.25 = the glass railing's line in p3): north run, then the east run to the kitchen box
 function exRailRuns(o = 0.25) {
@@ -4610,7 +4643,7 @@ function buildFacades() {
   cwBuildExt();                                                     // the corner shop's lane wall and its designs (CW, p3)
   const sur = c => c.kitchenBox === 'charcoal' && !c.slats && kitBox(c) && c.clKit === 'none';   // wood surround of the charcoal kitchen box (slats replace it)
   // stone features step aside where a cladding trial (p4b) covers their wall
-  const clW = c => c.clGF === 'wall' || c.clGF === 'both', clP = c => c.clGF === 'piers' || c.clGF === 'both';
+  const clL = c => c.clGF === 'lane', clW = c => c.clGF === 'wall' || c.clGF === 'both' || clL(c), clP = c => c.clGF === 'piers' || c.clGF === 'both';   // lane (p4d): the lane wall, corner to neighbour, with its own lights + name board
   const sg = c => c.stoneGate && !clW(c), sn = c => c.stoneName && !clW(c), sp = c => c.stonePiers && !clP(c), sf = c => c.stoneFF && c.clRoom === 'none';
 
   /* ground-floor paint: grey piers + beams, or the whole ground floor in warm grey (two-tone), or nothing extra */
@@ -4655,13 +4688,13 @@ function buildFacades() {
   exPart('nameOnPanel', 'gf', c => sg(c) && !sn(c), () => { exNameplate(-31.7, g + 4.3, 0.13); exHouseNo(-30.2, g + 4.36, 0.13); });
   exPart('nameOnPier', 'gf', c => sp(c) && !sg(c) && !sn(c), () => { exNameplate(gx, g + 4.0, 0.75); exHouseNo(gx, g + 5.2, 0.75); });
   exPart('nameOnWall', 'gf', c => !sg(c) && !sp(c) && !sn(c) && !clW(c), () => { exNameplate(-31.7, g + 4.3, EXO); exHouseNo(-30.2, g + 4.36, EXO); });
-  exPart('nameOnClad', 'gf', c => !sp(c) && clW(c), () => { exNameplate(-31.7, g + 4.3, CL_FRONT); exHouseNo(-30.2, g + 4.36, CL_FRONT); });
+  exPart('nameOnClad', 'gf', c => !sp(c) && clW(c) && !clL(c), () => { exNameplate(-31.7, g + 4.3, CL_FRONT); exHouseNo(-30.2, g + 4.36, CL_FRONT); });
   // wall lights: on the east gate pier unless the stone gate pier covers it; on the lane wall where the gate panel is not
-  exPart('lightGatePier', 'gf', c => !sp(c) && !clP(c), () => wallLight(gx, g + 7.4, c9.z0 - EXS, 0));
+  exPart('lightGatePier', 'gf', c => !sp(c) && !clP(c) && !clL(c), () => wallLight(gx, g + 7.4, c9.z0 - EXS, 0));
   exPart('lightGatePierClad', 'gf', c => !sp(c) && clP(c), () => wallLight(gx, g + 7.4, c9.z0 - CL_PIER, 0));
   // fixed jaal over the main gate: three 3' panels of laser-cut MS jaali in a black frame fill the gap between the gate
   // top (6'-11") and the beam (10'-0"); it sits in the outer part of the wall, clear of the leaves as they swing in
-  exPart('gateJaal', 'gf', c => c.gateJaal, () => {
+  exPart('gateJaal', 'gf', c => c.gateJaal && c.gateJaalM !== 'clay', () => {
     const x0 = GATE_X0, x1 = GATE_X1, xc = (x0 + x1) / 2, L = (x1 - x0) * nrm, y0 = H.gf + 7.02, y1 = H.gf + 10.0, h = y1 - y0, n = 3, s = L / n;
     at(xc, 0, zNo(xc) + 0.2, ANG, () => {
       bx(L, 0.13, 0.16, 0, y0, 0, F.mblack); bx(L, 0.13, 0.16, 0, y1 - 0.13, 0, F.mblack);
@@ -4670,7 +4703,7 @@ function buildFacades() {
     });
   });
   exPart('lightLaneWall', 'gf', c => !sg(c) && !clW(c), () => wallLight(-33.8, g + 7.4, zNo(-33.8) - EXO, ANG, 0.05));
-  exPart('lightLaneClad', 'gf', c => !sg(c) && clW(c), () => wallLight(-33.8, g + 7.4, zNo(-33.8) - CL_FRONT, ANG, 0.05));
+  exPart('lightLaneClad', 'gf', c => !sg(c) && clW(c) && !clL(c), () => wallLight(-33.8, g + 7.4, zNo(-33.8) - CL_FRONT, ANG, 0.05));
 
   /* greenery by the gate, shop awnings */
   exPart('hedge', 'gf', c => c.gatePlants === 'hedge', () => planterN(-38.8, -28.8));
@@ -4714,8 +4747,8 @@ function buildFacades() {
     exPart('finsWindow.' + v, 'ff', c => c.fins && !c.woodFrame && !c.chajjas && mbw(v)(c), () => fins(-34.3, e));
     if (e < -27.3) exPart('finsEast.' + v, 'ff', c => c.fins && mbw(v)(c), () => fins(e, 99));
   }
-  exPart('railCap', 'ff', c => c.railCap && c.railing !== 'clay', () => exRailCap(EX.woodH));
-  exPart('railCapK', 'ff', c => c.railCap && c.railing !== 'clay' && kitV(c) === 'balcony', () => exRailCap(EX.woodH, exRailRunK()));
+  exPart('railCap', 'ff', c => c.railCap && c.railing !== 'clay' && c.railing !== 'frameless', () => exRailCap(EX.woodH));
+  exPart('railCapK', 'ff', c => c.railCap && c.railing !== 'clay' && c.railing !== 'frameless' && kitV(c) === 'balcony', () => exRailCap(EX.woodH, exRailRunK()));
 
   /* bands + kitchen box */
   exPart('bandSlim', 'ff', c => c.band === 'slim', () => { slant(zPo, xWo, EAST_FF + 0.12, -0.12, 0, f - 0.5, f + 0.1, EX.accent); bxr(EAST_FF, EAST_FF + 0.12, f - 0.5, f + 0.1, 0.0, zPo(EAST_FF), EX.accent); });
@@ -4723,7 +4756,7 @@ function buildFacades() {
     slant(zPo, xWo, EAST_FF + 0.12, -0.12, 0, f - 0.65, f + 0.45, EX.accent); bxr(EAST_FF, EAST_FF + 0.12, f - 0.65, f + 0.45, 0.05, zPo(EAST_FF), EX.accent);
     bxr(EAST_FF - 0.55, EAST_FF + 0.09, f + 0.45, r - 0.5, zPo(EAST_FF) + 0.05, zPo(EAST_FF) + 0.75, EX.accent);       // corner post
   });
-  exPart('bandFrame', 'rf', c => c.band === 'frame' && c.clTop === 'none', () => { slant(zPo, xWo, EAST_FF + 0.12, -0.12, 0, r - 0.5, exYP + 0.2, EX.accent); bxr(EAST_FF, EAST_FF + 0.12, r - 0.5, exYP + 0.2, 0.05, zPo(EAST_FF), EX.accent); });
+  exPart('bandFrame', 'rf', c => c.band === 'frame' && c.clTop === 'none' && fdSolid(c), () => { slant(zPo, xWo, EAST_FF + 0.12, -0.12, 0, r - 0.5, exYP + 0.2, EX.accent); bxr(EAST_FF, EAST_FF + 0.12, r - 0.5, exYP + 0.2, 0.05, zPo(EAST_FF), EX.accent); });
   const boxFace = (K, m, e1, b) => {
     const e0 = EAST_FF, top = r - 0.5;
     bxr(e0, e1, b, top, 0.05, K.w0, m); bxr(e0, e1, b, top, K.w1, zK2, m); bxr(e0, e1, b, f + K.sill, K.w0, K.w1, m); bxr(e0, e1, f + K.head, top, K.w0, K.w1, m);
@@ -4789,8 +4822,8 @@ function buildFacades() {
   exLabel('out', c => c.fins, () => ['Wood-look fins', 'master bedroom box'], c => (sf(c) ? [-31.0, f + 14.6, zPo(-31.0) - 1.0] : [-33.0, f + 12.8, zPo(-33.0) - 1.0]));
   exLabel('out', sn, (c, S) => [S + ' nameplate panel', sg(c) ? 'next to the gate panel' : 'beside the gate'], c => [-29.5, sg(c) ? g + 7.7 : g + 8.6, zNo(-29.5) - 0.9]);
   exLabel('out', c => c.chajjas || c.railing !== 'glass', c => {
-    const long = { ms: 'MS railing', msJaali: 'MS jaali railing', clay: 'Terracotta jaali railing' }[c.railing], short = { ms: 'MS railing', msJaali: 'MS jaali', clay: 'clay jaali' }[c.railing];
-    const sub = c.chajjas && c.railing === 'ms' ? 'cheapest details' : c.railing === 'clay' ? 'clay jaali blocks + coping' : c.railing === 'msJaali' ? 'laser-cut, powder coated' : c.chajjas ? 'over the windows' : 'powder coated';
+    const long = { ms: 'MS railing', msJaali: 'MS jaali railing', clay: 'Terracotta jaali railing', frameless: 'Frameless glass railing' }[c.railing], short = { ms: 'MS railing', msJaali: 'MS jaali', clay: 'clay jaali', frameless: 'frameless glass' }[c.railing];
+    const sub = !c.chajjas && c.railing === 'frameless' ? 'toughened + laminated, black spigots' : c.chajjas && c.railing === 'ms' ? 'cheapest details' : c.railing === 'clay' ? 'clay jaali blocks + coping' : c.railing === 'msJaali' ? 'laser-cut, powder coated' : c.chajjas ? 'over the windows' : 'powder coated';
     return [c.chajjas ? (short ? 'RCC chajjas + ' + short : 'RCC chajjas') : long || '', sub];
   }, [-20.0, f + 9.4, zPo(-20.0) - 1.2]);
   exLabel('out', c => c.awnings, () => ['Shop awnings', 'polycarbonate on MS arms'], [6.0, gB - 3.0, -8.0]);
@@ -4848,6 +4881,7 @@ function exFeatRefresh() {
   try { if (typeof plSync === 'function' && PL.groups.length) plSync(); } catch (e) { /* plumbing not built yet */ }
   try { if (typeof kitRefresh === 'function') kitRefresh(); } catch (e) { console.warn('kitchen variant', e); }
   try { if (typeof clSync === 'function') clSync(); } catch (e) { console.warn('cladding finishes', e); }
+  try { if (typeof fdSync === 'function') fdSync(); } catch (e) { /* shutters or gate not built yet */ }
   try { exLabelsRefresh(); } catch (e) { console.warn('facade labels', e); }
   try { exStoneTally(); } catch (e) { console.warn('stone tally', e); }
   try { SOLAR.on = !!EX.feat.solar; } catch (e) { /* p7 not run yet */ }
@@ -4889,7 +4923,7 @@ hook('view', () => {
 
 /* ---- stone tally + texts ---- */
 function exStoneArea(c) {
-  const S = EX.stoneFeat || {}, clW = c.clGF === 'wall' || c.clGF === 'both', clP = c.clGF === 'piers' || c.clGF === 'both';
+  const S = EX.stoneFeat || {}, clW = c.clGF === 'wall' || c.clGF === 'both' || c.clGF === 'lane', clP = c.clGF === 'piers' || c.clGF === 'both';
   const sg = c.stoneGate && !clW, sn = c.stoneName && !clW;
   let a = 0;
   if (sg) a += (sn ? S.gateS : S.gate) || 0;
@@ -4943,7 +4977,7 @@ function exFacadeSummary() {
     const wd = [c.woodFrame && 'window frame', c.slats && 'slats', c.fins && 'fins'].filter(Boolean);
     if (wd.length) a.push('wood-look ' + wd.join(', '));
     if (c.chajjas) a.push('RCC chajjas');
-    a.push(({ glass: 'a glass railing', ms: 'an MS railing', msJaali: 'an MS jaali railing', clay: 'a terracotta jaali railing' })[c.railing] || 'a glass railing');
+    a.push(({ glass: 'a glass railing', frameless: 'a frameless glass railing', ms: 'an MS railing', msJaali: 'an MS jaali railing', clay: 'a terracotta jaali railing' })[c.railing] || 'a glass railing');
     return 'Facade: ' + a.join(', ') + '.';
   } catch (e) { return ''; }
 }
@@ -5076,6 +5110,7 @@ Object.assign(EX_STONE, {
   desertSand: { ...CL_LEDGE, joint: [120, 104, 82], tones: [[[224, 202, 162], 0.3], [[206, 181, 139], 0.25], [[234, 218, 188], 0.2], [[190, 164, 124], 0.15], [[242, 231, 208], 0.1]] },
   organicBrown: { ...CL_LEDGE, joint: [44, 34, 28], tones: [[[122, 94, 70], 0.3], [[100, 76, 58], 0.25], [[142, 112, 84], 0.2], [[80, 62, 48], 0.15], [[164, 134, 102], 0.1]] },
   camel: { ...CL_LEDGE, joint: [96, 78, 58], tones: [[[200, 172, 132], 0.3], [[182, 152, 112], 0.3], [[212, 188, 152], 0.2], [[162, 132, 98], 0.2]] },
+  slateGrey: { ...CL_LEDGE, joint: [48, 52, 52], tones: [[[118, 124, 120], 0.28], [[98, 106, 106], 0.2], [[140, 147, 138], 0.2], [[156, 163, 152], 0.12], [[84, 92, 96], 0.1], [[150, 142, 122], 0.06], [[126, 138, 142], 0.04]] },
   autumn: { ...CL_LEDGE, joint: [48, 38, 30], tones: [[[164, 98, 60], 0.24], [[122, 82, 58], 0.2], [[198, 152, 98], 0.2], [[92, 76, 64], 0.16], [[212, 182, 132], 0.2]] },
 });
 // [family, label, note, cost, texture recipe, swatch colours]; recipes: ledge kind | units | planks | flute | plaster
@@ -5092,6 +5127,7 @@ const CL_LIB = {
   organicBrown: ['ledge', 'Organic brown', 'TL 00112 D: warm browns · ₹69/sq ft', 1, { ledge: 'organicBrown' }, ['#5e4636', '#8a6a4e', '#a3835f']],
   camel: ['ledge', 'Camel beige', 'TL 00079 B, vitrified 9 mm (better outside) · ₹119/sq ft', 1, { ledge: 'camel' }, ['#a98a62', '#c9ab80', '#8f7150']],
   autumn: ['ledge', 'Autumn rust', 'multicolour rust, gold and brown', 1, { ledge: 'autumn' }, ['#9a5f3c', '#c79a62', '#5e4c40']],
+  slateGrey: ['ledge', 'Grey-green slate', 'split slate, dry-stacked: the stone of your final design', 2, { ledge: 'slateGrey' }, ['#767c78', '#8c938a', '#545c60']],
   marble: ['ledge', 'Your split-face marble', 'the white/grey mosaic tile you have', 2, { ledge: 'marble' }, ['#e4e2dc', '#b9bbbd', '#8c9096']],
   terracottaBrick: ['brick', 'Terracotta', 'brick tile TL 00071 C, terracotta nut, vitrified · ₹119/sq ft', 1, clBrick([[168, 86, 56], [150, 74, 48], [182, 98, 64], [140, 70, 50]], [200, 192, 180]), ['#a85a3a', '#c06a44', '#d8cdbd']],
   crimson: ['brick', 'Crimson red', 'TL 00122 C, terracotta crimson · ₹61/sq ft', 1, clBrick([[170, 62, 46], [152, 52, 40], [186, 76, 56]], [205, 198, 188]), ['#a83c2c', '#c24e38', '#dcd2c4']],
@@ -5282,11 +5318,11 @@ function buildCladding() {
   clZone('back', 'back.all', 'ff', c => c.clBack === 'all', m => clSlabs(FN(zNo), m, [[-F, uN(xStE2), f, yt, [...lg, tw2]]]) + east(m));
   // the street parapets: a band from the roof slab to the coping
   const yp0 = r - 0.5, yp1 = exYP - 0.07;
-  clZone('top', 'top.band', 'rf', c => c.clTop === 'band', m => clSlabs(FN(zPo), m, [[uN(EAST_FF) - F, uN(xWo), yp0, yp1]]) + clSlabs(FE(EAST_FF), m, [[0.05, -zPo(EAST_FF) + F, yp0, yp1]]));
+  clZone('top', 'top.band', 'rf', c => c.clTop === 'band' && fdSolid(c), m => clSlabs(FN(zPo), m, [[uN(EAST_FF) - F, uN(xWo), yp0, yp1]]) + clSlabs(FE(EAST_FF), m, [[0.05, -zPo(EAST_FF) + F, yp0, yp1]]));
   // labels: the finish, its area, where
   const word = z => { const L = CL_LIB[CLD.cfg[z]] || CL_LIB.noir, fam = { ledge: 'ledgestone', brick: 'brick tiles', stone: '', wood: 'wood-look', panel: '', clay: '', plaster: '' }[L[0]]; return L[1] + (fam ? ' ' + fam : ''); };
-  const where = { gf: c => (({ piers: 'piers', wall: 'lane wall', both: 'piers + lane wall' })[c.clGF] || '') + (cwV(c) === 'clad' && c.clGF !== 'wall' && c.clGF !== 'both' ? (c.clGF === 'piers' ? ' + corner shop wall' : 'corner shop wall') : ''), kit: c => (kitV(c) === 'balcony' ? 'kitchen wall, on the balcony' : 'kitchen box'), room: () => 'master bedroom box', back: () => 'balcony walls', top: () => 'street parapets' };
-  const pos = { gf: c => (c.clGF === 'piers' ? [1.6, g + 9.0, -16.5] : [-33.6, g + 11.3, zNo(-33.6) - 1.6]), kit: [EAST_FF + 1.4, f + 10.6, -8.4], room: [-36.4, f + 11.8, zPo(-36.4) - 1.3], back: [-5.5, f + 10.2, zNo(-5.5) - 1.7], top: [-12.0, r + 4.4, zPo(-12) - 1.1] };
+  const where = { gf: c => (({ piers: 'piers', wall: 'lane wall', both: 'piers + lane wall', lane: 'the whole lane side' })[c.clGF] || '') + (cwV(c) === 'clad' && c.clGF !== 'wall' && c.clGF !== 'both' ? (c.clGF === 'piers' ? ' + corner shop wall' : 'corner shop wall') : ''), kit: c => (kitV(c) === 'balcony' ? 'kitchen wall, on the balcony' : 'kitchen box'), room: c => (c.clRoom === 'wrap' ? 'master bedroom box + its balcony side' : 'master bedroom box'), back: () => 'balcony walls', top: () => 'street parapets' };
+  const pos = { gf: c => (c.clGF === 'piers' ? [1.6, g + 9.0, -16.5] : c.clGF === 'lane' ? [-9.0, g + 10.4, zNo(-9.0) - 1.6] : [-33.6, g + 11.3, zNo(-33.6) - 1.6]), kit: [EAST_FF + 1.4, f + 10.6, -8.4], room: [-36.4, f + 11.8, zPo(-36.4) - 1.3], back: [-5.5, f + 10.2, zNo(-5.5) - 1.7], top: [-12.0, r + 4.4, zPo(-12) - 1.1] };
   const zk = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: 'clTop' };
   for (const z of CL_ZONES) exLabel('out', c => c[zk[z]] && c[zk[z]] !== 'none', c => [word(z), `≈ ${clAreaNow(z)} sq ft · ${where[z](c)}`], pos[z]);
   exLabel('out', c => cwV(c) === 'clad' && (!c.clGF || c.clGF === 'none'), c => [word('gf'), `≈ ${clAreaNow('gf')} sq ft · ${where.gf(c)}`], [CW.cx, g + 11.0, zNo(CW.cx) - 1.7]);
@@ -5317,8 +5353,9 @@ const SCR_T = {
   perf: ['Perforated metal', 'bronze powder-coated aluminium', 2, 'repeating-radial-gradient(circle,#2a2a2a 0 1.2px,#7a6450 1.6px 4px)'],
   green: ['Creeper screen', 'steel mesh with creepers (madhumalti, bougainvillea)', 1, 'radial-gradient(circle at 30% 40%,#5f8a3c,#3e6428 60%,#2b2d30)'],
   chik: ['Bamboo chiks', 'roll-down blinds: cheapest, seasonal', 1, 'repeating-linear-gradient(0deg,#c9a25e 0 3px,#8a6a38 3px 4px)'],
+  clayStar: ['Terracotta star blocks', '10″ clay blocks, a diamond in each, 4″ deep (your final design)', 2, 'repeating-conic-gradient(from 45deg at 6px 6px,#b0603e 0 12%,#4a2418 12% 25%) 0 0/12px 12px'],
 };
-const SCR_COV = { none: [], corner: ['N4', 'E1'], road: ['E1', 'E2'], cornerRoad: ['N4', 'E1', 'E2'], wrap: ['N1', 'N3', 'N4', 'E1', 'E2'], band: ['N1', 'N2', 'N3', 'N4', 'E1', 'E2'] };
+const SCR_COV = { none: [], corner: ['N4', 'E1'], road: ['E1', 'E2'], cornerRoad: ['N4', 'E1', 'E2'], wrap: ['N1', 'N3', 'N4', 'E1', 'E2'], band: ['N1', 'N2', 'N3', 'N4', 'E1', 'E2'], panel: ['N5'] };
 // screen materials, made when a screen is first drawn
 function scrMat(k) {
   CLD.sm = CLD.sm || {};
@@ -5376,19 +5413,25 @@ const SCR_B = {
     scrPlane(L - 0.1, y1 - 0.33 - yb, 0, yb, 0, scrMat('chik')); bx(L - 0.05, 0.05, 0.06, 0, yb - 0.05, 0, bm);
     for (const x of [-L / 2 + 0.4, L / 2 - 0.4]) rod([x, y1 - 0.25, 0.08], [x, yb, 0.08], 0.01, F.mblack, 4);
   },
+  clayStar: (L, y0, y1) => fdStarScreen(L, y0, y1),                      // real blocks (p4d)
 };
 function buildScreens() {
   const f = H.ff, yt = H.rf - H.slab, d = SCR_D, FE = clFE(EAST_FF), FN = clFN(zPo), uN = clUN;
-  const P = (Fc, u) => [Fc.p[0] + Fc.du[0] * u + Fc.dn[0] * d, Fc.p[1] + Fc.du[1] * u + Fc.dn[1] * d];
+  const P = (Fc, u, s = d) => [Fc.p[0] + Fc.du[0] * u + Fc.dn[0] * s, Fc.p[1] + Fc.du[1] * u + Fc.dn[1] * s];
   const cx = EAST_FF + d, cz = zPo(cx) - d * nrm, cuN = (kN * d / nrm - cx) * nrm, cuE = -cz;       // where the two runs meet
-  const SEG = { N1: [FN, uN(xT2e2), uN(xStE2) - 0.15], N2: [FN, uN(xShB1), uN(xT2e2)], N3: [FN, uN(-4.0), uN(xShB1)], N4: [FN, cuN, uN(-4.0)], E1: [FE, 20.0, cuE], E2: [FE, -zK2, 20.0] };
-  const run = (Fc, u0, u1, y0, y1, B) => exAlong(P(Fc, u1), P(Fc, u0), L => B(L, y0, y1));
+  const SEG = { N1: [FN, uN(xT2e2), uN(xStE2) - 0.15], N2: [FN, uN(xShB1), uN(xT2e2)], N3: [FN, uN(-4.0), uN(xShB1)], N4: [FN, cuN, uN(-4.0)], E1: [FE, 20.0, cuE], E2: [FE, -zK2, 20.0], N5: [FN, uN(0.65), uN(-6.05)] };
+  const run = (Fc, u0, u1, y0, y1, B, s) => exAlong(P(Fc, u1, s), P(Fc, u0, s), L => B(L, y0, y1));
   // one part per coverage and material (all its segments merged: two or three draw calls however long), drawn on first use
   const atCorner = k => ['corner', 'cornerRoad', 'wrap', 'band'].includes(k);
   for (const [type, B] of Object.entries(SCR_B)) {
     for (const [k, segs] of Object.entries(SCR_COV)) {
       if (!segs.length) continue;
       const y0 = k === 'band' ? f + 8.6 : f + 0.12;
+      if (k === 'panel') {                                                 // the single panel by the corner; with the concrete planters it stands in the planter's soil
+        exPart('scr.panel.' + type, 'ff', c => c.scr === k && c.scrM === type && c.balEdge !== 'concrete', () => run(...SEG.N5, y0, yt - 0.05, B), { lazy: true });
+        exPart('scr.panelIn.' + type, 'ff', c => c.scr === k && c.scrM === type && c.balEdge === 'concrete', () => run(...SEG.N5, f + 2.3, yt - 0.05, B, -0.06), { lazy: true });
+        continue;
+      }
       exPart('scr.' + k + '.' + type, 'ff', c => c.scr === k && c.scrM === type, () => {
         for (const seg of segs) { const [Fc, u0, u1] = SEG[seg]; run(Fc, u0, u1, y0, yt - 0.05, B); }
         if (atCorner(k)) bxr(cx - 0.18, cx + 0.18, y0, yt - 0.05, cz - 0.18, cz + 0.18, EX.ms);   // corner post where the runs meet
@@ -5396,8 +5439,8 @@ function buildScreens() {
     }
     exPart('scrK.' + type, 'ff', c => kitV(c) === 'balcony' && c.scrK === type, () => run(FE, 0.05, -zK2, f + 0.12, yt - 0.05, B), { lazy: true });
   }
-  const covTxt = { corner: 'street corner', road: 'road side', cornerRoad: 'corner + road side', wrap: 'all round, the living-room view open', band: 'a top band all round' };
-  exLabel('out', c => c.scr !== 'none', c => [(SCR_T[c.scrM] || SCR_T.clayJaali)[0], covTxt[c.scr] || ''], [2.6, f + 13.4, -25.6]);
+  const covTxt = { corner: 'street corner', road: 'road side', cornerRoad: 'corner + road side', wrap: 'all round, the living-room view open', band: 'a top band all round', panel: 'one panel by the corner' };
+  exLabel('out', c => c.scr !== 'none', c => [(SCR_T[c.scrM] || SCR_T.clayJaali)[0], covTxt[c.scr] || ''], c => (c.scr === 'panel' ? [-2.7, f + 9.0, zPo(-2.7) - 1.6] : [2.6, f + 13.4, -25.6]));
   exLabel('out', c => kitV(c) === 'balcony' && c.scrK !== 'none', c => [(SCR_T[c.scrK] || SCR_T.woodLouvre)[0], 'kitchen balcony, road side'], [EAST_FF + 1.6, f + 9.2, -3.8]);
 }
 
@@ -5436,7 +5479,7 @@ function buildExtras() {
       if (rr() < 0.45) exSph(0.11, x + (rr() - 0.5) * 0.4, yP + 0.55, 0.4, EX.flower, 1, 0.8, 1, 5);
     }
   };
-  const pp = c => c.parapetPlants;
+  const pp = c => c.parapetPlants && fdSolid(c);                         // (they stand behind the solid parapet)
   exPart('parapetPlants', 'rf', pp, () => {
     for (const [x0, x1] of CL_PPN) { const cx = (x0 + x1) / 2, L = (x1 - x0) * nrm; at(cx, 0, zPi(cx), ANG, () => trough(L, 0)); }
     for (const [z0, z1] of CL_PPE) at(EAST_FF - T4, 0, (z0 + z1) / 2, -HP, () => trough(z1 - z0, 1));
@@ -5451,9 +5494,9 @@ const CL_ZK = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: '
 // standalone names (search, the picker's tabs); the Outside groups show shorter labels (CU_WHERE, p10)
 const CL_ZLAB = { gf: 'Ground floor cladding', kit: 'Kitchen box cladding', room: 'Bedroom box cladding', back: 'Balcony wall cladding', top: 'Parapet band' };
 const CL_COV = {
-  gf: [['none', 'None', 'paint'], ['piers', 'Piers', 'shop, corner + gate piers'], ['wall', 'Lane wall', 'west of the gate, plinth to soffit'], ['both', 'Piers + wall', 'all the ground floor that shows']],
+  gf: [['none', 'None', 'paint'], ['piers', 'Piers', 'shop, corner + gate piers'], ['wall', 'Lane wall', 'west of the gate, plinth to soffit'], ['both', 'Piers + wall', 'all the ground floor that shows'], ['lane', 'Lane side', 'corner to neighbour, up to the slab band']],
   kit: [['none', 'None', 'paint'], ['strip', 'Strip', 'a 3-ft band at the balcony end'], ['column', 'Window column', 'a band round the opening, full height'], ['full', 'Whole box', 'and its end on the balcony']],
-  room: [['none', 'None', 'paint'], ['panel', 'Side panel', 'west of the window, full height'], ['column', 'Window column', 'a band round the window'], ['full', 'Whole box', 'the bedroom box over the lane']],
+  room: [['none', 'None', 'paint'], ['panel', 'Side panel', 'west of the window, full height'], ['column', 'Window column', 'a band round the window'], ['full', 'Whole box', 'the bedroom box over the lane'], ['wrap', 'Box + balcony side', 'and round onto the balcony, by its door']],
   back: [['none', 'None', 'paint'], ['corner', 'Bedroom 3 corner', 'its two walls on the balcony'], ['all', 'All of them', 'and over the living-room glass']],
   top: [['none', 'None', 'paint'], ['band', 'Parapet band', 'the street parapets, roof line to coping']],
 };
@@ -5471,10 +5514,10 @@ CL_ZONES.forEach((z, i) => {
   custOption({ id: 'ext.' + key + 'm', group: 'Exterior', sub: 'Cladding', label: CL_ZLAB[z] + ' finish', type: 'swatch', ui: 'accent', kinds: CL_KINDS, order: 21 + i * 2, def: CLD.cfg[z],
     note: 'A family, then its colour. The tiles you found are under Stacked stone and Brick tiles, by their names.',
     choices: Object.keys(CL_LIB).map(id => ({ v: id, label: CL_LIB[id][1], note: CL_LIB[id][2], cost: CL_LIB[id][3], kind: CL_LIB[id][0], bg: clSwatch(id) })),
-    apply: v => { CLD.cfg[z] = CL_LIB[v] ? v : CLD.cfg[z]; clSync(); try { exLabelsRefresh(); } catch (e) { /* before boot */ } } });
+    apply: v => { CLD.cfg[z] = CL_LIB[v] ? v : CLD.cfg[z]; if (!EX.featBatch && (EX.feat[key] === 'lane' || EX.feat[key] === 'wrap')) exFeatRefresh(); else clSync(); try { exLabelsRefresh(); } catch (e) { /* before boot */ } } });
 });
 EX.CHOICES.scr = [['none', 'None', 'railing only'], ['corner', 'Street corner', 'about 7 ft each way round the corner', 2], ['road', 'Road side', 'all along bedroom 3', 2],
-  ['cornerRoad', 'Corner + road', 'the corner and all the road side', 3], ['wrap', 'All round', 'the living-room view stays open', 3], ['band', 'Top band', 'a valance under the roof, all round', 1]];
+  ['cornerRoad', 'Corner + road', 'the corner and all the road side', 3], ['wrap', 'All round', 'the living-room view stays open', 3], ['band', 'Top band', 'a valance under the roof, all round', 1], ['panel', 'One panel', '6′-8″ on the lane side, by the corner', 2]];
 exChoOpt('scr', 'Balcony screen', 'Balcony screen', 40, 'Screens stand just outside the slab edge; the railing stays inside as the guard. Jaali and louvres let the breeze through.');
 custOption({ id: 'ext.scrM', group: 'Exterior', sub: 'Balcony screen', label: 'Balcony screen made of', type: 'choice', order: 41, def: 'clayJaali',
   choices: Object.entries(SCR_T).map(([v, t]) => ({ v, label: t[0], note: t[1], cost: t[2], bg: t[3] })), apply: v => exFeatSet('scrM', SCR_T[v] ? v : 'clayJaali') });
@@ -5505,21 +5548,31 @@ exTogOpt('cladLights', 'Uplights on cladding', 'Night', 91, 'A small uplight at 
    Shuffle go in LK_PAIRS. The smoke test checks that every value is valid and that each half is told apart. */
 const LK_TOP_KEYS = ['ext.paint', 'ext.frames', 'ext.accent', 'ext.band', 'ext.kitchenBox', 'ext.woodFrame', 'ext.slats', 'ext.fins', 'ext.railCap', 'ext.chajjas',
   'ext.railing', 'ext.stoneFF', 'ext.clKit', 'ext.clKitm', 'ext.clRoom', 'ext.clRoomm', 'ext.clBack', 'ext.clBackm', 'ext.clTop', 'ext.clTopm', 'ext.scr', 'ext.scrM',
-  'ext.scrK', 'ext.grooves', 'ext.parapetPlants', 'ext.balconyPlants'];
-const LK_BOT_KEYS = ['ext.gfPaint', 'ext.clGF', 'ext.clGFm', 'ext.stone', 'ext.stoneGate', 'ext.stonePiers', 'ext.stoneName', 'ext.gate', 'ext.gateJaal', 'ext.gatePlants', 'ext.shopWall'];
+  'ext.scrK', 'ext.grooves', 'ext.parapetPlants', 'ext.balconyPlants', 'ext.soffit', 'ext.roofEdge', 'ext.balEdge'];
+const LK_BOT_KEYS = ['ext.gfPaint', 'ext.clGF', 'ext.clGFm', 'ext.stone', 'ext.stoneGate', 'ext.stonePiers', 'ext.stoneName', 'ext.gate', 'ext.gateJaal', 'ext.gateJaalM', 'ext.gatePlants', 'ext.shopWall', 'ext.shopFront', 'ext.steps'];
 // a finish (or the screen material) counts only while its zone (or screen) is on
 const LK_ZONE = { 'ext.clGFm': 'ext.clGF', 'ext.clKitm': 'ext.clKit', 'ext.clRoomm': 'ext.clRoom', 'ext.clBackm': 'ext.clBack', 'ext.clTopm': 'ext.clTop', 'ext.scrM': 'ext.scr' };
-const LK_GRPS = [['start', 'Starting looks'], ['stack', 'Stacked stone'], ['tried', 'Tried and tested'], ['bold', 'Experimental (bold, but they work)']];
+const LK_GRPS = [['final', 'Your final designs'], ['start', 'Starting looks'], ['stack', 'Stacked stone'], ['tried', 'Tried and tested'], ['bold', 'Experimental (bold, but they work)']];
 /* Top shorthand (anything left out takes the value after the colon):
    p wall paint: white · f frames: wood · a bands + parapet edge: charcoal · b slab band: slim · x kitchen box finish: plain
    r railing: glass · toggles, off unless true: wf master window frame, sl kitchen slats, fi fins, rc handrail cap,
    ch chajjas, sf first-floor stone panel, pp parapet planters, bp balcony planters
    kit / room / back / top: [coverage, finish] of each cladding zone: none · scr: [where, made of]: none · k kitchen
-   balcony screen: woodLouvre · g plaster grooves: none
+   balcony screen: woodLouvre · g plaster grooves: none · so balcony ceiling: plain · re terrace edge: solid · be balcony
+   planting: none
    Bottom shorthand: gp ground-floor paint: grey · gf: [coverage, finish]: none · st stone finish: marble · sg / sp / sn
    stone panel by the gate, stone piers, nameplate panel: off · gate: match · jaal over the gate: on · pl plants by the
-   gate: hedge · cw the corner shop's lane wall (p3 CW): match (like the lane wall) */
+   gate: hedge · cw the corner shop's lane wall (p3 CW): match (like the lane wall) · jm the jaali over the gate made of: ms
+   · sh shop fronts: plain · stp shop steps + ramp: plain
+   The two final designs (p4d) are the first tops, over the same bottom; picking one also sets what the pictures show
+   besides the facade itself (LK_FINAL_ALSO: the kitchen balcony, the wide master window, no window grills, ...). */
 const LK_TOPS = {
+  finalGlass: { grp: 'final', name: 'Glass balcony', cost: 3, sw: ['#e4e2da', '#7c8580', '#b0603e', '#8a5a36'],
+    note: 'Deep white slab bands, a frameless glass balcony with two palms, slate on the bedroom box, terracotta star-block screens, a teak ceiling, an MS railing round the terrace.',
+    s: { f: 'charcoal', b: 'white', r: 'frameless', room: ['wrap', 'slateGrey'], scr: ['panel', 'clayStar'], k: 'clayStar', so: 'wood', re: 'rail', be: 'pots' } },
+  finalPlanted: { grp: 'final', name: 'Planted concrete', cost: 3, sw: ['#bfb7a6', '#7c8580', '#b0603e', '#5f8a3c'],
+    note: 'Board-formed concrete bands that rise into angular planters at the balcony and terrace corners, frangipani, ivy and bougainvillea spilling over; slate, star-block screens and the teak ceiling.',
+    s: { f: 'charcoal', b: 'board', r: 'frameless', room: ['wrap', 'slateGrey'], scr: ['panel', 'clayStar'], k: 'clayStar', so: 'wood', re: 'planted', be: 'concrete' } },
   framed: { grp: 'start', name: 'Framed panels', cost: 2, sw: ['#f4f2ec', '#9a5e3a', '#d0d2d5', '#3a3d41'],
     note: 'White walls, your marble tile in a framed panel by the master window, wood-look frames, slats and handrail cap, a glass railing.',
     s: { wf: true, sl: true, rc: true, sf: true } },
@@ -5613,6 +5666,9 @@ const LK_TOPS = {
     s: { p: 'terracotta', f: 'white', a: 'white', wf: true, r: 'ms', kit: ['column', 'whiteBrick'], room: ['panel', 'whiteBrick'], scr: ['corner', 'grc'], k: 'grc' } },
 };
 const LK_BOTS = {
+  finalBase: { grp: 'final', name: 'Slate + dark shops', cost: 3, sw: ['#7c8580', '#3a3836', '#b0683a', '#26262a'],
+    note: 'Grey-green slate all along the lane with slate planters, a teak-plank gate under terracotta blocks, dark shop fronts with brass letters, black granite steps with lights.',
+    s: { gp: 'plain', gf: ['lane', 'slateGrey'], gate: 'plank', jm: 'clay', pl: 'stone', sh: 'dark', stp: 'granite' } },
   gate: { grp: 'start', name: 'Panel by the gate', cost: 2, sw: ['#9a9da1', '#d0d2d5', '#5f8a3c'],
     note: 'Grey piers, your marble tile in a framed panel beside the gate, a hedge planter.', s: { sg: true } },
   piers: { grp: 'start', name: 'Stone piers', cost: 3, sw: ['#e4e2dc', '#b9bbbd', '#9a5e3a'],
@@ -5676,6 +5732,10 @@ const LK_BOTS = {
 };
 // whole looks: one top over one bottom (fa: the number of the old facade cards, for saved states)
 const LK_LOOKS = [
+  { id: 'finalGlass', grp: 'final', fin: 1, name: 'Final 1: glass balcony', top: 'finalGlass', bot: 'finalBase', cost: 3, sw: ['#e4e2da', '#7c8580', '#b0603e', '#3a3836'],
+    note: 'Your final design with the glass balcony: white bands, frameless glass, slate, terracotta star blocks, a teak ceiling and dark shop fronts.' },
+  { id: 'finalPlanted', grp: 'final', fin: 2, name: 'Final 2: planted concrete', top: 'finalPlanted', bot: 'finalBase', cost: 3, sw: ['#bfb7a6', '#7c8580', '#b0603e', '#5f8a3c'],
+    note: 'Your final design with the concrete planters: the same house, its bands in board-formed concrete that rises into planted corners on the balcony and the terrace.' },
   { id: 'framed', grp: 'start', fa: 1, name: 'Framed panels', top: 'framed', bot: 'gate', cost: 2, sw: ['#f4f2ec', '#9a5e3a', '#d0d2d5', '#9a9da1'],
     note: 'White walls, your split-face tile in two framed panels (by the gate and by the master window), wood-look frames, a glass railing.' },
   { id: 'stone', grp: 'start', fa: 2, name: 'Stone piers', top: 'frame', bot: 'piers', cost: 3, sw: ['#f4f2ec', '#3a3d41', '#9a5e3a', '#e4e2dc'],
@@ -5758,7 +5818,9 @@ const LK_PAIRS = [['framed', 'noir'], ['framed', 'kota'], ['framed', 'granite'],
   ['midIvory', 'noirStack'], ['midSage', 'mistyStack'], ['noirSand', 'midBase'], ['noirSand', 'sandStack'], ['autumnGreige', 'noirStack'], ['mistyClay', 'midBase'],
   ['sandBlue', 'autumnStack'], ['framed', 'midBase'], ['charcoal', 'midBase'], ['micro', 'mistyStack'],
   ['noirWhite', 'midBase'], ['noirGrey', 'mistyStack'], ['midIvory', 'noirMono'], ['micro', 'noirMono'], ['charcoal', 'noirMono'], ['framed', 'noirMono'], ['noirGrey', 'noirTwoTone']];
-const LK = { ui: null, last: '', bad: [] };
+// what the final pictures show that no other look touches (picking a final design sets these too; other looks leave them)
+const LK_FINAL_ALSO = { 'ext.kitchen': 'balcony', 'ext.kitDiv': 'none', 'ext.mbw': 'wide', 'ext.grills': 'none', 'ext.awnings': false, 'ext.solar': true, 'ext.laundry': 'none', 'door.balcony': 'solid', 'ext.nightlights': true };
+const LK = { ui: null, last: '', bad: [], fin: [], finOn: '' };
 
 /* ---- full values of each half, from the shorthand ---- */
 function lkZone(key, a) { const o = CUST.byId.get('ext.' + key + 'm'); return a && a[0] && a[0] !== 'none' ? [a[0], a[1]] : ['none', o ? o.def : '']; }
@@ -5768,12 +5830,13 @@ function lkTopSet(s) {
   return { 'ext.paint': s.p || 'white', 'ext.frames': s.f || 'wood', 'ext.accent': s.a || 'charcoal', 'ext.band': s.b || 'slim', 'ext.kitchenBox': s.x || 'plain',
     'ext.woodFrame': !!s.wf, 'ext.slats': !!s.sl, 'ext.fins': !!s.fi, 'ext.railCap': !!s.rc, 'ext.chajjas': !!s.ch, 'ext.railing': s.r || 'glass', 'ext.stoneFF': !!s.sf,
     'ext.clKit': kc, 'ext.clKitm': km, 'ext.clRoom': rc, 'ext.clRoomm': rm, 'ext.clBack': bc, 'ext.clBackm': bm, 'ext.clTop': tc, 'ext.clTopm': tm,
-    'ext.scr': sc[0], 'ext.scrM': sc[1], 'ext.scrK': s.k || 'woodLouvre', 'ext.grooves': s.g || 'none', 'ext.parapetPlants': !!s.pp, 'ext.balconyPlants': !!s.bp };
+    'ext.scr': sc[0], 'ext.scrM': sc[1], 'ext.scrK': s.k || 'woodLouvre', 'ext.grooves': s.g || 'none', 'ext.parapetPlants': !!s.pp, 'ext.balconyPlants': !!s.bp,
+    'ext.soffit': s.so || 'plain', 'ext.roofEdge': s.re || 'solid', 'ext.balEdge': s.be || 'none' };
 }
 function lkBotSet(s) {
   const [gc, gm] = lkZone('clGF', s.gf);
   return { 'ext.gfPaint': s.gp || 'grey', 'ext.clGF': gc, 'ext.clGFm': gm, 'ext.stone': s.st || 'marble', 'ext.stoneGate': !!s.sg, 'ext.stonePiers': !!s.sp,
-    'ext.stoneName': !!s.sn, 'ext.gate': s.gate || 'match', 'ext.gateJaal': s.jaal !== false, 'ext.gatePlants': s.pl || 'hedge', 'ext.shopWall': s.cw || 'match' };
+    'ext.stoneName': !!s.sn, 'ext.gate': s.gate || 'match', 'ext.gateJaal': s.jaal !== false, 'ext.gateJaalM': s.jm || 'ms', 'ext.gatePlants': s.pl || 'hedge', 'ext.shopWall': s.cw || 'match', 'ext.shopFront': s.sh || 'plain', 'ext.steps': s.stp || 'plain' };
 }
 for (const T of Object.values(LK_TOPS)) T.set = lkTopSet(T.s);
 for (const B of Object.values(LK_BOTS)) B.set = lkBotSet(B.s);
@@ -5786,7 +5849,8 @@ function lkMatch(set, keys) {
     const z = LK_ZONE[id];
     if (z && set[z] === 'none') continue;
     if (id === 'ext.scrK' && c['ext.kitchen'] !== 'balcony') continue;
-    if (id === 'ext.railCap' && set['ext.railing'] === 'clay') continue;
+    if (id === 'ext.railCap' && (set['ext.railing'] === 'clay' || set['ext.railing'] === 'frameless')) continue;
+    if (id === 'ext.gateJaalM' && !set['ext.gateJaal']) continue;
     if (id === 'ext.stone' && !(set['ext.stoneGate'] || set['ext.stonePiers'] || set['ext.stoneName'] || c['ext.stoneFF'])) continue;
     if (c[id] !== set[id]) return false;
   }
@@ -5810,15 +5874,15 @@ function lkLive(kind) {
     hx(EX.FRAMES, c['ext.frames']), hx(EX.ACCENT, c['ext.accent'])].filter(Boolean).slice(0, 3);
   const gp = { grey: '#9a9da1', twoTone: '#bab2a7' }[c['ext.gfPaint']] || hx(EX.PAINT, c['ext.paint']);
   const st = (c['ext.stoneGate'] || c['ext.stonePiers'] || c['ext.stoneName']) && c['ext.stone'] !== 'none' ? ({ marble: '#d0d2d5', sandstone: '#d9bb8e', slate: '#4d5258' })[c['ext.stone']] : null;
-  const bot = [c['ext.clGF'] !== 'none' ? fin('ext.clGFm') : gp, st, c['ext.gate'] === 'match' ? hx(EX.FRAMES, c['ext.frames']) : ({ wood: '#9a5e3a', black: '#1f2022', grey: '#4c5157' })[c['ext.gate']]].filter(Boolean).slice(0, 3);
+  const bot = [c['ext.clGF'] !== 'none' ? fin('ext.clGFm') : gp, st, c['ext.gate'] === 'match' ? hx(EX.FRAMES, c['ext.frames']) : ({ wood: '#9a5e3a', plank: '#b0683a', black: '#1f2022', grey: '#4c5157' })[c['ext.gate']]].filter(Boolean).slice(0, 3);
   return kind === 'top' ? top : kind === 'bot' ? bot : [...top.slice(0, 2), ...bot.slice(0, 2)];
 }
 
 /* ---- changing it ---- */
 // put a top and / or a bottom on (ids; null keeps that half as it is)
-function lkApply(top, bot) {
+function lkApply(top, bot, also) {
   const T = top ? LK_TOPS[top] : null, B = bot ? LK_BOTS[bot] : null; if (!T && !B) return false;
-  const vals = { ...(T ? T.set : {}), ...(B ? B.set : {}) };
+  const vals = { ...(T ? T.set : {}), ...(B ? B.set : {}), ...(also || {}) };
   EX.featBatch = true;                                   // one refresh of the facade parts at the end, not one per key
   try { for (const [id, v] of Object.entries(vals)) cuSet(id, v, true); } finally { EX.featBatch = false; }
   try { exFeatRefresh(); } catch (e) { console.warn('facade look', e); }
@@ -5827,14 +5891,66 @@ function lkApply(top, bot) {
   try { cuSyncAll(); cuSnap(); } catch (e) { /* before the panel */ }
   return true;
 }
+// the pictures show the shops and the gate shut
+function lkFinalShut() { try { if (!state.shutter || state.gate) { state.shutter = true; state.gate = false; applyView(); syncInputs(); snap(); openSync(); } } catch (e) { /* before the first frame */ } }
 function lkPick(kind, v) {
-  if (kind === 'look') { const L = LK_LOOKS.find(q => q.id === v); if (L) lkApply(L.top, L.bot); }
+  if (kind === 'look') { const L = LK_LOOKS.find(q => q.id === v); const first = L && L.fin && !lkFinNow();   // from one final design to the other, what you changed besides the facade stays (grills, shutters, ...)
+    if (L) lkApply(L.top, L.bot, first ? LK_FINAL_ALSO : null); if (first) lkFinalShut(); }
   else if (kind === 'top') lkApply(v, null);
   else lkApply(null, v);
   try { wake(2500); } catch (e) { /* first frame not ready */ }
 }
+
+/* ---- the two final designs, one tap apart ----
+   A bar over the picture (every view but the ground floor's plan) and the same pair at the top of the Facade look block;
+   G flips between them. The first time this device opens a version with the final designs, Final 1 goes on (lkFirst); a facade
+   chosen before that is kept (state.facOld) and the block offers it back. */
+const LK_FINS = LK_LOOKS.filter(L => L.fin);
+const lkFinNow = () => { const L = lkNow().look; return L && L.fin ? L.id : ''; };
+function lkFinPick(id) {
+  lkPick('look', id);
+  try { const L = LK_LOOKS.find(q => q.id === id); uiToast(L.name, 2200); } catch (e) { /* cosmetic */ }
+}
+function lkFinToggle() { const i = LK_FINS.findIndex(L => L.id === lkFinNow()); lkFinPick(LK_FINS[(i + 1) % LK_FINS.length].id); }
+function lkFinPair(host) {
+  for (const L of LK_FINS) {
+    const b = cuEl('button'), words = LK_TOPS[L.top].name.split(' ');
+    b.type = 'button'; b.dataset.fin = L.id; b.title = L.note + ' (G flips between the two)'; b.setAttribute('aria-pressed', 'false');
+    b.append(cuEl('i', null, String(L.fin)), cuEl('span', null, words[0]));
+    b.lastChild.append(cuEl('em', null, ' ' + words.slice(1).join(' ')));
+    b.onclick = () => lkFinPick(L.id);
+    host.appendChild(b); LK.fin.push(b);
+  }
+}
+function lkFinBar() {
+  const n = cuEl('nav', 'dz-hud dz-surf'); n.id = 'dz-fin'; n.setAttribute('aria-label', 'Final design');
+  n.append(cuEl('span', null, 'Final design')); lkFinPair(n);
+  const top = document.getElementById('dz-top'); if (top && top.parentNode) top.parentNode.insertBefore(n, top.nextSibling); else document.body.appendChild(n);
+  LK.bar = n; lkFinSync();
+}
+function lkFinSync() {
+  const on = LK.finOn = lkFinNow();
+  for (const b of LK.fin) { const v = String(b.dataset.fin === on); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }
+  if (LK.bar) { const h = hudHere() === 'gf' && !hudWalking(); if (LK.bar.hidden !== h) LK.bar.hidden = h; }
+  if (LK.old) LK.old.hidden = !state.facOld;
+}
+// first run with the final designs (p8 boot, before the first frame)
+function lkFirst() {
+  if (state.fin >= 1) return;
+  const had = EX.featSaved, old = {};
+  for (const id of [...LK_TOP_KEYS, ...LK_BOT_KEYS, ...Object.keys(LK_FINAL_ALSO)]) old[id] = state.custom[id];
+  state.fin = 1; state.shutter = true; state.gate = false; EX.featSaved = true; EX.faLast = state.fa;
+  if (had) state.facOld = old;
+  lkApply('finalGlass', 'finalBase', LK_FINAL_ALSO);
+}
+function lkFacBack() {                                        // the facade chosen before the final designs came in
+  const o = state.facOld; if (!o) return;
+  EX.featBatch = true;
+  try { for (const [id, v] of Object.entries(o)) cuSet(id, v, true); } finally { EX.featBatch = false; }
+  try { exFeatRefresh(); cuSyncAll(); cuSnap(); wake(2500); uiToast('Your earlier facade is back', 2400); } catch (e) { console.warn('facade look', e); }
+}
 function lkShuffle() {
-  const n = lkNow(), all = [...LK_LOOKS.map(L => [L.top, L.bot]), ...LK_PAIRS].filter(([t, b]) => !(t === n.top && b === n.bot));
+  const n = lkNow(), all = [...LK_LOOKS.filter(L => !L.fin).map(L => [L.top, L.bot]), ...LK_PAIRS].filter(([t, b]) => !(t === n.top && b === n.bot));
   const [t, b] = all[Math.floor(Math.random() * all.length) % all.length];
   lkApply(t, b);
   try { wake(2500); uiToast('Shuffled: ' + lkNow().name, 2400); } catch (e) { /* cosmetic */ }
@@ -5873,7 +5989,10 @@ function lkBlock(host) {
   };
   const [topRow, top] = half('top', 'Top', 'first floor + roof'), [botRow, bot] = half('bot', 'Bottom', 'ground floor');
   const stat = cuEl('p', 'dz-lk-stat'); stat.setAttribute('aria-live', 'polite');
-  box.append(head, whole.wrap, topRow, botRow, stat);
+  const fin = cuEl('div', 'dz-lk-fin'), old = cuEl('button', 'lnk dz-lk-old', 'Put my earlier facade back');
+  fin.setAttribute('role', 'group'); fin.setAttribute('aria-label', 'Your final designs'); lkFinPair(fin);
+  old.type = 'button'; old.onclick = () => lkFacBack(); LK.old = old;
+  box.append(head, fin, old, whole.wrap, topRow, botRow, stat);
   host.appendChild(box);
   LK.ui = { box, whole, top, bot, stat };
   DZ.extra.push(lkSync);
@@ -5881,6 +6000,7 @@ function lkBlock(host) {
 function lkSync() {
   const U = LK.ui; if (!U) return;
   for (const D of [U.whole, U.top, U.bot]) D.sync();
+  lkFinSync();
   // one status line: what is on, and how much cladding and stone tile it takes (rates and wastage are yours to add)
   let clad = 0; try { for (const z of CL_ZONES) clad += clAreaNow(z); } catch (e) { clad = 0; }
   const stone = EX.cfg.stone === 'none' ? 0 : Number(EX.stoneNow) || 0, bits = [], name = lkNow().name;
@@ -5919,6 +6039,609 @@ hook('boot', () => {
   for (const [t, b] of LK_PAIRS) if (!LK_TOPS[t] || !LK_BOTS[b]) LK.bad.push('pair ' + t + ' over ' + b);
   if (LK.bad.length) console.warn('facade looks: ' + LK.bad.join('; '));
 });
+
+/* ---------------- p4d_final.js: the two final facade designs (Design › Outside, and the Final design bar) ----------------
+   The owner's two final pictures, as options that also mix with everything else:
+     Final 1 "Glass balcony":     deep white slab bands, a frameless glass railing, a low terrace wall with an MS railing between piers.
+     Final 2 "Planted concrete":  the same bands in board-formed concrete that rises into angular planters at the corner
+                                  (balcony and terrace) and low ones at the terrace's two ends, with trailing plants.
+   Both share: grey-green split slate on the lane wall, the bedroom box and the lane planters; terracotta block screens
+   (kitchen balcony, one panel by the corner, over the gate); a teak soffit with downlights over the balcony; dark shop
+   fronts with brass letters; black granite steps with step lights and a grooved ramp; a teak-plank gate.
+   What each is made of, so it takes light the way the real thing does:
+   - slate: every stone is its own block, 1" to 2 1/2" proud, so low sun rakes real shadows across it; the stones take
+     their tone and cleft from a 16-swatch texture (colour + normal + roughness) (fdStones)
+   - jaali: real 4" deep blocks, a frame, a diamond ring and webs to the corners, so light and shadow pass through
+   - concrete: board marks run along the face, continuous from the band up into the planters
+   - plants: leaves are geometry (no cut-out cards)
+   Everything here is drawn the first time it shows. Measures come from the pictures (the camera was solved from known
+   points of the house). LITE (tablets, phones) gets flat slate and cut-out jaali.
+   Parts by option: band (white, board) · soffit · railing frameless · scr panel · scrM / scrK clayStar · roofEdge (solid, rail,
+   planted) · balEdge (none, pots, concrete) · clGF lane · clRoom wrap · shopFront · steps · gatePlants stone · gate plank
+   · gateJaalM · door.balcony solid (p3). */
+const FD = { m: null, P: 0.5, q: LITE ? 0.55 : 1 };                           // P: how far the deep bands stand out of the slab edge; q: how dense the leaves are (fewer, larger ones in LITE)
+const FD_BAND = { y0: H.ff - 1.53, y1: H.ff + 0.15 };                         // first-floor band, bottom and top
+const FD_ROOF = { y0: H.rf - H.slab - 0.2, y1: H.rf + 1.1, rail: H.rf + 3.75 };   // roof band (the low wall's top), handrail
+const FD_SOF = H.rf - H.slab - 0.5;                                           // underside of the teak soffit
+const FD_GL = 0.62;                                                           // the glass line with concrete planters: inside them
+
+/* ---- textures + materials ---- */
+// 16 slate swatches, 2' x 6" each, on a 4' tile: colour, normal and roughness of cleft stone, its layers along the stone
+function fdTexSlate() {
+  const S = LITE ? 512 : 1024, r = rng(8101), N = S * S;
+  const T = [[118, 125, 121], [98, 107, 107], [142, 149, 140], [157, 164, 153], [90, 98, 100], [142, 141, 128], [125, 135, 136], [108, 116, 108],
+    [133, 140, 134], [94, 101, 99], [146, 153, 148], [120, 123, 114], [106, 115, 116], [161, 166, 156], [114, 121, 120], [129, 129, 118]];
+  const lay = exFbm(S, S, 5, 70, 4, 0.58, r), mid = exFbm(S, S, 14, 26, 4, 0.55, r), grit = exNoise(S, S, S / 2.5, S / 2.5, r), big = exNoise(S, S, 6, 9, r), rust = exNoise(S, S, 9, 14, r);
+  const col = new Float32Array(N * 3), h = new Float32Array(N), ro = new Float32Array(N * 3);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const p = y * S + x, t = T[(Math.floor(y / S * 8) * 2 + Math.floor(x / S * 2)) % 16];
+    const s = lay[p] * 3.2 + mid[p] * 1.6 + 2, st = Math.floor(s * 2.6) / 2.6, f = s * 2.6 - Math.floor(s * 2.6), step = st + Math.min(1, f * 5) / 2.6;   // cleft: flat planes with sharp little steps
+    const k = 1 + lay[p] * 0.55 + mid[p] * 0.32 + (grit[p] - 0.5) * 0.16 + (big[p] - 0.5) * 0.16, w = Math.max(0, rust[p] - 0.74) * 0.5;
+    col[p * 3] = t[0] * k * (1 + w * 0.5); col[p * 3 + 1] = t[1] * k * (1 + w * 0.12); col[p * 3 + 2] = t[2] * k * (1 - w * 0.35);
+    h[p] = step * 0.34 + (grit[p] - 0.5) * 0.1 + mid[p] * 0.3;
+    const g = 255 * Math.max(0.5, Math.min(0.98, 0.76 - lay[p] * 0.5 + (grit[p] - 0.5) * 0.18)); ro[p * 3] = ro[p * 3 + 1] = ro[p * 3 + 2] = g;
+  }
+  return [exRGB(col, S, S), exNormalCanvas(h, S, S, 3.4), exRGB(ro, S, S)];
+}
+// fired clay on a 4' tile: patches from orange to deep red, so each block (its own place on the tile) has its own tone
+function fdTexClay() {
+  const S = 512, r = rng(8203), N = S * S, a = exNoise(S, S, 5, 5, r), b = exFbm(S, S, 9, 9, 4, 0.55, r), g = exNoise(S, S, S / 2, S / 2, r), col = new Float32Array(N * 3), h = new Float32Array(N);
+  for (let p = 0; p < N; p++) {
+    const u = Math.max(0, Math.min(1, a[p] + b[p] * 0.7)), k = 0.95 + b[p] * 0.25 + (g[p] - 0.5) * 0.1;
+    col[p * 3] = (166 + 52 * u) * k; col[p * 3 + 1] = (82 + 44 * u) * k; col[p * 3 + 2] = (57 + 31 * u) * k; h[p] = b[p] * 0.4 + (g[p] - 0.5) * 0.12;
+  }
+  return [exRGB(col, S, S), exNormalCanvas(h, S, S, 1.6)];
+}
+// board-formed concrete, 5" boards lying along the face: each board its own tone and grain, thin fins at the joints, blow holes
+function fdTexBoard() {
+  const S = LITE ? 512 : 1024, r = rng(8317), N = S * S, rows = 12, rh = S / rows;                                       // a 5' tile
+  const g1 = exNoise(S, S, 3, 110, r), g2 = exNoise(S, S, 7, 220, r), cl = exFbm(S, S, 3, 4, 5, 0.58, r), grit = exNoise(S, S, S / 2, S / 2, r), wav = exNoise(S, S, 6, 24, r);
+  const tone = [...Array(rows)].map(() => 0.93 + r() * 0.13), dep = [...Array(rows)].map(() => r() * 0.5), but = [...Array(rows)].map(() => r() * S), col = new Float32Array(N * 3), h = new Float32Array(N);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const p = y * S + x, yy = y + (wav[p] - 0.5) * 2.4, j = ((Math.floor(yy / rh) % rows) + rows) % rows, d = Math.min(((yy % rh) + rh) % rh, rh - ((yy % rh) + rh) % rh), db = Math.abs(((x - but[j] + S * 1.5) % S) - S / 2), e = Math.min(d, db + 1);
+    const jn = Math.max(0, 1 - e / 2.2), k = tone[j] * (1 + cl[p] * 0.34 + (g1[p] - 0.5) * 0.1 + (g2[p] - 0.5) * 0.07 + (grit[p] - 0.5) * 0.05) * (1 - jn * 0.24);
+    col[p * 3] = 190 * k; col[p * 3 + 1] = 182 * k; col[p * 3 + 2] = 168 * k; h[p] = dep[j] + (g1[p] - 0.5) * 0.5 + (g2[p] - 0.5) * 0.35 + (grit[p] - 0.5) * 0.1 - jn * 0.5;
+  }
+  for (let n = 0; n < 260; n++) {                                                                                           // blow holes
+    const cx = r() * S, cy = r() * S, R = 0.8 + r() * r() * 3.2;
+    for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) { if (Math.hypot(x - cx, y - cy) > R) continue; const p = ((y + S) % S) * S + (x + S) % S; h[p] -= 0.7; for (let d = 0; d < 3; d++) col[p * 3 + d] *= 0.72; }
+  }
+  return [exRGB(col, S, S), exNormalCanvas(h, S, S, 1.7)];
+}
+// the brass name board by the gate: the house's name cut into bronze, a hairline round it
+function fdNameMat() {
+  if (FD.name) return FD.name;
+  const [c, x] = cv(1024, 256), r = rng(8433);
+  x.fillStyle = '#8f6f45'; x.fillRect(0, 0, 1024, 256);
+  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${r() < 0.5 ? '255,226,170' : '50,34,16'},${0.02 + r() * 0.05})`; x.fillRect(0, r() * 256, 1024, 1); }   // brushed
+  x.strokeStyle = '#3a2a18'; x.lineWidth = 4; x.strokeRect(18, 18, 988, 220);
+  x.fillStyle = '#2a1d10'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 96px Georgia, "Times New Roman", serif'; x.fillText('SHUBH NIWAS', 512, 106, 900);
+  x.font = '500 40px Georgia, "Times New Roman", serif'; x.fillText('PANJABI COLONY · SHAMLI', 512, 190, 880);
+  return (FD.name = arch({ map: TX(c, 1), roughness: 0.36, metalness: 0.55 }));
+}
+function fdMats() {
+  if (FD.m) return FD.m;
+  const wood = (seed, base, joint, o) => { const t = clTexPlanks(seed, { tu: 4, tv: 2, ph: 1 / 3, rings: 30, base, joint, contrast: 0.95, ...o }); return { map: TX(t.col, t.tu, true, t.tv), normalMap: TX(t.nrm, t.tu, false, t.tv), normalScale: exN(0.7) }; };
+  const sl = fdTexSlate(), cy = fdTexClay(), bd = fdTexBoard(), lf = (c, ro = 0.62) => arch({ color: c, roughness: ro, side: THREE.DoubleSide });
+  const so = wood(8401, [134, 80, 50], [46, 27, 17], {}), gt = wood(8407, [178, 104, 54], [58, 32, 16], { ph: 0.5, rings: 24 });
+  FD.m = {
+    slate: arch({ map: TX(sl[0], 4), normalMap: TX(sl[1], 4, false), normalScale: exN(1.15), roughnessMap: TX(sl[2], 4, false), roughness: 1 }),
+    joint: arch({ color: 0x3b3f3e, roughness: 0.95 }),
+    clay: arch({ map: TX(cy[0], 4), normalMap: TX(cy[1], 4, false), normalScale: exN(0.8), roughness: 0.58 }),
+    board: arch({ map: TX(bd[0], 5), normalMap: TX(bd[1], 5, false), normalScale: exN(1.0), roughness: 0.88 }),
+    white: arch({ map: EX.t.plaster, color: 0xfcfaf5, normalMap: EX.t.plasterN, normalScale: exN(0.6), roughness: 0.9 }),
+    soffit: arch({ ...so, roughness: 0.46 }), teak: arch({ ...gt, roughness: 0.42 }),
+    dark: arch({ map: EX.t.powder, color: 0x3a3836, roughness: 0.62, metalness: 0.1 }), black: arch({ color: 0x17181a, roughness: 0.42, metalness: 0.45 }),
+    rail: arch({ color: 0x4a4b4e, roughness: 0.5, metalness: 0.4 }), grip: arch({ color: 0x8d8f90, roughness: 0.8 }),
+    letter: arch({ color: 0xd9ac62, roughness: 0.3, metalness: 0.75, emissive: 0xffb45e, emissiveIntensity: 0 }),
+    pot: arch({ color: 0xc9c8c4, roughness: 0.75 }), soil: arch({ color: 0x3b2f25, roughness: 1 }),
+    broad: lf(0x4d8637), deep: lf(0x356829), light: lf(0x8db34b), lime: lf(0xb0bd5c), ivy: lf(0x52853a), ivy2: lf(0x76a452), fern: lf(0x7ba046, 0.75),
+    pink: lf(0xc93a86, 0.7), pink2: lf(0xe07ab0, 0.7), yellow: lf(0xe4bb3d, 0.7), petal: lf(0xf6f2e6, 0.6), trunk: arch({ color: 0x8c8577, roughness: 0.95 }),
+  };
+  FD.m.black.name = 'fdBlack';
+  return FD.m;
+}
+
+/* ---- geometry ---- */
+// triangles collected into one geometry: position, normal, uv
+class FdGeo {
+  constructor() { this.p = []; this.n = []; this.t = []; }
+  // out: a direction the face must look towards (its winding follows); soft: 0 flat, up to 1 = shade it like that direction
+  tri(a, b, c, ta, tb, tc, out, soft = 0) {
+    let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const L = Math.hypot(nx, ny, nz); if (!(L > 1e-9)) return;
+    nx /= L; ny /= L; nz /= L;
+    let V = [[a, ta], [b, tb], [c, tc]];
+    if (out && nx * out[0] + ny * out[1] + nz * out[2] < 0) { V = [V[0], V[2], V[1]]; nx = -nx; ny = -ny; nz = -nz; }
+    if (soft && out) { nx += (out[0] - nx) * soft; ny += (out[1] - ny) * soft; nz += (out[2] - nz) * soft; const M = Math.hypot(nx, ny, nz) || 1; nx /= M; ny /= M; nz /= M; }
+    for (const [q, u] of V) { this.p.push(q[0], q[1], q[2]); this.n.push(nx, ny, nz); this.t.push(u[0], u[1]); }
+  }
+  quad(a, b, c, d, ta, tb, tc, td, out, soft) { this.tri(a, b, c, ta, tb, tc, out, soft); this.tri(a, c, d, ta, tc, td, out, soft); }
+  draw(m) {
+    if (!this.p.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.t, 2));
+    add(g, m);
+  }
+}
+const fdOn = (F, u, s, y) => [F.p[0] + F.du[0] * u + F.dn[0] * s, y, F.p[1] + F.du[1] * u + F.dn[1] * s];   // the point u along, s out of, y up on a face (p4b)
+// clSlabs (p4b) with a thickness: the lane wall's stone stands 2 1/2" off, clear of the columns that step out of it
+function fdSlabs(F, m, list, th = CL_T) { let a = 0; for (const [u0, u1, y0, y1, holes] of list) for (const [p, q, ya, yb] of cuRects(u0, u1, y0, y1, holes || [])) a += clSlab(F, p, q, ya, yb, CL_S0, th, m); return a; }
+// split slate on a face: a dark backing (recorded for the elevations and the area, clSlabs), then stone by stone.
+// list: [u0, u1, y0, y1, holes] as clSlabs; returns the clad area
+function fdStones(F, list, seed, o = {}) {
+  const M = fdMats(), a = o.back === false ? 0 : fdSlabs(F, LITE ? M.slate : M.joint, list, o.th); if (LITE && o.back !== false) return a;
+  const r = rng(seed), G = new FdGeo(), sb = o.sb ?? CL_S0 + (o.th ?? CL_T) - 0.01, N = [F.dn[0], 0, F.dn[1]], D = [F.du[0], 0, F.du[1]], D2 = [-D[0], 0, -D[2]], gp = 0.007;
+  const stone = (p, q, ya, yb, cell, d, holes) => {
+    for (const [u0, u1, v0, v1] of cuRects(p, q, ya, yb, holes)) {
+      if (u1 - u0 < 0.03 || v1 - v0 < 0.03) continue;
+      const A = u0 + gp, B = u1 - gp, C = v0 + gp, E = v1 - gp, j = () => (r() - 0.5) * 0.022, s = [sb + d + j(), sb + d + j(), sb + d + j(), sb + d + j()];
+      const P = [fdOn(F, A, s[0], C), fdOn(F, B, s[1], C), fdOn(F, B, s[2], E), fdOn(F, A, s[3], E)], K = [fdOn(F, A, sb, C), fdOn(F, B, sb, C), fdOn(F, B, sb, E), fdOn(F, A, sb, E)];
+      const tu = cell[0] + (u0 - p), tv = cell[1] + (v0 - ya), T = [[tu, tv], [tu + B - A, tv], [tu + B - A, tv + E - C], [tu, tv + E - C]], e = 0.06;
+      G.quad(P[0], P[1], P[2], P[3], T[0], T[1], T[2], T[3], N);
+      G.quad(K[3], K[2], P[2], P[3], [tu, tv], [tu + B - A, tv], [tu + B - A, tv + e], [tu, tv + e], [0, 1, 0]); G.quad(K[0], K[1], P[1], P[0], [tu, tv], [tu + B - A, tv], [tu + B - A, tv + e], [tu, tv + e], [0, -1, 0]);
+      G.quad(K[0], P[0], P[3], K[3], [tu, tv], [tu + e, tv], [tu + e, tv + E - C], [tu, tv + E - C], D2); G.quad(K[1], P[1], P[2], K[2], [tu, tv], [tu + e, tv], [tu + e, tv + E - C], [tu, tv + E - C], D);
+    }
+  };
+  for (const [u0, u1, y0, y1, holes] of list) for (let y = y0; y < y1 - 0.01;) {
+    let h = 0.19 + 0.21 * r(); if (y1 - y - h < 0.15) h = y1 - y;
+    if (h > 0.44) h /= 2;
+    for (let u = u0 - r() * 0.7; u < u1 - 0.01;) {
+      let L = 0.5 + 1.35 * Math.pow(r(), 0.85); if (u1 - u - L < 0.3) L = u1 - u; if (L > 1.95) L = 1.2;
+      const p = Math.max(u, u0), q = u + L, pick = () => [(r() < 0.5 ? 0 : 2) + 0.02 + r() * Math.max(0, 1.95 - (q - p)), Math.floor(r() * 8) * 0.5 + 0.02 + r() * Math.max(0, 0.46 - h)], dp = () => 0.02 + 0.115 * Math.pow(r(), 1.4);
+      if (h > 0.31 && r() < 0.22) { const c = 0.4 + r() * 0.2; stone(p, q, y, y + h * c, pick(), dp(), holes || []); stone(p, q, y + h * c, y + h, pick(), dp(), holes || []); }
+      else stone(p, q, y, y + h, pick(), dp(), holes || []);
+      u += L;
+    }
+    y += h;
+  }
+  G.draw(M.slate);
+  return a;
+}
+// a terracotta block screen in the plane z = 0 of the current frame, x0..x1 by y0..y1, 4" deep: grid bars, and in every
+// block a diamond ring touching the four sides and a web from each of its edges to the block's corner (as in the picture)
+function fdJaali(x0, x1, y0, y1, seed, dep = 0.33, cell = 0.8) {
+  const M = fdMats(), G = new FdGeo(), r = rng(seed), nx = Math.max(1, Math.round((x1 - x0) / cell)), ny = Math.max(1, Math.round((y1 - y0) / (cell * 1.04))), w = (x1 - x0) / nx, h = (y1 - y0) / ny, tk = 0.036;
+  // a flat four-cornered bar (corners in order) between -z and +z; which of its edges get a side face
+  const pc = (Q, z, ou, ov, sides) => {
+    const cx = (Q[0][0] + Q[1][0] + Q[2][0] + Q[3][0]) / 4, cy = (Q[0][1] + Q[1][1] + Q[2][1] + Q[3][1]) / 4, T = Q.map(q => [q[0] + ou, q[1] + ov]);
+    for (const s of [1, -1]) G.quad(...Q.map(q => [q[0], q[1], s * z]), ...T, [0, 0, s]);
+    for (const i of sides) { const a = Q[i], b = Q[(i + 1) % 4], mx = (a[0] + b[0]) / 2 - cx, my = (a[1] + b[1]) / 2 - cy; let n = [b[1] - a[1], a[0] - b[0], 0]; if (n[0] * mx + n[1] * my < 0) n = [-n[0], -n[1], 0]; G.quad([a[0], a[1], -z], [b[0], b[1], -z], [b[0], b[1], z], [a[0], a[1], z], [T[i][0], T[i][1]], [T[(i + 1) % 4][0], T[(i + 1) % 4][1]], [T[(i + 1) % 4][0] + z, T[(i + 1) % 4][1] + z], [T[i][0] + z, T[i][1] + z], n); }
+  };
+  const zf = dep / 2, zi = zf - 0.035;
+  for (let i = 0; i <= nx; i++) { const x = x0 + i * w, a = Math.max(x0, x - tk), b = Math.min(x1, x + tk); pc([[a, y0], [b, y0], [b, y1], [a, y1]], zf, 0, 0, [1, 3]); }
+  for (let j = 0; j <= ny; j++) { const y = y0 + j * h, a = Math.max(y0, y - tk), b = Math.min(y1, y + tk); pc([[x0, a], [x1, a], [x1, b], [x0, b]], zf - 0.001, 0, 0, [0, 2]); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const cx = x0 + (i + 0.5) * w, cy = y0 + (j + 0.5) * h, A = w / 2 - tk * 0.6, B = h / 2 - tk * 0.6, k = 0.7, ou = r() * 4, ov = r() * 4, V = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    for (let q = 0; q < 4; q++) {
+      const a = V[q], b = V[(q + 1) % 4], f = (v, s) => [cx + v[0] * A * s, cy + v[1] * B * s];
+      pc([f(a, 1), f(b, 1), f(b, k), f(a, k)], zi, ou, ov, [0, 2]);
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], c = [cx + (a[0] + b[0]) * A, cy + (a[1] + b[1]) * B], e = [cx + m[0] * A * 0.96, cy + m[1] * B * 0.96], L = Math.hypot(c[0] - e[0], c[1] - e[1]) || 1, px = -(c[1] - e[1]) / L * 0.024, py = (c[0] - e[0]) / L * 0.024;
+      pc([[e[0] + px, e[1] + py], [c[0] + px, c[1] + py], [c[0] - px, c[1] - py], [e[0] - px, e[1] - py]], zi - 0.012, ou, ov, [0, 2]);
+    }
+  }
+  G.draw(M.clay);
+}
+// the same screen as cut-out planes (LITE)
+function fdJaaliFlat(x0, x1, y0, y1) {
+  CLD.sm = CLD.sm || {};
+  if (!CLD.sm.clayStar) {
+    const S = 256, [c, x] = cv(S), im = x.createImageData(S, S);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const u = Math.abs(i / S * 2 - 1), v = Math.abs(j / S * 2 - 1), d = u + v, on = u > 0.91 || v > 0.91 || (d < 1 && d > 0.62) || (d >= 1 && Math.abs(u - v) < 0.09), o = (j * S + i) * 4;
+      im.data[o] = im.data[o + 1] = im.data[o + 2] = on ? 255 : 0; im.data[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    CLD.sm.clayStar = arch({ map: TX(fdTexClay()[0], 4), alphaMap: TX(c, 0.8, false), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 });
+  }
+  for (const dz of [-0.13, 0, 0.13]) scrPlane(x1 - x0, y1 - y0, (x0 + x1) / 2, y0, dz, CLD.sm.clayStar);
+}
+const fdBlocks = (...a) => (LITE ? fdJaaliFlat(...a) : fdJaali(...a));
+// the balcony screens in it (SCR_B.clayStar, p4b): a slim black steel frame, a post about every 12 ft
+function fdStarScreen(L, y0, y1) {
+  const m = fdMats().black, n = Math.max(1, Math.round(L / 12)), s = L / n;
+  bx(L, 0.12, 0.36, 0, y0, 0, m); bx(L, 0.12, 0.36, 0, y1 - 0.12, 0, m);
+  for (let i = 0; i <= n; i++) bx(0.16, y1 - y0, 0.38, -L / 2 + i * s + (i === 0 ? 0.08 : i === n ? -0.08 : 0), y0, 0, m);
+  for (let i = 0; i < n; i++) fdBlocks(-L / 2 + i * s + 0.16, -L / 2 + (i + 1) * s - 0.16, y0 + 0.12, y1 - 0.12, 8600 + Math.round(L * 10) + i);
+}
+
+/* ---- the two street edges: runs along the slab edge that turn the corner ----
+   N along the lane (its u grows west), E along the road (its u falls going south); s = out of the slab edge. A run's
+   position is d, the distance from the corner; at d = 0 every s meets its twin on the other face (a mitre). */
+const FD_RUN = {
+  N: { F: () => clFN(zPo), len: () => clUN(xWo) - (kN * FD.P - (EAST_FF + FD.P) * nrm), u: (d, s) => (d <= 1e-6 ? kN * s - (EAST_FF + s) * nrm : kN * FD.P - (EAST_FF + FD.P) * nrm + d) },
+  E: { F: () => clFE(EAST_FF), len: () => -(zPo(EAST_FF + FD.P) - FD.P * nrm), u: (d, s) => (d <= 1e-6 ? -(zPo(EAST_FF + s) - s * nrm) : -(zPo(EAST_FF + FD.P) - FD.P * nrm) - d) },
+};
+const fdPt = (R, d, s, y) => fdOn(R.F(), R.u(d, s), s, y);
+const fdDN = x => clUN(x) - (kN * FD.P - (EAST_FF + FD.P) * nrm), fdDE = z => FD_RUN.E.len() + z;                  // a world x on the lane run / z on the road run, as d
+// a solid band between s0 and s1, y0 and y1, d0..d1 on one run
+function fdBandRun(R, d0, d1, s0, s1, y0, y1, m) {
+  const G = new FdGeo(), F = R.F(), N = [F.dn[0], 0, F.dn[1]], I = [-N[0], 0, -N[2]], u = d => R.u(Math.max(d, 1e-5), FD.P), T = (d, y) => [Math.abs(u(d)), y];
+  const q = (sa, ya, sb, yb, out, tv) => G.quad(fdPt(R, d0, sa, ya), fdPt(R, d1, sa, ya), fdPt(R, d1, sb, yb), fdPt(R, d0, sb, yb), T(d0, tv[0]), T(d1, tv[0]), T(d1, tv[1]), T(d0, tv[1]), out);
+  q(s1, y0, s1, y1, N, [y0, y1]); q(s0, y0, s0, y1, I, [y0, y1]); q(s0, y1, s1, y1, [0, 1, 0], [y1, y1 + s1 - s0]); q(s0, y0, s1, y0, [0, -1, 0], [y0, y0 + s1 - s0]);
+  const a = R.u(1, 0) > R.u(0.5, 0) ? 1 : -1, D = [F.du[0] * a, 0, F.du[1] * a];
+  G.quad(fdPt(R, d1, s0, y0), fdPt(R, d1, s1, y0), fdPt(R, d1, s1, y1), fdPt(R, d1, s0, y1), [0, y0], [s1 - s0, y0], [s1 - s0, y1], [0, y1], D);
+  if (d0 > 1e-6) G.quad(fdPt(R, d0, s0, y0), fdPt(R, d0, s1, y0), fdPt(R, d0, s1, y1), fdPt(R, d0, s0, y1), [0, y0], [s1 - s0, y0], [s1 - s0, y1], [0, y1], [-D[0], 0, -D[2]]);
+  G.draw(m);
+}
+// a concrete planter on one run: prof = [[d, top y]...] from its start; the outer wall carries on from the band below it
+// (board marks line up), an inner wall at s = si, soil between them. y0: the band's top; yi: the floor inside
+function fdPlanter(R, prof, si, y0, yi) {
+  const G = new FdGeo(), So = new FdGeo(), M = fdMats(), F = R.F(), N = [F.dn[0], 0, F.dn[1]], I = [-N[0], 0, -N[2]], s1 = FD.P, t = 0.24, a = R.u(1, 0) > R.u(0.5, 0) ? 1 : -1, D = [F.du[0] * a, 0, F.du[1] * a], ti = 0.16;
+  const T = (d, y) => [Math.abs(R.u(Math.max(d, 1e-5), FD.P)), y];
+  for (let i = 0; i + 1 < prof.length; i++) {
+    const [d0, a0] = prof[i], [d1, a1] = prof[i + 1], up = [0, 1, 0], so = 0.2;
+    G.quad(fdPt(R, d0, s1, y0), fdPt(R, d1, s1, y0), fdPt(R, d1, s1, a1), fdPt(R, d0, s1, a0), T(d0, y0), T(d1, y0), T(d1, a1), T(d0, a0), N);                                      // outside
+    G.quad(fdPt(R, d0, s1, a0), fdPt(R, d1, s1, a1), fdPt(R, d1, s1 - t, a1), fdPt(R, d0, s1 - t, a0), T(d0, 0), T(d1, 0), T(d1, t), T(d0, t), up);                               // the outer wall's top
+    G.quad(fdPt(R, d0, s1 - t, a0 - so - 0.1), fdPt(R, d1, s1 - t, a1 - so - 0.1), fdPt(R, d1, s1 - t, a1), fdPt(R, d0, s1 - t, a0), T(d0, 0), T(d1, 0), T(d1, 0.3), T(d0, 0.3), I);
+    G.quad(fdPt(R, d0, si, yi), fdPt(R, d1, si, yi), fdPt(R, d1, si, a1), fdPt(R, d0, si, a0), T(d0, yi), T(d1, yi), T(d1, a1), T(d0, a0), I);                                       // inside, from the floor
+    G.quad(fdPt(R, d0, si, a0), fdPt(R, d1, si, a1), fdPt(R, d1, si + ti, a1), fdPt(R, d0, si + ti, a0), T(d0, 0), T(d1, 0), T(d1, ti), T(d0, ti), up);
+    G.quad(fdPt(R, d0, si + ti, a0 - so - 0.1), fdPt(R, d1, si + ti, a1 - so - 0.1), fdPt(R, d1, si + ti, a1), fdPt(R, d0, si + ti, a0), T(d0, 0), T(d1, 0), T(d1, 0.3), T(d0, 0.3), N);
+    So.quad(fdPt(R, d0, si + ti, a0 - so), fdPt(R, d1, si + ti, a1 - so), fdPt(R, d1, s1 - t, a1 - so), fdPt(R, d0, s1 - t, a0 - so), T(d0, 0), T(d1, 0), T(d1, 1), T(d0, 1), up);
+  }
+  for (const [k, sg] of [[0, -1], [prof.length - 1, 1]]) { const [d, y] = prof[k]; if (d > 1e-6 && y > yi + 0.02) G.quad(fdPt(R, d, si, yi), fdPt(R, d, s1, yi), fdPt(R, d, s1, y), fdPt(R, d, si, y), [0, yi], [s1 - si, yi], [s1 - si, y], [0, y], [D[0] * sg, 0, D[2] * sg]); }   // ends
+  G.draw(M.board); So.draw(M.soil);
+}
+const fdTop = (prof, d) => { for (let i = 0; i + 1 < prof.length; i++) if (d <= prof[i + 1][0]) { const [a, p] = prof[i], [b, q] = prof[i + 1]; return p + (q - p) * Math.max(0, d - a) / Math.max(1e-6, b - a); } return prof[prof.length - 1][1]; };
+
+/* ---- plants (all leaves are geometry) ---- */
+const fdBed = () => { const g = {}, B = k => g[k] || (g[k] = new FdGeo()); B.flush = () => { for (const k in g) g[k].draw(fdMats()[k]); }; return B; };
+// one arching leaf from b: az its heading, el how steeply it starts, L long, W wide, dr how much it droops
+function fdLeaf(G, b, az, el, L, W, dr, seg = 4) {
+  const c = Math.cos(az), s = Math.sin(az), pt = t => [b[0] + c * L * t * Math.cos(el), b[1] + L * t * Math.sin(el) - dr * L * t * t, b[2] + s * L * t * Math.cos(el)], wd = t => W * Math.pow(Math.sin(PI * Math.min(0.995, 0.06 + 0.94 * t)), 0.75) / 2;
+  let a = pt(0), wa = wd(0);
+  for (let i = 1; i <= seg; i++) {
+    const e = pt(i / seg), we = wd(i / seg), S = (p, w, k) => [p[0] - s * w * k, p[1] + w * 0.32, p[2] + c * w * k];
+    for (const k of [1, -1]) G.quad(a, e, S(e, we, k), S(a, wa, k), [0, 0], [1, 0], [1, 1], [0, 1], [c * 0.3, 1, s * 0.3], 0.35);
+    a = e; wa = we;
+  }
+}
+// a small leaf or petal: one folded diamond at p, size s, turned at random, facing roughly out
+function fdFlake(G, p, s, out, r) {
+  const a = r() * 6.283, t = (r() - 0.5) * 1.3, ux = Math.cos(a), uy = Math.sin(a), h = [-out[2], 0, out[0]], hl = Math.hypot(...h) || 1, H1 = [h[0] / hl, 0, h[2] / hl];
+  const X = [H1[0] * ux, uy, H1[2] * ux], Y = [-H1[0] * uy + out[0] * t * 0.5, ux + t * 0.3, -H1[2] * uy + out[2] * t * 0.5], Q = (i, j) => [p[0] + (X[0] * i + Y[0] * j) * s, p[1] + (X[1] * i + Y[1] * j) * s, p[2] + (X[2] * i + Y[2] * j) * s], n = [out[0], 0.6, out[2]];
+  G.quad(Q(-0.62, 0), Q(0, -0.36), Q(0.62, 0), Q(0, 0.36), [0, 0], [1, 0], [1, 1], [0, 1], n, 0.45);
+}
+// planting at p (soil level): broad (heliconia), spike (dracaena), arch (spider plant, day lily), all of size s; n: the
+// way out from a wall behind it (leaves that would grow into the wall stand up instead)
+function fdPlant(B, kind, p, s, r, n) {
+  const up = (a, el) => (n && Math.cos(a) * n[0] + Math.sin(a) * n[1] < -0.15 ? Math.max(el, 1.3) : el);
+  if (kind === 'broad') for (let i = 0, n = (11 + r() * 4) * FD.q ** 0.5 | 0; i < n; i++) { const a = r() * 6.283; fdLeaf(B(i % 4 === 3 ? 'light' : i % 3 ? 'broad' : 'deep'), [p[0] + Math.cos(a) * 0.12 * s, p[1], p[2] + Math.sin(a) * 0.12 * s], a, up(a, 0.8 + r() * 0.55), (1.1 + r() * 0.95) * s, (0.3 + r() * 0.16) * s, 0.3 + r() * 0.35, 5); }
+  else if (kind === 'spike') { for (let k = 0; k < 3; k++) { const x = p[0] + (r() - 0.5) * 0.5 * s, z = p[2] + (r() - 0.5) * 0.4 * s, y = p[1] + (0.5 + k * 0.42 + r() * 0.2) * s; bar([x, p[1] - 0.1, z], [x, y, z], 0.06 * s, fdMats().trunk); for (let i = 0; i < 17; i++) fdLeaf(B(i % 3 ? 'broad' : 'lime'), [x, y - 0.05, z], i * 2.4, up(i * 2.4, 0.15 + r() * 1.05), (0.65 + r() * 0.35) * s, 0.085 * s, 0.42, 3); } }
+  else if (kind === 'arch') for (let i = 0; i < 22; i++) fdLeaf(B(i % 3 === 0 ? 'lime' : i % 2 ? 'light' : 'fern'), p, i * 2.4, up(i * 2.4, 0.6 + r() * 0.7), (0.7 + r() * 0.5) * s, 0.09 * s, 0.75, 4);
+}
+// frangipani: a forked grey trunk, a rosette of long leaves and white flowers at each tip
+function fdFrangipani(B, p, s, r) {
+  const M = fdMats(), tips = [];
+  const fork = (a, az, el, L, n) => { const b = [a[0] + Math.cos(az) * Math.cos(el) * L, a[1] + Math.sin(el) * L, a[2] + Math.sin(az) * Math.cos(el) * L]; rod(a, b, (0.045 + n * 0.022) * s, M.trunk, 6); if (n <= 0) tips.push(b); else for (let k = 0; k < (n > 1 ? 3 : 2); k++) fork(b, az + (k - (n > 1 ? 1 : 0.5)) * 1.7 + r() * 0.6, 0.55 + r() * 0.45, L * 0.72, n - 1); };
+  fork(p, r() * 6.283, 1.35, 0.95 * s, 2);
+  for (const t of tips) {
+    for (let i = 0; i < 12; i++) fdLeaf(B(i % 3 ? 'broad' : 'deep'), t, i * 2.4, 0.1 + (i % 4) * 0.28, (0.62 + r() * 0.25) * s, 0.2 * s, 0.35, 4);
+    if (r() < 0.8) for (let k = 0; k < 6; k++) { const c = [t[0] + (r() - 0.5) * 0.3 * s, t[1] + (0.2 + r() * 0.15) * s, t[2] + (r() - 0.5) * 0.3 * s]; for (let i = 0; i < 5; i++) fdLeaf(B('petal'), c, i * 1.257, 0.5, 0.17 * s, 0.11 * s, 0.3, 2); }
+  }
+}
+// what hangs over a planter's outer wall on run R, d0..d1, tops from prof: kind ivy | fern | boug; len: how far down
+function fdHang(B, R, prof, d0, d1, len, kind, r) {
+  const F = R.F(), N = [F.dn[0], 0, F.dn[1]], s1 = FD.P;
+  if (kind === 'ivy') for (let d = d0; d < d1; d += (0.07 + r() * 0.11) / FD.q) {
+    const L = len * (0.4 + 0.6 * Math.sin(PI * (d - d0 + 0.1) / (d1 - d0 + 0.2))) * (r() < 0.3 ? 0.25 + r() * 0.35 : 0.6 + r() * 0.5); let dd = d, s = s1 + 0.05;
+    for (let y = 0; y < L; y += 0.075 / FD.q) { const t = fdTop(prof, d) + 0.12 - y; dd += (r() - 0.5) * 0.07; const back = y < 0.2 ? -0.35 * (1 - y / 0.2) : 0, p = fdPt(R, Math.max(0.02, dd + (r() - 0.5) * 0.09), s + back + r() * 0.09, t + (y < 0.2 ? r() * 0.12 : 0)); fdFlake(B(r() < 0.35 ? 'ivy2' : 'ivy'), p, (0.13 + r() * 0.07) / FD.q ** 0.7, N, r); }
+  } else if (kind === 'fern') for (let k = 0, n = Math.round((d1 - d0) * 46 * FD.q); k < n; k++) {
+    const d = d0 + r() * (d1 - d0), L = len * (0.3 + 0.8 * Math.pow(r(), 0.7)), y = fdTop(prof, d) + 0.1, G = B(r() < 0.3 ? 'lime' : 'fern'), w = 0.03, out = 0.1 + r() * 0.35; let a = fdPt(R, d, s1 - 0.35, y - 0.05);
+    for (let i = 1; i <= 5; i++) { const t = i / 5, e = fdPt(R, d + (r() - 0.5) * 0.04, s1 - 0.35 + (0.35 + out) * Math.min(1, t * 2.2), y + 0.14 * Math.sin(PI * Math.min(1, t * 1.6)) - L * t * t), D = [F.du[0] * w, 0, F.du[1] * w]; G.quad([a[0] - D[0], a[1], a[2] - D[2]], [a[0] + D[0], a[1], a[2] + D[2]], [e[0] + D[0], e[1], e[2] + D[2]], [e[0] - D[0], e[1], e[2] - D[2]], [0, 0], [1, 0], [1, 1], [0, 1], N, 0.4); a = e; }
+  } else for (let k = 0, n = Math.round((d1 - d0) * 95 * FD.q); k < n; k++) {                                            // bougainvillea: a mound over the edge, bracts in threes
+    const d = d0 + r() * (d1 - d0), v = Math.pow(r(), 1.2), top = fdTop(prof, d), up = v < 0.45, y = up ? top + r() * 0.75 * (1 - v) : top - (v - 0.45) * len * (0.7 + r() * 0.6), s = up ? s1 - 0.65 + r() * 0.7 : s1 + 0.05 + r() * 0.2, p = fdPt(R, d, s, y);
+    if (r() < 0.45) fdFlake(B(r() < 0.5 ? 'ivy' : 'broad'), p, 0.17, N, r); else { const c = r() < 0.72 ? 'pink' : r() < 0.8 ? 'pink2' : 'yellow'; for (let i = 0; i < 3; i++) fdFlake(B(c), [p[0] + (r() - 0.5) * 0.07, p[1] + (r() - 0.5) * 0.07, p[2] + (r() - 0.5) * 0.07], 0.12, N, r); }
+  }
+}
+// low greenery along the soil of a planter
+function fdFill(B, R, prof, d0, d1, r) {
+  const F = R.F(), N = [F.dn[0], 0, F.dn[1]];
+  for (let d = d0; d < d1; d += 0.42) { const y = fdTop(prof, d) - 0.18; for (let k = 0; k < 26 * FD.q; k++) { const p = fdPt(R, d + r() * 0.42, FD.P - 0.25 - r() * 0.55, y + r() * r() * 0.75); fdFlake(B(r() < 0.3 ? 'ivy2' : r() < 0.3 ? 'fern' : 'ivy'), p, 0.17 + r() * 0.08, [N[0] * 0.6, 0.8, N[2] * 0.6], r); } }
+}
+const fdPot = (x, y, z, k, s, r) => {                                       // a round grey planter with a palm (0) or a bush (1)
+  const M = fdMats(), B = fdBed(), h = 1.05 * s, R = 0.5 * s;
+  lathe([[0, 0], [R * 0.72, 0], [R * 0.98, h * 0.45], [R, h], [R * 0.9, h], [R * 0.88, h - 0.12], [0, h - 0.12]], x, y, z, M.pot, 22);
+  cyl(R * 0.86, R * 0.86, 0.03, x, y + h - 0.13, z, M.soil, 16);
+  if (k === 0) for (let i = 0; i < 9; i++) {                                 // areca: canes with paired leaflets
+    const az = i * 2.4 + r(), L = (1.5 + r() * 0.9) * s, el = 1.0 + r() * 0.4, c = Math.cos(az), q = Math.sin(az), P = t => [x + c * L * t * Math.cos(el), y + h - 0.1 + L * t * Math.sin(el) - 0.42 * L * t * t, z + q * L * t * Math.cos(el)];
+    let a = P(0); for (let j = 1; j <= 5; j++) { const b = P(j / 5); bar(a, b, 0.028 * s, M.fern); a = b; }
+    for (let j = 0; j < 11; j++) { const p = P(0.32 + j * 0.066), W = 0.55 * s * Math.sin(PI * (0.18 + j * 0.075)); for (const e of [1, -1]) fdLeaf(B(j % 3 ? 'broad' : 'light'), p, az + e * 1.0, 0.25, W, 0.06 * s, 0.5, 2); }
+  }
+  else for (let i = 0; i < 240; i++) { const a = r() * 6.283, b = Math.acos(1 - 2 * r()), R2 = (0.62 + r() * 0.12) * s, n = [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; if (n[1] < -0.55) continue; fdFlake(B(i % 3 ? 'broad' : 'ivy2'), [x + n[0] * R2, y + h + 0.62 * s + n[1] * R2 * 0.95, z + n[2] * R2], 0.2 * s, n, r); if (i % 40 === 0) rod([x, y + h - 0.1, z], [x + n[0] * R2 * 0.6, y + h + 0.6 * s + n[1] * R2 * 0.4, z + n[2] * R2 * 0.6], 0.025 * s, M.trunk, 5); }
+  B.flush();
+};
+
+/* ---- brass letters: thin strokes, each a chain of square bars; h tall, centred on x = 0 of the current frame ---- */
+const FD_OVAL = (cx, rx) => [...Array(17)].map((_, i) => [cx + Math.cos(i / 16 * 2 * PI) * rx, 0.5 + Math.sin(i / 16 * 2 * PI) * 0.5]);
+const FD_FONT = {
+  B: [0.56, [[0, 0], [0, 1], [0.34, 1], [0.49, 0.9], [0.5, 0.67], [0.36, 0.54], [0, 0.54]], [[0.36, 0.54], [0.55, 0.41], [0.56, 0.14], [0.38, 0], [0, 0]]],
+  O: [0.72, FD_OVAL(0.36, 0.36)], Q: [0.76, FD_OVAL(0.36, 0.36), [[0.44, 0.24], [0.76, -0.08]]],
+  U: [0.58, [[0, 1], [0, 0.3], [0.08, 0.09], [0.29, 0], [0.5, 0.09], [0.58, 0.3], [0.58, 1]]], T: [0.6, [[0, 1], [0.6, 1]], [[0.3, 1], [0.3, 0]]], I: [0.02, [[0, 0], [0, 1]]],
+  E: [0.48, [[0.48, 1], [0, 1], [0, 0], [0.48, 0]], [[0, 0.52], [0.4, 0.52]]], S: [0.52, [[0.5, 0.86], [0.37, 0.99], [0.15, 0.99], [0.01, 0.86], [0.01, 0.68], [0.13, 0.56], [0.39, 0.45], [0.52, 0.31], [0.52, 0.14], [0.38, 0.01], [0.13, 0.01], [0, 0.14]]],
+  D: [0.6, [[0, 0], [0, 1], [0.28, 1], [0.51, 0.84], [0.6, 0.5], [0.51, 0.16], [0.28, 0], [0, 0]]],
+};
+function fdWord(txt, h, y, z, m) {
+  const gap = 0.2, W = [...txt].reduce((a, c) => a + (FD_FONT[c] ? FD_FONT[c][0] : 0.4) + gap, -gap) * h; let x = -W / 2;
+  for (const c of txt) { const f = FD_FONT[c]; if (f) for (const L of f.slice(1)) for (let i = 0; i + 1 < L.length; i++) bar([x + L[i][0] * h, y + L[i][1] * h, z], [x + L[i + 1][0] * h, y + L[i + 1][1] * h, z], 0.062, m); x += ((f ? f[0] : 0.4) + gap) * h; }
+  return W;
+}
+
+/* ---- the profiles of the concrete planters (top heights over the floor behind them), from the picture ---- */
+const FD_PROF = (() => {
+  const f = H.ff, r = H.rf, b = FD_BAND.y1, t = FD_ROOF.y1, dn = fdDN, de = fdDE, WN1 = dn(xWo);
+  return {
+    balN: [[0, f + 2.69], [dn(-8.2), f + 2.69], [dn(-10.4), f + 0.5], [dn(-19.6), f + 0.5], [dn(-21.0), b]],
+    balE: [[0, f + 2.69], [de(-21.6), f + 2.69], [de(-14.9), f + 0.5], [de(-11.2), f + 0.5], [de(-10.3), b]],
+    topN: [[0, r + 3.2], [dn(-3.5), r + 3.0], [dn(-7.0), t + 0.42], [dn(-8.4), t]],
+    topE: [[0, r + 3.2], [de(-23.8), r + 3.05], [de(-20.3), r + 1.75], [de(-18.4), t]],
+    endN: [[dn(-22.8), t], [dn(-24.9), r + 1.95], [dn(-35.8), r + 2.3], [WN1 - 0.02, r + 2.2]],
+    endE: [[de(-9.7), t], [de(-7.4), r + 2.05], [de(-1.6), r + 2.25], [FD_RUN.E.len() - 0.02, r + 2.25]],
+  };
+})();
+
+/* ---- the parts ---- */
+const fdSolid = c => !c.roofEdge || c.roofEdge === 'solid', fdLow = c => !fdSolid(c), fdLane = c => c.clGF === 'lane', fdDeep = c => c.band === 'white' || c.band === 'board';
+function buildFinal() {
+  const g = H.gf, f = H.ff, r = H.rf, P = FD.P, N = FD_RUN.N, E = FD_RUN.E, LN = N.len(), LE = E.len(), Z1 = { lazy: true };
+  const part = (name, floor, vis, fn) => exPart(name, floor, vis, fn, Z1);
+
+  /* deep slab bands: plaster-white or board-formed concrete, round both street sides */
+  for (const [k, m] of [['white', 'white'], ['board', 'board']]) part('bandDeep.' + k, 'ff', c => c.band === k, () => {
+    fdBandRun(N, 0, LN, 0, P, FD_BAND.y0, FD_BAND.y1, fdMats()[m]); fdBandRun(E, 0, LE, 0, P, FD_BAND.y0, FD_BAND.y1, fdMats()[m]);
+    for (const R of [N, E]) fdBandRun(R, 0, R.len(), P - 0.09, P - 0.05, FD_BAND.y0 - 0.05, FD_BAND.y0, fdMats()[m]);   // drip under the outer edge
+  });
+
+  /* teak soffit over the balcony with its fascia and downlights (from the bedroom box round to the kitchen balcony) */
+  part('soffitWood', 'ff', c => c.soffit === 'wood', () => {
+    const G = new FdGeo(), M = fdMats(), y = FD_SOF, yt = r - H.slab, s = 0.1, dA = fdDN(xStE2), dB = fdDE(zK2), dn = [0, -1, 0];
+    const wN = d => -(PROJ / nrm) + 0.02, wE = () => -EAST_FF + 0.02;                                                  // back to the walls behind the balcony
+    const run = (R, d1, back) => {
+      const F = R.F(), O = [F.dn[0], 0, F.dn[1]], L = (d, v) => [v, d];                                                // planks along the run: grain follows u of the texture
+      G.quad(fdPt(R, 0, s, y), fdPt(R, d1, s, y), fdPt(R, d1, back, y), fdPt(R, 0, back, y), ...[[0, 0], [d1, 0], [d1, s - back], [back - s, s - back]].map(q => q), dn);
+      G.quad(fdPt(R, 0, s, y), fdPt(R, d1, s, y), fdPt(R, d1, s, yt), fdPt(R, 0, s, yt), [0, 0.02], [d1, 0.02], [d1, 0.02 + yt - y], [0, 0.02 + yt - y], O);
+      void L;
+    };
+    run(N, dA, wN(0)); run(E, dB, wE());
+    G.draw(M.soffit);
+    for (const x of [-24.2, -19.2, -13.9, -8.8]) exDownlight(x, y, zNo(x) - 1.35);
+    for (const z of [-12.6, -16.6, -21.0]) exDownlight(1.55, y, z);
+  });
+
+  /* frameless glass: panels in black spigots, a slim black top rail. On the slab edge, or behind the concrete planters */
+  const glass = (runs, y0) => {
+    for (const [a, b] of runs) exAlong(a, b, L => {
+      const n = Math.max(1, Math.round(L / 4.2)), s = L / n, M = fdMats();
+      for (let i = 0; i < n; i++) { const x = -L / 2 + (i + 0.5) * s; bx(s - 0.05, 3.26, 0.045, x, y0 + 0.12, 0, A.glass); for (const e of [-1, 1]) bx(0.13, 0.42, 0.17, x + e * (s / 2 - 0.75), y0, 0, M.black); }
+      bx(L + 0.06, 0.09, 0.12, 0, y0 + 3.38, 0, M.black);
+    });
+  };
+  const gl = o => [...exRailRuns(o), ...[]], inP = c => c.balEdge === 'concrete', fl = c => c.railing === 'frameless', kb = c => kitV(c) === 'balcony';
+  part('railFrameless', 'ff', c => fl(c) && !inP(c), () => glass(gl(0.16), fdYB()));
+  part('railFramelessIn', 'ff', c => fl(c) && inP(c), () => glass(gl(FD_GL), f));
+  part('railFramelessK', 'ff', c => fl(c) && !inP(c) && kb(c), () => glass(exRailRunK(0.16), fdYB()));
+  part('railFramelessKIn', 'ff', c => fl(c) && inP(c) && kb(c), () => glass(exRailRunK(FD_GL), f));
+  function fdYB() { return f + 0.02; }
+
+  /* two potted palms on the balcony */
+  part('balPots', 'ff', c => c.balEdge === 'pots', () => { const rr = rng(8801); fdPot(1.75, f, -20.9, 0, 0.95, rr); fdPot(-7.3, f, zPo(-7.3) + 1.25, 0, 0.9, rr); });
+  for (const [x, z] of [[1.75, -20.9], [-7.3, zPo(-7.3) + 1.25]]) exColl([[x - 0.4, z - 0.4], [x + 0.4, z - 0.4], [x + 0.4, z + 0.4], [x - 0.4, z + 0.4]], f, f + 1.2, c => c.balEdge === 'pots');
+
+  /* the balcony's concrete planters: high at the corner, sloping down to a low lip and the band */
+  part('balConcrete', 'ff', inP, () => {
+    fdPlanter(N, FD_PROF.balN, -0.5, FD_BAND.y1, f); fdPlanter(E, FD_PROF.balE, -0.5, FD_BAND.y1, f);
+    for (const [R, d1] of [[N, fdDN(-19.6)], [E, fdDE(-11.2)]]) fdBandRun(R, 0, d1, P, P + 0.004, FD_BAND.y1 - 0.012, FD_BAND.y1 + 0.018, fdMats().joint);   // the casting joint
+  });
+  part('balConcretePlants', 'ff', inP, () => {
+    const B = fdBed(), q = rng(8811), n = FD_PROF.balN, e = FD_PROF.balE, dn = fdDN, de = fdDE;
+    fdFrangipani(B, fdPt(E, 1.6, 0.0, f + 2.4), 1.3, q); fdFrangipani(B, fdPt(E, 4.0, 0.0, f + 2.4), 0.8, q);
+    fdFill(B, N, n, 0.1, dn(-8.6), q); fdFill(B, E, e, 0.1, de(-20.6), q);
+    fdHang(B, N, n, dn(0.3), dn(-1.7), 2.2, 'fern', q); fdHang(B, N, n, dn(-2.6), dn(-7.4), 4.4, 'ivy', q);
+    fdHang(B, N, n, dn(-8.0), dn(-17.2), 1.7, 'boug', q); fdHang(B, E, e, de(-25.4), de(-24.2), 0.9, 'fern', q); fdHang(B, E, e, de(-16.2), de(-12.4), 0.6, 'boug', q);
+    for (const d of [dn(-3.4), dn(-6.4)]) fdPlant(B, 'arch', fdPt(N, d, 0.0, f + 2.4), 0.9, q);
+    B.flush();
+  });
+  const cw = (R, prof, si, y0, y1, vis) => { const d1 = prof[prof.length - 1][0], d0 = prof[0][0], a = fdPt(R, d0, P, 0), b = fdPt(R, d1, P, 0), c = fdPt(R, d1, si, 0), d = fdPt(R, d0, si, 0); exColl([a, b, c, d].map(q => [q[0], q[2]]), y0, y1, vis); };
+  cw(N, [[0], [fdDN(-19.6)]], -FD_GL - 0.06, f, f + 3.5, inP); cw(E, [[0], [fdDE(-10.3)]], -FD_GL - 0.06, f, f + 3.5, inP);
+
+  /* roof line: the solid parapet as it was (p7), or a low wall in the band's finish with a railing, or that with planters */
+  const lauOff2 = c => c.laundry !== 'room', roofM = c => (c.band === 'board' || c.roofEdge === 'planted' ? 'board' : 'white');
+  for (const m of ['white', 'board']) part('roofLow.' + m, 'rf', c => fdLow(c) && roofM(c) === m, () => {
+    const M = fdMats()[m], [y0, y1] = [FD_ROOF.y0, FD_ROOF.y1];
+    fdBandRun(N, 0, LN, -T4, P, y0, y1, M); fdBandRun(E, 0, LE, -T4, P, y0, y1, M);
+    for (const R of [N, E]) fdBandRun(R, 0, R.len(), P - 0.09, P - 0.05, y0 - 0.05, y0, M);
+  });
+  { const w = [[xWo, zPo(xWo) - P], [EAST_FF + P, zPo(EAST_FF + P) - P], [EAST_FF + P, 0], [EAST_FF - T4, 0], [EAST_FF - T4, zPi(EAST_FF - T4)], [xWo, zPi(xWo)]];   // walk mode: the low wall and its railing
+    exColl([w[0], w[1], w[4], w[5]], r, FD_ROOF.rail, fdLow); exColl([w[1], w[2], w[3], w[4]], r, FD_ROOF.rail, fdLow); }
+  // MS railing on the low wall: square bars, two rails, posts; between the piers of the first design
+  const bars = (R, d0, d1) => {
+    const y0 = FD_ROOF.y1, y1 = FD_ROOF.rail, a = fdPt(R, d0, 0.08, 0), b = fdPt(R, d1, 0.08, 0), m = fdMats().rail;
+    exAlong([a[0], a[2]], [b[0], b[2]], L => {
+      const n = Math.max(2, Math.round(L / 0.36)), np = Math.max(1, Math.round(L / 4.6));
+      bx(L, 0.11, 0.17, 0, y1 - 0.11, 0, m); bx(L, 0.05, 0.08, 0, y1 - 0.42, 0, m); bx(L, 0.06, 0.09, 0, y0 + 0.2, 0, m);
+      for (let i = 0; i <= n; i++) bx(0.05, y1 - y0 - 0.64, 0.05, -L / 2 + i * L / n, y0 + 0.24, 0, m);
+      for (let i = 0; i <= np; i++) bx(0.12, y1 - y0 - 0.05, 0.12, -L / 2 + i * L / np * 0.998, y0, 0, m);
+    });
+  };
+  const PN = [-10.3, -23.6, -38.75], PE = [-17.7, -9.6, -0.75], pw = 0.4;                                          // the piers of the picture
+  const pier = (R, d) => { const a = fdPt(R, d, 0.06, 0), ry = R === N ? ANG : HP, m = fdMats().white; at(a[0], 0, a[2], ry, () => { bx(pw * 2, FD_ROOF.rail + 0.12 - FD_ROOF.y1, 0.86, 0, FD_ROOF.y1, 0, m); bx(pw * 2 + 0.08, 0.08, 0.94, 0, FD_ROOF.rail + 0.12, 0, m); }); };
+  const railed = c => c.roofEdge === 'rail', planted = c => c.roofEdge === 'planted';
+  part('roofRail', 'rf', railed, () => {
+    bars(N, 0.001, fdDN(PN[0]) - pw); bars(N, fdDN(PN[0]) + pw, fdDN(PN[1]) - pw); pier(N, fdDN(PN[0])); pier(N, fdDN(PN[1]));
+    bars(E, 0.001, fdDE(PE[0]) - pw); bars(E, fdDE(PE[0]) + pw, fdDE(PE[1]) - pw); bars(E, fdDE(PE[1]) + pw, fdDE(PE[2]) - pw); for (const z of PE) pier(E, fdDE(z));
+  });
+  part('roofRailW', 'rf', c => railed(c) && lauOff2(c), () => { bars(N, fdDN(PN[1]) + pw, fdDN(PN[2]) - pw); pier(N, fdDN(PN[2])); });
+  // the second design's concrete planters: tall at the corner, low at the two ends, the railing between and behind
+  part('roofPlanted', 'rf', planted, () => {
+    fdPlanter(N, FD_PROF.topN, -1.15, FD_ROOF.y1, r); fdPlanter(E, FD_PROF.topE, -1.15, FD_ROOF.y1, r); fdPlanter(E, FD_PROF.endE, -1.0, FD_ROOF.y1, r);
+    for (const [R, d0, d1] of [[N, 0, fdDN(-7.0)], [E, 0, fdDE(-18.6)], [E, fdDE(-9.5), LE - 0.02]]) fdBandRun(R, d0, d1, P, P + 0.004, FD_ROOF.y1 - 0.012, FD_ROOF.y1 + 0.018, fdMats().joint);
+    bars(N, fdDN(-4.2), fdDN(-23.4)); bars(E, fdDE(-21.8), LE - 0.1);
+  });
+  part('roofPlantedW', 'rf', c => planted(c) && lauOff2(c), () => { fdPlanter(N, FD_PROF.endN, -1.0, FD_ROOF.y1, r); fdBandRun(N, fdDN(-23), LN - 0.02, P, P + 0.004, FD_ROOF.y1 - 0.012, FD_ROOF.y1 + 0.018, fdMats().joint); bars(N, fdDN(-23.4), LN - 0.1); });
+  part('roofPlants', 'rf', planted, () => {
+    const B = fdBed(), q = rng(8821), n = FD_PROF.topN, e = FD_PROF.topE, w = FD_PROF.endE, dn = fdDN, de = fdDE;
+    fdFrangipani(B, fdPt(E, 1.3, -0.35, r + 2.85), 1.5, q); fdFrangipani(B, fdPt(N, 2.4, -0.4, r + 2.8), 1.15, q);
+    fdFill(B, N, n, 0.1, dn(-4.4), q); fdFill(B, E, e, 0.1, de(-22.6), q); fdFill(B, E, w, de(-7.2), LE - 0.3, q);
+    fdHang(B, N, n, dn(2.7), dn(1.4), 3.0, 'ivy', q); fdHang(B, N, n, dn(0.4), dn(-1.2), 1.7, 'fern', q); fdHang(B, N, n, dn(-1.6), dn(-3.2), 1.8, 'ivy', q); fdHang(B, N, n, dn(-4.0), dn(-9.6), 1.5, 'boug', q);
+    fdHang(B, E, e, de(-25.6), de(-24.4), 3.4, 'ivy', q); fdHang(B, E, e, de(-23.6), de(-21.9), 2.6, 'ivy', q); fdHang(B, E, e, de(-21.4), de(-17.6), 1.6, 'boug', q);
+    fdHang(B, E, w, de(-4.6), de(-2.4), 2.1, 'fern', q); fdPot(EAST_FF - 0.3, r + 1.25, -3.6, 0, 0.9, q);
+    B.flush();
+  });
+  part('roofPlantsW', 'rf', c => planted(c) && lauOff2(c), () => {
+    const B = fdBed(), q = rng(8831), w = FD_PROF.endN, dn = fdDN;
+    fdFill(B, N, w, dn(-25.0), LN - 0.4, q); fdHang(B, N, w, dn(-24.4), dn(-29.6), 1.1, 'boug', q); fdHang(B, N, w, dn(-30.4), dn(-32.6), 1.0, 'ivy', q); fdHang(B, N, w, dn(-34.6), dn(-36.0), 1.7, 'fern', q); fdHang(B, N, w, dn(-37.0), dn(-38.4), 1.6, 'fern', q);
+    for (const x of [-33.6, -36.6]) fdPlant(B, 'arch', fdPt(N, dn(x), -0.2, r + 2.1), 1.25, q);
+    B.flush();
+  });
+  cw(N, [[0], [fdDN(-7.0)]], -1.2, r, r + 3.2, planted); cw(E, [[0], [fdDE(-18.6)]], -1.2, r, r + 3.2, planted);
+  cw(E, [[fdDE(-9.5)], [LE]], -1.05, r, r + 2.3, planted); cw(N, [[fdDN(-23)], [LN]], -1.05, r, r + 2.3, c => planted(c) && lauOff2(c));
+
+  /* slate: all of the lane wall from the corner to the neighbour, and the bedroom box with its return on the balcony. In the
+     slate finish it is laid stone by stone; any other finish goes on as slabs */
+  const FNg = clFN(zNo), FNp = clFN(zPo), TH = 0.2, LF = CL_S0 + TH, ys = H.ff - H.slab - 0.01, stone = z => CLD.cfg[z] === 'slateGrey';
+  const lane = [[clUN(0) - 0.12, clUN(GATE_X1), 0.6, ys], [clUN(GATE_X0), clUN(xWo), 0.6, ys]];
+  clZoneL('gf', 'gf.lane.stone', 'gf', c => fdLane(c) && stone('gf'), () => fdStones(FNg, lane, 8901, { th: TH }));
+  clZoneL('gf', 'gf.lane.slab', 'gf', c => fdLane(c) && !stone('gf'), m => fdSlabs(FNg, m, lane, TH));
+  part('gateReveal', 'gf', fdLane, () => {                                          // dark metal reveals at the gate, over the stone's edge
+    const m = fdMats().dark; for (const [x, e] of [[GATE_X0, 1], [GATE_X1, -1]]) bxr(Math.min(x, x + e * 0.092), Math.max(x, x + e * 0.092), g, gB, zNo(x) - LF - 0.12, zNi(x), m);
+  });
+  for (const v of MBW_KEYS) {
+    const Mw = MBW[v], y0 = f + 0.12, yt = r - 0.56, box = [[clUN(xStE2), clUN(xWo), y0, yt, [[clUN(Mw.x1), clUN(Mw.x0), f + Mw.sill, f + Mw.top]]]], FR = clFE(xStE2), zo = zPo(xStE2), zi = zPi(xStE2) + 0.02;
+    const ret = [[-zi, -zo + CL_FRONT, f + 0.05, yt], [-zNo(xStE2) + 0.02, -zi, f + DH + 0.05, FD_SOF]];
+    clZoneL('room', 'room.wrap.stone.' + v, 'ff', c => c.clRoom === 'wrap' && mbwV(c) === v && stone('room'), () => fdStones(FNp, box, 8911) + fdStones(FR, ret, 8917));
+    part('roomReveal.' + v, 'ff', c => c.clRoom === 'wrap' && mbwV(c) === v, () => {        // a slim black surround lines the window's opening through the stone
+      const m = fdMats().black, a = clUN(Mw.x1), b = clUN(Mw.x0), y2 = f + Mw.sill, y3 = f + Mw.top, w = 0.09, t = CL_FRONT + 0.3, s0 = -0.16;
+      clSlab(FNp, a, a + w, y2, y3, s0, t, m); clSlab(FNp, b - w, b, y2, y3, s0, t, m); clSlab(FNp, a, b, y3 - w, y3, s0, t, m); if (Mw.sill > 0) clSlab(FNp, a - 0.1, b + 0.1, y2 - 0.02, y2 + 0.05, s0, t + 0.12, A.granite);
+    });
+    clZoneL('room', 'room.wrap.slab.' + v, 'ff', c => c.clRoom === 'wrap' && mbwV(c) === v && !stone('room'), m => clSlabs(FNp, m, box) + clSlabs(FR, m, ret));
+  }
+
+  /* the lane wall's fittings on the slate: black up-and-down lights, the brass name board, the call bell's plate */
+  const ups = (x, y) => at(x, 0, zNo(x), ANG, () => {
+    const M = fdMats(), z = -LF - 0.32; cyl(0.17, 0.17, 0.78, 0, y, z, M.black, 16); bx(0.14, 0.3, 0.24, 0, y + 0.24, z + 0.22, M.black);
+    cyl(0.13, 0.13, 0.012, 0, y + 0.778, z, EX.light, 14); cyl(0.13, 0.13, 0.012, 0, y - 0.01, z, EX.light, 14);
+    exPN(1.7, 3.4, 0, y - 3.45, -LF - 0.14, EX.scallop); add(new THREE.PlaneGeometry(1.7, 2.9), EX.scallop, 0, y + 0.8 + 1.45, -LF - 0.14, 0, PI, PI);
+  });
+  part('laneLights', 'gf', fdLane, () => {
+    for (const x of [-3.85, -12.9, -16.7, -27.35, -33.6]) ups(x, g + 7.0);
+    at(-30.3, 0, zNo(-30.3), ANG, () => { bx(3.7, 0.98, 0.1, 0, g + 4.75, -LF - 0.2, EX.brass); add(new THREE.PlaneGeometry(3.6, 0.9), fdNameMat(), 0, g + 5.24, -LF - 0.256, 0, PI, 0); for (const e of [-1, 1]) for (const d of [0.1, 0.88]) cyl(0.026, 0.026, 0.04, e * 1.74, g + 4.75 + d, -LF - 0.27, FD.m.black, 8, HP); });
+  });
+
+  /* terracotta blocks over the gate, up to the band: they stand in front of the gate beam */
+  part('gateJaalClay', 'gf', c => c.gateJaal && c.gateJaalM === 'clay', () => {
+    const xc = GATE_MID, L = (GATE_X1 - GATE_X0) * nrm, y0 = g + 7.05, y2 = H.ff - H.slab - 0.02, M = fdMats();
+    at(xc, 0, zNo(xc) - 0.2, ANG, () => {
+      bx(L, 0.14, 0.42, 0, y0, 0, M.black); for (const e of [-1, 1]) bx(0.14, y2 - y0, 0.42, e * (L / 2 - 0.07), y0, 0, M.black);
+      fdBlocks(-L / 2 + 0.14, L / 2 - 0.14, y0 + 0.14, y2, 8931);
+      bx(L - 0.1, y2 - (gB - 0.02), 0.04, 0, gB - 0.02, 0.185, M.dark);                                               // the beam behind it, painted dark
+    });
+  });
+
+  /* shop fronts: dark piers and fascia, a sign box with brass letters over each dark shutter */
+  part('shopDark', 'gf', c => c.shopFront === 'dark', () => {
+    const M = fdMats(), m = M.dark, o = EXS + 0.012, c5 = colBox(COLS[5]), c6 = colBox(COLS[6]), c8 = colBox(COLS[8]), zn = zNo(0) + 0.02;
+    for (const [z0, z1] of [[c5.z0 - o, 0], [c6.z0 - o, c6.z1 + o], [zn, c8.z1 + o]]) { bxr(0, o, g, gB, z0, z1, m); }
+    bxr(-0.4, 0, g, gB, c5.z0 - o, c5.z0, m); bxr(-0.4, 0, g, gB, c6.z0 - o, c6.z0, m); bxr(-0.4, 0, g, gB, c6.z1, c6.z1 + o, m); bxr(-0.4, 0, g, gB, c8.z1, c8.z1 + o, m);
+    bxr(0, 0.165, gB - 0.02, FD_BAND.y0 + 1.1, zn, 0, m);                                                             // fascia over the shutters
+    bx(0.35, 1.2, 0.85, 0.34, 12.2, -23.62, m); bx(0.04, 0.5, 0.3, 0.53, 12.5, -23.62, F.blackGlass);                   // the electricity meter board, in the same dark
+    for (const [z0, z1, word] of [[-0.95, -9.55, 'BOUTIQUE'], [-11.45, -23.0, 'STUDIO']]) {
+      const zc = (z0 + z1) / 2, W = Math.abs(z1 - z0); bxr(0.16, 0.86, 11.35, 13.05, z1, z0, m); bxr(0.86, 0.885, 11.35, 11.41, z1, z0, M.black);
+      at(0.93, 0, zc, HP, () => { fdWord(word, 0.72, 11.86, 0, M.letter); add(new THREE.PlaneGeometry(Math.min(W, 7.5), 1.7), EX.glow, 0, 12.2, -0.04); });
+    }
+  });
+
+  /* black granite steps: a wide top step with three pots, two more below, cut at the corner where they meet the lane
+     planter; a row of small lights in each riser. They reach the kerb, over the covered drain. And the grooved ramp */
+  const zc = zNo(0), ST = [[1.95, 1.05, 24.75], [2.98, 1.85, 25.35], [4.02, 2.65, 25.95]].map(([x, q, z], i) => ({ y1: g - i * g / 3, x, poly: [[-0.05, 0], [x, 0], [x, -z + (x - q)], [q, -z], [-0.05, -z]].map(([a, b]) => [a, Math.max(b, zc - 2.5)]) }));
+  FD.steps = ST;
+  part('stepsGranite', 'gf', c => c.steps === 'granite', () => {
+    const M = fdMats(), m = A.granite;
+    for (const s of ST) {
+      prism(s.poly, s.y1 - g / 3, s.y1 - 0.07, m); const e = 0.05, P2 = s.poly.map(([a, b], i) => [a + (i === 1 || i === 2 ? e : i === 3 ? e * 0.5 : 0), b - (i >= 3 ? e : i === 2 ? e * 0.3 : 0)]);
+      prism(P2, s.y1 - 0.07, s.y1, m);
+      for (let z = -2.2; z > s.poly[2][1] + 0.6; z -= 3.9) { bxr(s.x, s.x + 0.02, s.y1 - 0.36, s.y1 - 0.25, z - 0.09, z + 0.09, EX.light); at(s.x + 0.5, s.y1 - g / 3 + 0.02, z, 0, () => exPH(1.5, 1.7, 0, 0, 0, EX.glow)); }
+      const a = s.poly[2], b = s.poly[3]; bar([(a[0] + b[0]) / 2 + 0.01, s.y1 - 0.36, (a[1] + b[1]) / 2 - 0.01], [(a[0] + b[0]) / 2 + 0.01, s.y1 - 0.25, (a[1] + b[1]) / 2 - 0.01], 0.1, EX.light);
+    }
+    const q = rng(8941); fdPot(1.15, g, -0.95, 0, 0.95, q); fdPot(1.2, g, -10.5, 1, 1.0, q); fdPot(1.2, g, -22.6, 0, 1.05, q);
+    // the ramp: granite with a strip of raised grips in the middle
+    const xa = xStE1, xb = GATE_X1 + 0.3, cx = (xa + xb) / 2, L = 6.2, a = Math.atan(g / L), len = L / Math.cos(a) + 0.2, w = (xb - xa) * nrm;
+    at(cx, 0, zNo(cx), ANG, () => {
+      add(boxGeo(w, 0.4, len), m, 0, g / 2 - 0.18, -L / 2, -a, 0, 0);
+      for (let i = 0; i < 12; i++) { const t = (i + 1.2) / 14, z = -L * t, y = g * (1 - t); add(boxGeo(w * 0.5, 0.05, 0.13), M.grip, 0.3, y + 0.03, z, -a, 0, 0); }
+    });
+  });
+
+  /* slate planters along the lane, either side of the gate: black coping, broad leaves, dracaena, spider plants */
+  part('plantersStone', 'gf', c => c.gatePlants === 'stone', () => {
+    const M = fdMats(), D = 2.15, top = g - 0.02, B = fdBed(), q = rng(8951), nw = clFN(zNo).dn, BX = [[GATE_X1 + 0.45, -0.08, ['spike', 'arch', 'broad', 'spike', 'broad', 'broad', 'light', 'broad', 'spike', 'broad', 'spike']], [xWo + 0.1, xStE1 - 0.25, ['broad', 'broad', 'spike', 'broad', 'light', 'broad', 'broad', 'spike', 'broad']]];
+    for (const [k, [xa, xb, kinds]] of BX.entries()) {
+      const Fo = { p: [clFN(zNo).p[0] + clFN(zNo).dn[0] * D, clFN(zNo).p[1] + clFN(zNo).dn[1] * D], du: clFN(zNo).du, dn: clFN(zNo).dn }, u0 = clUN(xb), u1 = clUN(xa), FE2 = { p: fdOn(clFN(zNo), u0, 0, 0).filter((_, i) => i !== 1), du: clFN(zNo).dn, dn: clFN(zNo).du.map(v => -v) }, FW = { p: fdOn(clFN(zNo), u1, 0, 0).filter((_, i) => i !== 1), du: clFN(zNo).dn, dn: clFN(zNo).du };
+      const cx = (xa + xb) / 2, L = (xb - xa) * nrm;
+      at(cx, 0, zNo(cx), ANG, () => { bx(L - 0.1, top - 0.35, D - 0.1, 0, 0, -D / 2, M.joint); bx(L - 0.5, 0.1, D - 0.5, 0, top - 0.3, -D / 2, M.soil); });
+      const h = top - 0.1; const st = LITE ? { back: false } : { back: false, sb: -0.05 };
+      if (LITE) { clSlab(Fo, u0, u1, 0, h, -0.05, 0.06, M.slate); clSlab(FE2, 0, D, 0, h, -0.05, 0.06, M.slate); clSlab(FW, 0, D, 0, h, -0.05, 0.06, M.slate); }
+      else { fdStones(Fo, [[u0, u1, 0, h]], 8961 + k, st); fdStones(FE2, [[0, D, 0, h]], 8965 + k, st); fdStones(FW, [[0, D, 0, h]], 8969 + k, st); }
+      at(cx, 0, zNo(cx), ANG, () => { bx(L + 0.22, 0.12, 0.42, 0, h, -D + 0.1, A.granite); for (const e of [-1, 1]) bx(0.42, 0.12, D - 0.1, e * (L / 2 - 0.1), h, -D / 2 + 0.1, A.granite); at(0, 0.02, -D - 0.4, PI, () => exPH(L + 0.6, 0.9, 0, 0, 0, EX.shadowStrip)); });
+      kinds.forEach((kd, i) => {                                                    // a tall back row, a low front row spilling over the coping
+        const u = u0 + (u1 - u0) * (i + 0.6 + (q() - 0.5) * 0.3) / (kinds.length + 0.2), big = kd === 'broad' || kd === 'light';
+        fdPlant(B, big ? 'broad' : kd, fdOn(clFN(zNo), u, 0.85 + q() * 0.35, top - 0.22), (big ? 1.9 : kd === 'spike' ? 1.6 : 1.5) + q() * 0.5, q, nw);
+        for (const e of [-0.35, 0.35]) fdPlant(B, 'arch', fdOn(clFN(zNo), Math.min(u1 - 0.5, Math.max(u0 + 0.5, u + e)), D - 0.6, top - 0.22), 0.95 + q() * 0.35, q, nw);
+      });
+    }
+    B.flush();
+  });
+
+  for (const [xa, xb] of [[GATE_X1 + 0.45, -0.08], [xWo + 0.1, xStE1 - 0.25]]) exColl([[xa, zNo(xa) - 2.2], [xb, zNo(xb) - 2.2], [xb, zNo(xb)], [xa, zNo(xa)]], 0, g + 1.5, c => c.gatePlants === 'stone');
+
+  /* labels */
+  exLabel('out', c => c.shopFront === 'dark', () => ['Dark shop fronts', 'sign boxes, brass letters'], [3.4, 11.0, -11.0]);
+  exLabel('out', c => c.gatePlants === 'stone', () => ['Slate planters', 'black granite coping'], [-8.6, 3.6, zNo(-8.6) - 3.0]);
+  exLabel('out', c => c.balEdge === 'concrete', () => ['Concrete planters', 'board-formed, at the corner'], [EAST_FF + 1.6, f + 1.9, zPo(3) - 1.4]);
+  exLabel('out', c => c.steps === 'granite', () => ['Black granite steps', 'lights in the risers'], [5.4, 1.4, -8.0]);
+}
+// a cladding part drawn on first use (clZone, p4b, draws at once)
+function clZoneL(z, name, floor, vis, fn) {
+  const rec = { z, name, vis, a: 0, rects: [] };
+  exPart('cl.' + name, floor, vis, () => { CLD.cur = rec; try { rec.a = fn(CLD.mat[z]) || 0; } finally { CLD.cur = null; } }, { lazy: true });
+  CLD.areas.push(rec);
+}
+// what the options change that is not a part: the shutters' colour, the gate's planks (p8), the letters at night
+function fdSync() {
+  const c = EX.feat;
+  try { const d = c.shopFront === 'dark'; if (FD.shut !== d) { FD.shut = d; A.shutter.color.setHex(d ? 0x3c3d3f : 0xa3a8ae); A.shutter.roughness = d ? 0.5 : 0.42; } } catch (e) { /* before the materials */ }
+  try { const p = EX.cfg.gate === 'plank'; for (const g of GATE) { const u = g.userData; if (u.plank) { if (p && !u.plankDrawn) u.drawPlank(); u.plank.visible = p; u.slats.visible = !p; } } } catch (e) { /* before the gate */ }
+}
+hook('sun', () => { try { if (FD.m) FD.m.letter.emissiveIntensity = EX.cfg.night ? 1.5 * Math.min(1, Math.max(0, EX.nightK || 0)) : 0; } catch (e) { /* cosmetic */ } });
+hook('boot', fdSync);
+
+/* ---- options ---- */
+EX.CHOICES.soffit = [['plain', 'Plain', 'painted slab'], ['wood', 'Teak boards', 'wood-look planks, downlights', 2]];
+EX.CHOICES.roofEdge = [['solid', 'Solid parapet', '3′-3″ wall with a coping', 1], ['rail', 'Low wall + railing', 'an MS railing between piers', 2], ['planted', 'Concrete planters', 'at the corner and both ends, a railing between', 3]];
+EX.CHOICES.balEdge = [['none', 'None', ''], ['pots', 'Two palms', 'in round pots', 1], ['concrete', 'Concrete planters', 'angular, high at the corner', 3]];
+EX.CHOICES.shopFront = [['plain', 'Plain', 'piers in the ground floor’s paint'], ['dark', 'Dark, with signs', 'dark piers + shutters, brass letters', 2]];
+EX.CHOICES.steps = [['plain', 'Cement', 'three plain steps, a cement ramp', 1], ['granite', 'Black granite', 'wide steps with lights, a grooved ramp', 3]];
+EX.CHOICES.gateJaalM = [['ms', 'MS jaali', 'laser-cut steel', 2], ['clay', 'Terracotta blocks', 'up to the slab band', 2]];
+Object.assign(EX.feat, { soffit: 'plain', roofEdge: 'solid', balEdge: 'none', shopFront: 'plain', steps: 'plain', gateJaalM: 'ms' });
+Object.assign(EX.featDef, { soffit: 'plain', roofEdge: 'solid', balEdge: 'none', shopFront: 'plain', steps: 'plain', gateJaalM: 'ms' });
+exChoOpt('soffit', 'Balcony ceiling', 'Balcony', 42, 'Over the balcony, from the bedroom box round to the kitchen balcony.');
+exChoOpt('roofEdge', 'Terrace edge', 'Roof line', 43, 'The two street sides of the terrace. The low wall takes the slab band’s finish; its handrail is 3′-9″ over the terrace.');
+exChoOpt('balEdge', 'Balcony planting', 'Balcony', 44, 'The concrete planters stand outside the railing, so the 3′-6″ guard stays all along behind them.');
+exChoOpt('shopFront', 'Shop fronts', 'Gate + shops', 45, 'The two shops on the road.');
+exChoOpt('steps', 'Shop steps + ramp', 'Gate + shops', 46, 'The granite steps reach the kerb, over the covered drain: keep a lift-out panel over it.');
+exChoOpt('gateJaalM', 'Jaali over the gate made of', 'Gate + shops', 47);
+// the gate's closed planks: horizontal teak boards, tight, both faces, and the pull handles (s: which way the leaf runs)
+function fdGatePlanks(w, h, c, s) {
+  const M = fdMats(), n = 13, p = (h - 0.37) / n;
+  bx(w - 0.4, h - 0.3, 0.06, c, 0.3, 0, M.joint);
+  for (let i = 0; i < n; i++) bx(w - 0.44, p - 0.03, 0.12, c, 0.36 + i * p, 0, M.teak);
+  for (const z of [-1, 1]) { const x = c + s * (w / 2 - 0.34); bx(0.09, 3.9, 0.09, x, 1.5, z * 0.24, M.black); for (const y of [1.9, 5.0]) bx(0.07, 0.07, 0.18, x, y, z * 0.15, M.black); }
+}
+// the top of the granite shop steps at (x, z), 0 off them (walk mode, p8)
+function fdStepTop(x, z) {
+  if (EX.feat.steps !== 'granite' || x < 0 || x > 4.2 || z > 0 || z < -27) return 0;
+  let y = 0; for (const s of FD.steps || []) if (inPoly(x, z, s.poly)) y = Math.max(y, s.y1);
+  return y;
+}
 
 /* ---------------- furniture library ----------------
    Back-anchored pieces: origin at back-centre on the floor, front faces +z.
@@ -8209,8 +8932,8 @@ function buildTerrace() {
     floorP(FF_POLY, y, FL.mosaic, [STAIR_HOLE]);
     // parapets in outside paint (both faces), precast coping on the back parapets (the street ones come with the facade style)
     W(xWo, xWi, 0, zPo(xWo), y, yP, E);
-    W(xSEeo, EAST_FF, 0, zS, y, yP, E); W(EAST_FF - T4, EAST_FF, 0, zPo(EAST_FF), y, yP, E);
-    WN(zPo, xWo, EAST_FF, 0, T4 * nrm, y, yP, E);
+    W(xSEeo, EAST_FF, 0, zS, y, yP, E);
+    exVarPart('parapetStreet', 'rf', fdSolid, () => { W(EAST_FF - T4, EAST_FF, 0, zPo(EAST_FF), y, yP, E); WN(zPo, xWo, EAST_FF, 0, T4 * nrm, y, yP, E); });   // the street sides, unless the Terrace edge is a low wall (p4d)
     for (const [a, b, c, d] of [[xWo - 0.08, xWi + 0.1, 0.1, zPo(xWo) + 0.2], [xSEeo, EAST_FF - 0.4, 0.08, zS - 0.1]]) bxr(a, b, yP, yP + 0.2, c, d, EX.coping);
     // mumty: one roomy space over the stair and over bedroom 1 (the innermost room). Its east wall runs straight on from
     // the room's east wall, so the floor beside the stair is as wide as the room; one door to the terrace, one roof, the
@@ -8567,7 +9290,11 @@ function buildSite() {
       const pts = []; for (let k = 0; k < 7; k++) { const a = k / 7 * 2 * PI, q = 0.75 + r() * 0.4; pts.push([px + Math.cos(a) * sx / 2 * q, pz + Math.sin(a) * sz / 2 * q]); }
       prism(pts, 0.0, 0.012, m);
     }
-    for (let k = 0; k < 3; k++) bxr(0, 0.8 + k * 0.8, k * 0.667, (k + 1) * 0.667, 0.0, zNo(0) - 0.2, S_.kerb);   // shop steps (2'-0" plinth)
+    // shop steps (2'-0" plinth): three plain cement ones with potted plants, or black granite (Shop steps + ramp, p4d)
+    exPart('stepsPlain', 'gf', c => c.steps !== 'granite', () => {
+      for (let k = 0; k < 3; k++) bxr(0, 2.4 - k * 0.8, k * 0.667, (k + 1) * 0.667, 0.0, zNo(0) - 0.2, S_.kerb);
+      for (const [pz, k] of [[-0.62, 0], [-10.5, 0], [-23.5, 1]]) at(1.15, 1.334, pz, 0, () => plant(k, 0.62, k ? F.potW : F.pot));
+    });
     // covered RCC drain along our side of the road: channel, uneven precast covers, a culvert slab at the lane mouth
     bxr(2.4, 2.65, -0.7, 0.16, -160, 100, S_.drain); bxr(4.05, 4.3, -0.7, 0.16, -160, 100, S_.drain); bxr(2.65, 4.05, -0.7, -0.45, -160, 100, S_.drainDark);
     for (let z = -160; z < 100; z += 2.05) {
@@ -8588,8 +9315,8 @@ function buildSite() {
     slant(zNo, xWo, xStE1 - 0.3, -1.5, 0, 0, 0.5, S_.kerb); slant(zNo, GATE_X1 + 0.3, 0, -2.4, 0, 0, 0.667, S_.kerb);   // (east of the gate: from its ramp)
     { const cx = (xWo + xStE1) / 2; at(cx, 0.515, zNo(cx) - 0.5, ANG + PI, () => exPH((xStE1 - xWo) * nrm - 0.4, 0.9, 0, 0, 0, EX.shadowStrip)); }
     at(2.42 + 0.45, 0.36, zNo(0) / 2, HP, () => exPH(-zNo(0) - 0.3, 0.9, 0, 0, 0, EX.shadowStrip));   // where the steps meet the drain covers
-    { const xa = xStE1, xb = GATE_X1 + 0.3, cx = (xa + xb) / 2, L = 6.2, a = Math.atan(H.gf / L);                 // the ramp up to the gate: its pier and opening
-      at(cx, 0, zNo(cx), ANG, () => add(boxGeo((xb - xa) * nrm, 0.4, L / Math.cos(a) + 0.2), S_.kerb, 0, H.gf / 2 - 0.18, -L / 2, -a, 0, 0)); }
+    exPart('stepsPlainRamp', 'gf', c => c.steps !== 'granite', () => { const xa = xStE1, xb = GATE_X1 + 0.3, cx = (xa + xb) / 2, L = 6.2, a = Math.atan(H.gf / L);   // the ramp up to the gate: its pier and opening
+      at(cx, 0, zNo(cx), ANG, () => add(boxGeo((xb - xa) * nrm, 0.4, L / Math.cos(a) + 0.2), S_.kerb, 0, H.gf / 2 - 0.18, -L / 2, -a, 0, 0)); });
     // electric poles with sagging LT lines + cable bundles, service drop to the house, street light
     exPoleRow([-124, -78, -30.5, 9.0, 52], 4.6);
     exWire([4.1, 29.4, -30.5], [0.33, 13.4, -23.8], 0.9, 0.03);                                            // service drop to the meter board
@@ -8600,10 +9327,10 @@ function buildSite() {
     // municipal street name board strapped to the pole
     for (const [ry, dz] of [[PI, -0.03], [0, 0.03]]) add(new THREE.PlaneGeometry(2.4, 0.6), S_.street, 5.95, 9.3, -30.5 + dz, 0, ry, 0);
     bx(2.5, 0.68, 0.05, 5.95, 8.96, -30.5, F.dgrey); for (const yy of [9.05, 9.55]) bx(0.08, 0.06, 0.6, 4.6, yy, -30.5, F.mblack);
-    // two parked two-wheelers by the shops, potted plants on the steps
+    // two parked two-wheelers by the shops, (the potted plants stand on the steps, above)
     exAtR(8.2, 0, -6.4, -0.13, PI - 0.5, 0, () => exBike(S_.bike[1])); at(8.2, 0.02, -6.4, PI - 0.5, () => exPH(7.5, 3.2, 0, 0, 0, EX.shadow));
-    exAtR(8.0, 0, -15.8, 0, PI + 0.42, 0, () => at(0, 0, 0, HP, () => scooter(S_.bike[3], { black: F.mblack, head: F.ceramic, seat: S_.seat })));   // the porch scooty's model (p5), in the street's finishes at(8.0, 0.02, -15.8, PI + 0.42, () => exPH(6.5, 3.0, 0, 0, 0, EX.shadow));
-    for (const [pz, k] of [[-0.55, 0], [-10.5, 0], [-23.6, 1]]) { at(1.2, 1.333, pz, 0, () => plant(k, 0.7, k ? F.potW : F.pot)); add(new THREE.PlaneGeometry(1.2, 1.2), EX.shadow, 1.2, 1.345, pz, -HP, 0, 0); }
+    exAtR(8.0, 0, -15.8, 0, PI + 0.42, 0, () => at(0, 0, 0, HP, () => scooter(S_.bike[3], { black: F.mblack, head: F.ceramic, seat: S_.seat })));   // the porch scooty's model (p5), in the street's finishes
+    at(8.0, 0.02, -15.8, PI + 0.42, () => exPH(6.5, 3.0, 0, 0, 0, EX.shadow));
   });
   CTX_SOLIDS.length = 0;
   withBatch(G.context, () => {
@@ -11216,6 +11943,7 @@ const CU_WHERE = {
   'ext.stoneName': ['out', 'Ground floor', 'Nameplate panel', 'Stone'], 'ext.stone': ['out', 'Ground floor', 'Stone finish', 'Stone'],
   'ext.gate': ['out', 'Ground floor', 'Gate', 'Gate + shops'], 'ext.gatePlants': ['out', 'Ground floor', 'Plants by the gate', 'Gate + shops'],
   'ext.gateJaal': ['out', 'Ground floor', 'Jaal over the gate', 'Gate + shops'], 'ext.awnings': ['out', 'Ground floor', 'Shop awnings', 'Gate + shops'], 'ext.shopWall': ['out', 'Ground floor', 'Corner shop wall', 'Gate + shops'],
+  'ext.gateJaalM': ['out', 'Ground floor', 'Jaal made of', 'Gate + shops'], 'ext.shopFront': ['out', 'Ground floor', 'Shop fronts', 'Gate + shops'], 'ext.steps': ['out', 'Ground floor', 'Shop steps + ramp', 'Gate + shops'],
   'ext.clKit': ['out', 'First floor', 'Cladding', 'Kitchen box'], 'ext.clKitm': ['out', 'First floor', 'Cladding finish', 'Kitchen box'],
   'ext.kitchenBox': ['out', 'First floor', 'Box finish', 'Kitchen box'], 'ext.slats': ['out', 'First floor', 'Window slats', 'Kitchen box'],
   'ext.clRoom': ['out', 'First floor', 'Cladding', 'Bedroom box'], 'ext.clRoomm': ['out', 'First floor', 'Cladding finish', 'Bedroom box'],
@@ -11223,10 +11951,11 @@ const CU_WHERE = {
   'ext.grills': ['out', 'First floor', 'Window grills', 'Windows + bands'], 'ext.band': ['out', 'First floor', 'Slab band', 'Windows + bands'],
   'ext.grooves': ['out', 'First floor', 'Plaster grooves', 'Windows + bands'], 'ext.chajjas': ['out', 'First floor', 'Chajjas', 'Windows + bands'],
   'ext.railing': ['out', 'Balcony', 'Railing'], 'ext.railCap': ['out', 'Balcony', 'Handrail cap'], 'ext.balconyPlants': ['out', 'Balcony', 'Balcony plants'],
+  'ext.balEdge': ['out', 'Balcony', 'Balcony planters'], 'ext.soffit': ['out', 'Balcony', 'Ceiling'],
   'ext.scr': ['out', 'Balcony', 'Screen'], 'ext.scrM': ['out', 'Balcony', 'Screen made of'],
   'ext.clBack': ['out', 'Balcony', 'Wall cladding'], 'ext.clBackm': ['out', 'Balcony', 'Wall cladding finish'],
   'ext.kitchen': ['out', 'Kitchen opening', 'Opening'], 'ext.kitDiv': ['out', 'Kitchen opening', 'Balcony divider'], 'ext.scrK': ['out', 'Kitchen opening', 'Balcony screen'],
-  'ext.clTop': ['out', 'Roof line', 'Parapet band'], 'ext.clTopm': ['out', 'Roof line', 'Band finish'], 'ext.parapetPlants': ['out', 'Roof line', 'Parapet planters'],
+  'ext.roofEdge': ['out', 'Roof line', 'Terrace edge'], 'ext.clTop': ['out', 'Roof line', 'Parapet band'], 'ext.clTopm': ['out', 'Roof line', 'Band finish'], 'ext.parapetPlants': ['out', 'Roof line', 'Parapet planters'],
   'ext.nightlights': ['out', 'Night', 'Facade lights'], 'ext.cladLights': ['out', 'Night', 'Cladding uplights'],
   'ext.shade': ['rf', 'Terrace', 'Shade'], 'ext.solar': ['rf', 'Terrace', 'Solar on the mumty'], 'ext.solarMore': ['rf', 'Terrace', 'Solar over the terrace'],
   'ext.terraceGarden': ['rf', 'Terrace', 'Garden'], 'ext.laundry': ['rf', 'Terrace', 'Laundry room'],
@@ -15300,7 +16029,7 @@ function qolCard() {
   cols.append(qolRow(['1'], 'Outside'), qolRow(['2'], 'Ground floor'), qolRow(['3'], 'First floor'), qolRow(['4'], 'Terrace'), qolRow(['5'], 'Walk inside'), qolRow(['·Again'], 'the same key flies back to the start'));
   sec('Changing things');
   cols.append(qolRow(['B'], 'Design: what you point at lights up; doors change too'), qolRow(['·Click'], 'change that thing (doors, windows and the gate open)'), qolRow(['·Right-click'], 'change it, even a door or window'), qolRow(['·Press and hold'], 'the same on a touch screen'),
-    qolRow(['F'], 'change what you look at (Walk)'), qolRow(['/'], 'find any finish, room or plug'), qolRow(['Esc'], 'close the picker, then the panel'));
+    qolRow(['F'], 'change what you look at (Walk)'), qolRow(['/'], 'find any finish, room or plug'), qolRow(['G'], 'the other final facade design'), qolRow(['Esc'], 'close the picker, then the panel'));
   sec('Looking around');
   cols.append(qolRow(['·Drag'], 'orbit'), qolRow(['·Right-drag'], 'pan'), qolRow(['·Scroll'], 'zoom'), qolRow(['·Double-click'], 'turn around that spot'));
   sec('Tools');
@@ -15537,6 +16266,7 @@ function hudSync() {
     } catch (e) { /* the tables are not ready */ }
     if (s !== HUD.lastSub) { HUD.lastSub = s; sub.textContent = s; }
   }
+  try { lkFinSync(); } catch (e) { /* the final-design bar (p4c) is not built yet */ }
   // Layers: the box of the floor you are on (p7b, p7c and p18 fill their legend and room list there)
   for (const box of document.querySelectorAll('#dz-layers .cu-place')) box.hidden = box.dataset.place !== here;
   { const f = $('dz-rffacts'); if (f) f.hidden = here !== 'rf'; const w = $('dz-laywt'); if (w) w.textContent = HUD_PLACE[here] || 'Outside'; }
@@ -15598,6 +16328,7 @@ function hudKey(e) {
   if (typing || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (typeof qolKeyIgnored === 'function' && qolKeyIgnored(e)) return;
   if (e.code === 'KeyB') { stop(); hudTool('design'); return; }
+  if (e.code === 'KeyG') { stop(); lkFinToggle(); return; }                 // the other final facade design (p4c)
   if (e.code === 'KeyF') { stop(); dzChangeHere(); }
 }
 
@@ -15875,13 +16606,16 @@ const DZ_SHOW_IF = {
   'ext.clKitm': [c => c['ext.clKit'] !== 'none', 'ext.clKit', 'Choose where the kitchen-box cladding goes first.'],
   'ext.clRoomm': [c => c['ext.clRoom'] !== 'none', 'ext.clRoom', 'Choose where the bedroom-box cladding goes first.'],
   'ext.clBackm': [c => c['ext.clBack'] !== 'none', 'ext.clBack', 'Choose which balcony walls get cladding first.'],
-  'ext.clTopm': [c => c['ext.clTop'] !== 'none', 'ext.clTop', 'Switch on the parapet band first.'],
+  'ext.clTopm': [c => c['ext.clTop'] !== 'none' && c['ext.roofEdge'] === 'solid', 'ext.clTop', 'Switch on the parapet band first.'],
   'ext.scrM': [c => c['ext.scr'] !== 'none', 'ext.scr', 'Choose where the balcony screen goes first.'],
   'ext.kitDiv': [c => c['ext.kitchen'] === 'balcony', 'ext.kitchen', 'Only with the kitchen balcony: choose it under Kitchen opening.'],
   'ext.scrK': [c => c['ext.kitchen'] === 'balcony', 'ext.kitchen', 'Only with the kitchen balcony: choose it under Kitchen opening.'],
   'ext.slats': [c => c['ext.kitchen'] === 'box' || c['ext.kitchen'] === 'wide', 'ext.kitchen', 'Slats go on today’s kitchen window or the wide one.'],
   'ext.stone': [c => !!(c['ext.stoneGate'] || c['ext.stonePiers'] || c['ext.stoneName'] || c['ext.stoneFF']), 'ext.stoneGate', 'Switch on a stone panel or the stone piers first.'],
-  'ext.railCap': [c => c['ext.railing'] !== 'clay', 'ext.railing', 'The terracotta jaali railing has its own coping.'],
+  'ext.railCap': [c => c['ext.railing'] !== 'clay' && c['ext.railing'] !== 'frameless', 'ext.railing', 'The terracotta jaali has its own coping, the frameless glass its own top rail.'],
+  'ext.gateJaalM': [c => !!c['ext.gateJaal'], 'ext.gateJaal', 'Switch on the jaal over the gate first.'],
+  'ext.parapetPlants': [c => c['ext.roofEdge'] === 'solid', 'ext.roofEdge', 'These stand behind the solid parapet: choose it under Terrace edge.'],
+  'ext.clTop': [c => c['ext.roofEdge'] === 'solid', 'ext.roofEdge', 'Only on the solid parapet: choose it under Terrace edge.'],
   'ext.cladLights': [c => ['ext.clGF', 'ext.clKit', 'ext.clRoom', 'ext.clBack', 'ext.clTop'].some(k => c[k] && c[k] !== 'none') || c['ext.shopWall'] === 'clad', 'ext.clGF', 'Add some cladding first.'],
   'ext.terraceGarden': [c => c['ext.laundry'] !== 'room', 'ext.laundry', 'The laundry room stands where the garden would go.'],
   'decor.waterRF': [c => c['ext.laundry'] !== 'room', 'ext.laundry', 'The laundry room stands where the terrace garden would go.'],
@@ -15908,8 +16642,8 @@ function dzCtlEl(id) { const els = DZ.ctl.get(id) || []; return els.find(e => e.
 // what one option adds to its group's summary ('' = nothing): the choice's name, a switched-on toggle's name; choices
 // that mean "none" say nothing. These say it better:
 const dzOptLabel = (id, v) => { const o = CUST.byId.get(id), c = o && dzChoice(o, v); return c ? c.label : ''; };
-const DZ_CL_NOUN = { clGF: { piers: 'piers', wall: 'lane wall', both: 'piers + lane wall' }, clKit: { strip: 'kitchen strip', column: 'round the kitchen window', full: 'kitchen box' },
-  clRoom: { panel: 'beside the master window', column: 'round the master window', full: 'bedroom box' }, clBack: { corner: 'corner walls', all: 'balcony walls' }, clTop: { band: 'parapet band' } };
+const DZ_CL_NOUN = { clGF: { piers: 'piers', wall: 'lane wall', both: 'piers + lane wall', lane: 'lane side' }, clKit: { strip: 'kitchen strip', column: 'round the kitchen window', full: 'kitchen box' },
+  clRoom: { panel: 'beside the master window', column: 'round the master window', full: 'bedroom box', wrap: 'bedroom box + balcony side' }, clBack: { corner: 'corner walls', all: 'balcony walls' }, clTop: { band: 'parapet band' } };
 const dzCladSum = k => c => { const v = c['ext.' + k]; return !v || v === 'none' ? '' : dzOptLabel('ext.' + k + 'm', c['ext.' + k + 'm']) + ' ' + ((DZ_CL_NOUN[k] || {})[v] || String(v).toLowerCase()); };
 const DZ_ISUM = {
   'ext.paint': c => dzOptLabel('ext.paint', c['ext.paint']) + ' walls', 'ext.frames': c => dzOptLabel('ext.frames', c['ext.frames']) + ' frames',
@@ -15917,9 +16651,10 @@ const DZ_ISUM = {
   'ext.clGF': dzCladSum('clGF'), 'ext.clKit': dzCladSum('clKit'), 'ext.clRoom': dzCladSum('clRoom'), 'ext.clBack': dzCladSum('clBack'), 'ext.clTop': dzCladSum('clTop'),
   'ext.clGFm': () => '', 'ext.clKitm': () => '', 'ext.clRoomm': () => '', 'ext.clBackm': () => '', 'ext.clTopm': () => '', 'ext.scrM': () => '',
   'ext.gate': c => (c['ext.gate'] === 'match' ? dzOptLabel('ext.frames', c['ext.frames']) : dzOptLabel('ext.gate', c['ext.gate'])) + ' gate',
-  'ext.gatePlants': c => ({ hedge: 'Hedge planter', pots: 'Two pots' })[c['ext.gatePlants']] || '',
+  'ext.gatePlants': c => ({ hedge: 'Hedge planter', pots: 'Two pots', stone: 'Slate planters' })[c['ext.gatePlants']] || '',
   'ext.kitchenBox': c => ({ charcoal: 'Charcoal box', woodpaint: 'Wood-texture box' })[c['ext.kitchenBox']] || '',
-  'ext.railing': c => dzOptLabel('ext.railing', c['ext.railing']) + ' railing',
+  'ext.railing': c => dzOptLabel('ext.railing', c['ext.railing']) + ' railing', 'ext.roofEdge': c => dzOptLabel('ext.roofEdge', c['ext.roofEdge']), 'ext.balEdge': c => ({ pots: 'Two palms', concrete: 'Concrete planters' })[c['ext.balEdge']] || '',
+  'ext.soffit': c => (c['ext.soffit'] === 'wood' ? 'Teak ceiling' : ''), 'ext.shopFront': c => (c['ext.shopFront'] === 'dark' ? 'Dark shop fronts' : ''), 'ext.steps': c => (c['ext.steps'] === 'granite' ? 'Granite steps' : ''), 'ext.gateJaalM': () => '',
   'ext.scr': c => (c['ext.scr'] === 'none' ? '' : dzOptLabel('ext.scrM', c['ext.scrM']) + ', ' + dzOptLabel('ext.scr', c['ext.scr']).toLowerCase()),
   'ext.scrK': c => (c['ext.scrK'] === 'none' ? '' : 'Screen: ' + dzOptLabel('ext.scrK', c['ext.scrK'])),
   'ext.kitDiv': c => ({ louvre: 'Louvred divider', planter: 'Planter divider', none: 'Open to bedroom 3' })[c['ext.kitDiv']] || '',
@@ -16409,13 +17144,15 @@ const DZ_MATS = [
   [() => CLD.mat.gf, ['ext.clGFm', 'ext.clGF'], 'Ground floor cladding'], [() => CLD.mat.kit, ['ext.clKitm', 'ext.clKit'], 'Kitchen box cladding'],
   [() => CLD.mat.room, ['ext.clRoomm', 'ext.clRoom'], 'Bedroom box cladding'], [() => CLD.mat.back, ['ext.clBackm', 'ext.clBack'], 'Balcony wall cladding'],
   [() => CLD.mat.top, ['ext.clTopm', 'ext.clTop'], 'Parapet band'],
+  [() => A.shutter, ['ext.shopFront'], 'Shop shutters'],
 ];
 // Panel-only on purpose: overlays and readings with nothing of their own to tap in the 3D view (ids, or prefixes
 // ending in '.'). The smoke test fails for any other option that changes a finish material but cannot be picked.
 const DZ_PANEL_ONLY = ['elec.', 'plumb.', 'climate.'];
 const dzPanelOnly = id => DZ_PANEL_ONLY.some(k => (k.endsWith('.') ? String(id).startsWith(k) : id === k));
 // facade features (p4/p7 EX.parts) by name: the option that shows each one (and the picker's title, if not its label)
-const DZ_EXPART = [[/^cl\.gf/, 'ext.clGFm'], [/^cl\.kit/, 'ext.clKitm'], [/^cl\.room/, 'ext.clRoomm'], [/^cl\.back/, 'ext.clBackm'], [/^cl\.top/, 'ext.clTopm'],
+const DZ_EXPART = [[/^(gateJaalClay|gateReveal)/, 'ext.gateJaalM'], [/^(shopDark|meterBoard)/, 'ext.shopFront'], [/^steps/, 'ext.steps'], [/^plantersStone/, 'ext.gatePlants'], [/^laneLights/, 'ext.nightlights'],
+  [/^soffitWood/, 'ext.soffit'], [/^bal(Pots|Concrete)/, 'ext.balEdge'], [/^(roof|parapetS)/, 'ext.roofEdge'], [/^roomReveal/, 'ext.clRoomm'], [/^signBand/, 'ext.accent'], [/^cl\.gf/, 'ext.clGFm'], [/^cl\.kit/, 'ext.clKitm'], [/^cl\.room/, 'ext.clRoomm'], [/^cl\.back/, 'ext.clBackm'], [/^cl\.top/, 'ext.clTopm'],
   [/^scrK\./, 'ext.scrK'], [/^scr\./, 'ext.scrM', 'Balcony screen'], [/^kvDiv/, 'ext.kitDiv'], [/^kvx?\./, 'ext.kitchen'], [/^groove/, 'ext.grooves'],
   [/^parapetPlants/, 'ext.parapetPlants'], [/^lau/, 'ext.laundry'], [/^stoneGate/, 'ext.stoneGate'], [/^stoneFF/, 'ext.stoneFF'], [/^stonePiers/, 'ext.stonePiers'], [/^(stoneName|nameOn)/, 'ext.stoneName'],
   [/^woodpaintFrame/, 'ext.kitchenBox'], [/^woodFrame/, 'ext.woodFrame'], [/^slats/, 'ext.slats'], [/^fins/, 'ext.fins'], [/^railCap/, 'ext.railCap'], [/^band/, 'ext.band'],
@@ -16437,7 +17174,7 @@ function dzGroupEntries() {
   tryAdd(() => { for (const g of CU_DADO.groups) add(g, { ids: ['bath.tileStyle'], title: 'Toilet tiles', pri: 8 }); });
   tryAdd(() => { for (const v of Object.values(CU_KIT.v)) add(v.g, { ids: ['wall.kitchenette', 'wall.kitchenetteEntry'], title: 'Kitchenette wall', pri: 10, hl: true }); });
   tryAdd(() => { for (const v of Object.values(CU_BATH.vs)) add(v.g, { ids: ['bath.gfLayout'], title: 'Toilet', pri: 4 }); if (G.gfBath) for (const g of Object.values(G.gfBath)) add(g, { ids: ['bath.gfLayout'], rel: [], title: 'Toilet', pri: 2 }); });
-  tryAdd(() => { for (const p of CU_BAL.v) { add(p.half, { ids: ['door.balcony'], title: 'Balcony door', pri: 10 }); add(p.grille, { ids: ['door.balcony'], title: 'Balcony door', pri: 10 }); } });
+  tryAdd(() => { for (const p of CU_BAL.v) { add(p.half, { ids: ['door.balcony'], title: 'Balcony door', pri: 10 }); add(p.grille, { ids: ['door.balcony'], title: 'Balcony door', pri: 10 }); if (p.solid) add(p.solid, { ids: ['door.balcony'], title: 'Balcony door', pri: 10 }); } });
   tryAdd(() => { for (const g of EL.fans) add(g, { ids: ['decor.fans'], title: 'Ceiling fan', pri: 10, hl: true }); });
   tryAdd(() => { for (const r of DC.reg) {
     const ids = [], tags = r.tags || []; let title = '';
@@ -17180,9 +17917,10 @@ const shRange = (lo, hi) => (hi >= 1e5 ? `₹${(Math.round(lo / 1e4) / 10).toLoc
 const SH_RATE = {                                                // installed ₹/sq ft [low, high], when a finish has no listed tile price
   ledge: [130, 230], brick: [120, 210], stone: [150, 350], wood: [300, 550], panel: [300, 550], clay: [180, 380], plaster: [90, 180],
   kota: [120, 220], marble: [130, 240], fcPlank: [180, 320], acp: [220, 400], corten: [350, 650], clayTile: [150, 280], romanBrick: [150, 300],
-  micro: [250, 450], board: [150, 300], rustic: [45, 90],
+  micro: [250, 450], board: [150, 300], rustic: [45, 90], slateGrey: [160, 300],
 };
-const SH_RAIL = { glass: [1400, 2500], ms: [450, 900], msJaali: [900, 1600], clay: [600, 1200] };   // ₹ per running foot
+const SH_FIN = { star: [250, 450], soffit: [280, 500], granite: [180, 320] };                          // the final designs' own parts (p4d), ₹/sq ft fixed
+const SH_RAIL = { frameless: [1800, 3200], glass: [1400, 2500], ms: [450, 900], msJaali: [900, 1600], clay: [600, 1200] };   // ₹ per running foot
 const SH_STONE = { marble: [130, 240], sandstone: [125, 230], slate: [140, 260] };                    // split-face strips, fixed
 function shFinRate(id) {
   const L = CL_LIB[id], m = /₹\s?(\d+)\s*\/\s*sq ft/.exec(L[2] || '');
@@ -17207,14 +17945,15 @@ function shPaintArea(clad, stone) {                              // street faces
   open += (Math.abs(zShP1 + 0.746) + Math.abs(-23.33 - zShP2)) * 10;                   // the two shop shutters
   open += (GATE_X1 - GATE_X0) * nrm * 8.5;                                              // the gate and the jaali over it
   if (cwV() === 'window') open += CW.ww * (CW.head - CW.sill);
+  if (fdLow(EX.feat)) open += (exYP - FD_ROOF.y1) * (-zPo(EAST_FF) + (EAST_FF - xWo) * nrm);   // the terrace edge is a low wall
   return Math.max(0, Math.round((gross - open - clad - stone) / 10) * 10);
 }
 function shMatItems() {
   const c = EX.feat, cfg = EX.cfg, items = [], extra = [];
   const zk = { gf: 'clGF', kit: 'clKit', room: 'clRoom', back: 'clBack', top: 'clTop' };
   const where = {
-    gf: () => [({ piers: 'street piers', wall: 'lane wall', both: 'piers and lane wall' })[c.clGF], cwV(c) === 'clad' || (cwV(c) === 'match' && (c.clGF === 'wall' || c.clGF === 'both')) ? 'corner shop wall' : ''].filter(Boolean).join(' + '),
-    kit: () => (kitV(c) === 'balcony' ? 'kitchen wall behind its balcony' : 'kitchen box over the road'), room: () => 'master bedroom box over the lane',
+    gf: () => [({ piers: 'street piers', wall: 'lane wall', both: 'piers and lane wall', lane: 'all of the lane side' })[c.clGF], cwV(c) === 'clad' || (cwV(c) === 'match' && (c.clGF === 'wall' || c.clGF === 'both')) ? 'corner shop wall' : ''].filter(Boolean).join(' + '),
+    kit: () => (kitV(c) === 'balcony' ? 'kitchen wall behind its balcony' : 'kitchen box over the road'), room: () => 'master bedroom box over the lane' + (c.clRoom === 'wrap' ? ' and its side on the balcony' : ''),
     back: () => (c.clBack === 'all' ? 'all the walls behind the corner balcony' : 'bedroom 3’s corner, behind the balcony'), top: () => 'a band along the street parapets',
   };
   // cladding: one card per finish, with every part that wears it
@@ -17230,7 +17969,8 @@ function shMatItems() {
   // paint
   const P = EX.PAINT[cfg.paint] || EX.PAINT.white, sw = [[P.hex, P.label + ' walls']];
   if (c.gfPaint === 'grey') sw.push(['#9a9da1', 'grey piers and beams']); else if (c.gfPaint === 'twoTone') sw.push(['#bab2a7', 'warm grey ground floor']);
-  const acc = EX.ACCENT[cfg.accent] || EX.ACCENT.charcoal; if (c.band !== 'none') sw.push([acc.hex, acc.label.toLowerCase() + ' bands']);
+  const acc = EX.ACCENT[cfg.accent] || EX.ACCENT.charcoal; if (c.band === 'slim' || c.band === 'frame') sw.push([acc.hex, acc.label.toLowerCase() + ' bands']); else if (c.band === 'white') sw.push(['#f7f5ef', 'white slab bands']);
+  if (c.shopFront === 'dark') sw.push(['#3a3836', 'dark shop fronts']);
   const pa = shPaintArea(clad, stone);
   items.push({ k: 'paint', name: 'Exterior paint', sub: sw.map(s => s[1]).join(' · '), sw: sw.map(s => s[0]), a: pa, unit: 'sq ft', lo: pa * 20, hi: pa * 40,
     rate: '₹20–40/sq ft: primer and two coats of weatherproof emulsion', note: 'Street faces only; the neighbours’ walls are left out.' });
@@ -17239,22 +17979,31 @@ function shMatItems() {
     items.push({ k: 'clad', name: L[1] + (fam ? ' · ' + fam.toLowerCase() : ''), sub: e.where.join(' + '), tex: e.id, bg: clSwatch(e.id), a: e.a, unit: 'sq ft', lo: e.a * lo, hi: e.a * hi, rate: rt, note: L[2].replace(/\s*·\s*₹.*$/, '') });
   }
   if (stone) {
-    const S = EX.STONES[cfg.stone] || EX.STONES.marble, r = SH_STONE[cfg.stone] || SH_STONE.marble, cl = c.clGF === 'wall' || c.clGF === 'both', clp = c.clGF === 'piers' || c.clGF === 'both';
+    const S = EX.STONES[cfg.stone] || EX.STONES.marble, r = SH_STONE[cfg.stone] || SH_STONE.marble, cl = c.clGF === 'wall' || c.clGF === 'both' || c.clGF === 'lane', clp = c.clGF === 'piers' || c.clGF === 'both';
     const w = [c.stoneGate && !cl ? 'the panel by the gate' : '', c.stoneFF && (c.clRoom || 'none') === 'none' ? 'the first-floor panel' : '', c.stonePiers && !clp ? 'the piers' : '', c.stoneName && !cl ? 'the nameplate panel' : '', cwV(c) === 'stone' ? 'the corner shop wall' : ''].filter(Boolean);
     items.push({ k: 'stone', name: S.label, sub: w.join(', '), stone: cfg.stone, a: stone, unit: 'sq ft', lo: stone * r[0], hi: stone * r[1], rate: `₹${r[0]}–${r[1]}/sq ft with fixing`, note: S.note });
   }
   // railing
   const rl = (EX.CHOICES.railing.find(x => x[0] === c.railing) || EX.CHOICES.railing[0]), run = Math.round(shRailRun()), rr = SH_RAIL[rl[0]] || SH_RAIL.ms;
-  if (run) items.push({ k: 'rail', name: rl[1] + ' railing', sub: (rl[2] || '') + ', round the balcony', sw: [{ glass: '#cfe0e6', ms: '#2b2d30', msJaali: '#3a3c40', clay: '#b0603e' }[rl[0]] || '#888'], a: run, unit: 'ft', lo: run * rr[0], hi: run * rr[1], rate: `₹${rr[0].toLocaleString('en-IN')}–${rr[1].toLocaleString('en-IN')} per running ft` });
+  if (run) items.push({ k: 'rail', name: rl[1] + ' railing', sub: (rl[2] || '') + ', round the balcony', sw: [{ glass: '#cfe0e6', frameless: '#cfe0e6', ms: '#2b2d30', msJaali: '#3a3c40', clay: '#b0603e' }[rl[0]] || '#888'], a: run, unit: 'ft', lo: run * rr[0], hi: run * rr[1], rate: `₹${rr[0].toLocaleString('en-IN')}–${rr[1].toLocaleString('en-IN')} per running ft` });
   // frames, gate, screen: named, priced with the windows and the gate
   const fr = EX.FRAMES[cfg.frames] || EX.FRAMES.wood, g = cfg.gate === 'match' ? fr.label + ' (like the frames)' : (EX.GATES[cfg.gate] || EX.GATES.match).label;
   items.push({ k: 'frame', name: fr.label + ' frames', sub: 'window frames; gate: ' + g.toLowerCase(), sw: [fr.hex], note: 'Priced with the windows and the gate.' });
-  if (c.scr && c.scr !== 'none' && typeof SCR_T === 'object' && SCR_T[c.scrM]) { const ch = EX.CHOICES.scr.find(x => x[0] === c.scr); items.push({ k: 'screen', name: SCR_T[c.scrM][0] + ' screen', sub: (ch ? ch[1].toLowerCase() + ': ' + ch[2] : '') , bg: SCR_T[c.scrM][3], note: SCR_T[c.scrM][1] }); }
+  if (c.scr && c.scr !== 'none' && !(c.scr === 'panel' && c.scrM === 'clayStar') && typeof SCR_T === 'object' && SCR_T[c.scrM]) { const ch = EX.CHOICES.scr.find(x => x[0] === c.scr); items.push({ k: 'screen', name: SCR_T[c.scrM][0] + ' screen', sub: (ch ? ch[1].toLowerCase() + ': ' + ch[2] : '') , bg: SCR_T[c.scrM][3], note: SCR_T[c.scrM][1] }); }
+  // the parts of the final designs (p4d): measured on the model
+  { const up = H.rf - H.slab - H.ff - 0.2, sq = (k, name, sub, a, r, sw, note) => { a = Math.round(a / 5) * 5; if (a > 0) items.push({ k, name, sub, ...(typeof sw === 'string' ? { bg: sw } : { sw }), a, unit: 'sq ft', lo: a * r[0], hi: a * r[1], rate: `₹${r[0]}–${r[1]}/sq ft, fixed`, note }); };
+    const st = [[kitV(c) === 'balcony' && c.scrK === 'clayStar', -zK2 * up, 'the kitchen balcony'], [c.scr === 'panel' && c.scrM === 'clayStar', 6.7 * up, 'the panel by the corner'], [c.gateJaal && c.gateJaalM === 'clay', (GATE_X1 - GATE_X0) * nrm * (H.ff - H.slab - H.gf - 7), 'over the gate']].filter(x => x[0]);
+    sq('star', 'Terracotta star blocks', st.map(x => x[2]).join(', '), st.reduce((s, x) => s + x[1], 0), SH_FIN.star, SCR_T.clayStar[3], SCR_T.clayStar[1]);
+    if (c.soffit === 'wood') sq('soffit', 'Teak-look ceiling', 'over the balcony, with downlights', fdDN(xStE2) * PROJ / nrm + (fdDE(zK2) - PROJ) * EAST_FF, SH_FIN.soffit, ['#8c5434'], 'exterior WPC or HPL planks on a frame');
+    if (c.steps === 'granite') sq('steps', 'Black granite', 'shop steps and the ramp', FD.steps.reduce((s, q, i) => s + -q.poly[3][1] * ((i ? q.x - FD.steps[i - 1].x : q.x) + H.gf / 3), 0) + (GATE_X1 + 0.3 - xStE1) * nrm * 6.5, SH_FIN.granite, ['#26262a'], 'flamed or leather finish on the treads, so they do not get slippery wet');
+    if (fdLow(c)) { const L = Math.round(FD_RUN.N.len() + FD_RUN.E.len()), r = SH_RAIL.ms; items.push({ k: 'rail', name: 'Terrace railing', sub: c.roofEdge === 'planted' ? 'MS bars between and behind the planters' : 'MS bars between plastered piers', sw: ['#4a4b4e'], a: L, unit: 'ft', lo: L * r[0], hi: L * r[1], rate: `₹${r[0]}–${r[1]} per running ft` }); }
+    if (c.band === 'board' || c.balEdge === 'concrete' || c.roofEdge === 'planted') items.push({ k: 'board', name: 'Board-formed concrete', sub: ['the slab bands', c.balEdge === 'concrete' ? 'the balcony planters' : '', c.roofEdge === 'planted' ? 'the terrace planters' : ''].filter(Boolean).join(', '), sw: ['#beb6a8'], note: 'Cast with the slabs, against planed boards: price it with the RCC work. Wet soil is heavy, so the structural engineer must size the slab edge for the planters.' });
+  }
   // the small things
   if (c.grooves && c.grooves !== 'none') extra.push(c.grooves === 'slits' ? 'vertical plaster grooves' : 'horizontal plaster lines');
   if (c.chajjas) extra.push('RCC chajjas'); if (c.fins) extra.push('wood-look fins'); if (c.slats) extra.push('kitchen window slats'); if (c.woodFrame) extra.push('wood-look frame round the master window');
-  if (c.grills && c.grills !== 'none') extra.push(c.grills + ' window grills'); if (c.awnings) extra.push('shop awnings'); if (c.gateJaal) extra.push('jaali over the gate');
-  if (c.gatePlants && c.gatePlants !== 'none') extra.push(c.gatePlants === 'hedge' ? 'hedge planter by the gate' : 'two pots by the gate');
+  if (c.grills && c.grills !== 'none') extra.push(c.grills + ' window grills'); if (c.awnings) extra.push('shop awnings'); if (c.gateJaal && c.gateJaalM !== 'clay') extra.push('jaali over the gate'); if (c.shopFront === 'dark') extra.push('dark sign boxes with brass letters');
+  if (c.gatePlants && c.gatePlants !== 'none') extra.push({ hedge: 'hedge planter by the gate', stone: 'slate planters along the lane' }[c.gatePlants] || 'two pots by the gate');
   if (c.parapetPlants) extra.push('parapet planters'); if (c.balconyPlants) extra.push('balcony planters');
   if (c.cladLights && fin.size) extra.push('uplights on the cladding');
   return { items, extra, look: typeof lkNow === 'function' ? lkNow().name : '' };
@@ -17626,6 +18375,7 @@ function shPat(id) {
   let fam = 'ledge', c = ['#888', '#999', '#777'];
   if (id.startsWith('st-')) c = SH_STONECOL[id.slice(3)] || SH_STONECOL.marble;
   else if (CL_LIB[id]) { fam = CL_LIB[id][0]; c = CL_LIB[id][5]; }
+  else if (id === 'clayStar') return { id: pid, def: `<pattern id="${pid}" patternUnits="userSpaceOnUse" width="0.8" height="0.84"><rect width="0.8" height="0.84" fill="#4a2519"/><path d="M0 0H0.8V0.84H0ZM0 0L0.8 0.84M0.8 0L0 0.84" fill="none" stroke="#b5684a" stroke-width="0.09"/><path d="M0.4 0.06L0.74 0.42L0.4 0.78L0.06 0.42Z" fill="#4a2519" stroke="#b5684a" stroke-width="0.12"/></pattern>` };   // terracotta star blocks
   const jt = shShade(c[0], 0.55), body = (() => {
     if (fam === 'ledge') {                                       // thin strips, staggered: four courses in 0.75 ft
       const rows = [[0, 0.16, [[0, 0.9, 0], [0.9, 1.6, 1], [1.6, 2.4, 2]]], [0.16, 0.36, [[0, 0.5, 1], [0.5, 1.7, 0], [1.7, 2.4, 1]]], [0.36, 0.53, [[0, 1.1, 2], [1.1, 1.8, 1], [1.8, 2.4, 0]]], [0.53, 0.75, [[0, 0.7, 0], [0.7, 1.4, 2], [1.4, 2.4, 1]]]];
@@ -17648,8 +18398,8 @@ function shElevSVG(side) {
   const pat = id => { const p = shPat(id); defs.set(p.id, p.def); return `url(#${p.id})`; };
   const paint = (EX.PAINT[cfg.paint] || EX.PAINT.white).hex, acc = (EX.ACCENT[cfg.accent] || EX.ACCENT.charcoal).hex, frm = (EX.FRAMES[cfg.frames] || EX.FRAMES.wood).hex;
   const gfCol = c.gfPaint === 'twoTone' ? '#bab2a7' : paint, pierCol = c.gfPaint === 'grey' ? '#9a9da1' : gfCol, line = 'stroke="#3a3d42" stroke-width="0.05"';
-  const gateCol = cfg.gate === 'match' || !EX.GATES[cfg.gate] ? frm : ({ wood: '#9a5e3a', black: '#1f2022', grey: '#4c5157' })[cfg.gate] || frm;
-  const kb = kitV(c) === 'balcony', lau = c.laundry === 'room', g = H.gf, fS = H.ff - H.slab, rS = H.rf - H.slab;
+  const gateCol = cfg.gate === 'match' || !EX.GATES[cfg.gate] ? frm : ({ wood: '#9a5e3a', plank: '#b0683a', black: '#1f2022', grey: '#4c5157' })[cfg.gate] || frm;
+  const late = [], kb = kitV(c) === 'balcony', lau = c.laundry === 'room', g = H.gf, fS = H.ff - H.slab, rS = H.rf - H.slab;
   // the spans of this face
   const GF = road ? [0, -zNo(0)] : [0, -xWo * nrm], FF = road ? [0, -zPo(EAST_FF)] : [-EAST_FF * nrm, -xWo * nrm];
   const BAL = road ? [kb ? 0 : -zK2, -zPo(EAST_FF)] : [-EAST_FF * nrm, -xStE2 * nrm];
@@ -17708,11 +18458,17 @@ function shElevSVG(side) {
   const pier = (a, b) => P(R(a, b, 0, H.gf + 10, `fill="${pierCol}" ${line}`));
   if (road) {
     const c5 = colBox(COLS[5]), c6 = colBox(COLS[6]), c8 = colBox(COLS[8]);
-    const shut = (a, b) => { let s = R(a, b, g, g + 10, 'fill="#a5a9ae" stroke="#7d8288" stroke-width="0.06"'); for (let y = g + 0.35; y < g + 10; y += 0.35) s += `<path d="M${shN(a)} ${Y(y)}H${shN(b)}" stroke="#8f949a" stroke-width="0.03"/>`; return s + R(a, b, g, g + 0.25, 'fill="#6f747a"'); };
+    const shut = (a, b) => { const dk = c.shopFront === 'dark'; let s = R(a, b, g, g + 10, dk ? 'fill="#454648" stroke="#2c2d2f" stroke-width="0.06"' : 'fill="#a5a9ae" stroke="#7d8288" stroke-width="0.06"'); for (let y = g + 0.35; y < g + 10; y += 0.35) s += `<path d="M${shN(a)} ${Y(y)}H${shN(b)}" stroke="${dk ? '#333436' : '#8f949a'}" stroke-width="0.03"/>`; return s + R(a, b, g, g + 0.25, 'fill="#6f747a"'); };
     P(shut(-c5.z0, -c6.z1), shut(-c6.z0, -c8.z1));
     for (const C of [c5, c6, c8]) pier(-C.z1, -C.z0);
     if (c.gfPaint === 'grey') P(R(GF[0], GF[1], H.gf + 10, fS, `fill="${pierCol}"`));
     P(R(GF[0], GF[1], 0, g, `fill="${shShade(gfCol, 0.85)}"`));                                           // the plinth
+    if (c.shopFront === 'dark') {                                                                          // dark piers, fascia and the two sign boxes
+      for (const C of [c5, c6, c8]) P(R(-C.z1 - 0.05, -C.z0 + 0.05, g, gB, 'fill="#3a3836"'));
+      P(R(GF[0], GF[1], gB, fS, 'fill="#3a3836"'));
+      for (const [a, b, w] of [[0.95, 9.55, 'BOUTIQUE'], [11.45, 23.0, 'STUDIO']]) P(R(a, b, 11.35, 13.05, 'fill="#2b2a29" stroke="#1c1b1b" stroke-width="0.05"'), `<text x="${shN((a + b) / 2)}" y="${Y(11.86)}" class="sh-t" font-size="1" letter-spacing="0.18" text-anchor="middle" fill="#d9ac62">${w}</text>`);
+    }
+    if (c.steps === 'granite') for (const q of [...FD.steps].reverse()) P(R(0, -q.poly[3][1], 0, q.y1, 'fill="#2c2c30" stroke="#55565b" stroke-width="0.04"'), ...[...Array(6)].map((_, i) => R(2.2 + i * 3.9, 2.38 + i * 3.9, q.y1 - 0.38, q.y1 - 0.24, 'fill="#f0c88a"')));
   } else {
     const c8 = colBox(COLS[8]), c9 = colBox(COLS[9]), c10 = colBox(COLS[10]), cw = cwV(c), ua = U(CW.x1, 0), ub = U(CW.x0, 0);
     if (cw === 'window') P(win(U(CW.w1, 0), U(CW.w0, 0), g + CW.sill, g + CW.head), R(U(CW.w1, 0) - 0.2, U(CW.w0, 0) + 0.2, g + CW.sill - 0.15, g + CW.sill, 'fill="#cfcac0"'));
@@ -17725,7 +18481,8 @@ function shElevSVG(side) {
     P(R(gx0, gx1, g, gB, 'fill="#3b3d41"'), R(U(GATE_X1 + 0.3, 0), U(xStE1, 0), 0, g, 'fill="#b8b4ab" stroke="#8f8b83" stroke-width="0.04"'));
     let gs = R(gx0 + 0.14, gx1 - 0.14, ly0, ly1, `fill="${gateCol}"`); for (let y = ly0 + 0.45; y < ly1 - 0.3; y += 0.46) gs += `<path d="M${shN(gx0 + 0.3)} ${Y(y)}H${shN(gx1 - 0.3)}" stroke="${shShade(gateCol, 0.6)}" stroke-width="0.07"/>`;
     gs += `<path d="M${shN(gm)} ${Y(ly0)}V${Y(ly1)}" stroke="${shShade(gateCol, 0.45)}" stroke-width="0.1"/>`; P(gs);
-    if (c.gateJaal) { const j0 = g + 7.02; P(R(gx0, gx1, j0, gB - 0.05, `fill="${shShade(gateCol, 0.75)}"`)); for (let u = gx0 + 0.5; u < gx1 - 0.3; u += 0.6) P(`<path d="M${shN(u)} ${Y(j0 + 0.2)}L${shN(u + 0.3)} ${Y(gB - 0.25)}" stroke="${shShade(gateCol, 1.25)}" stroke-width="0.06"/>`); }
+    if (c.gateJaal && c.gateJaalM === 'clay') { late.push(() => P(R(gx0, gx1, g + 7.05, FD_BAND.y0, `fill="${pat('clayStar')}" stroke="#1c1c1e" stroke-width="0.12"`))); }
+    else if (c.gateJaal) { const j0 = g + 7.02; P(R(gx0, gx1, j0, gB - 0.05, `fill="${shShade(gateCol, 0.75)}"`)); for (let u = gx0 + 0.5; u < gx1 - 0.3; u += 0.6) P(`<path d="M${shN(u)} ${Y(j0 + 0.2)}L${shN(u + 0.3)} ${Y(gB - 0.25)}" stroke="${shShade(gateCol, 1.25)}" stroke-width="0.06"/>`); }
     for (const C of [c8, c9, c10]) pier(U(C.x1, 0), U(C.x0, 0));
     if (c.gfPaint === 'grey') P(R(GF[0], GF[1], gB, fS, `fill="${pierCol}"`));
   }
@@ -17734,10 +18491,18 @@ function shElevSVG(side) {
     if (!exVis(rec.vis) || !rec.rects) continue;
     const id = CL_LIB[CLD.cfg[rec.z]] ? CLD.cfg[rec.z] : 'noir';
     for (const r of rec.rects) {
-      if (r.face !== (road ? 'E' : 'N')) continue;
+      if (r.face !== (road ? 'E' : 'N') || (road && r.a[0] < -1.5)) continue;      // (not the bedroom box's side, set back behind the balcony)
       const a = U(r.a[0], r.a[1]), b = U(r.b[0], r.b[1]);
       P(R(Math.min(a, b), Math.max(a, b), r.y0, r.y1, `fill="${pat(id)}" stroke="${shShade(CL_LIB[id][5][0], 0.6)}" stroke-width="0.03"`));
     }
+  }
+  for (const fn of late) fn();
+  if (!road && c.clGF === 'lane') P(R(GF[0], U(GATE_X1 + 0.3, 0), 0, 0.6, 'fill="#8b8f8d"'), R(U(xStE1, 0), GF[1], 0, 0.6, 'fill="#8b8f8d"'));
+  if (!road && c.steps === 'granite') for (const q of [...FD.steps].reverse()) P(R(-q.x * nrm, 0, 0, q.y1, 'fill="#2c2c30" stroke="#55565b" stroke-width="0.04"'));   // the shop steps, end on
+  if (!road && c.gatePlants === 'stone') for (const [xa, xb] of [[GATE_X1 + 0.45, -0.08], [xWo + 0.1, xStE1 - 0.25]]) {   // the slate planters along the lane, and what grows in them
+    const a = U(xb, 0), b = U(xa, 0); let s = '';
+    for (let u = a + 0.5; u < b - 0.3; u += 0.62) { const h = 1.5 + 1.1 * Math.abs(Math.sin(u * 2.3)), t = Math.sin(u * 5.1) * 0.5; s += `<path d="M${shN(u)} ${Y(g)}Q${shN(u - 0.5 + t)} ${Y(g + h * 0.7)} ${shN(u + t)} ${Y(g + h)}Q${shN(u + 0.5 + t)} ${Y(g + h * 0.6)} ${shN(u)} ${Y(g)}Z" fill="${Math.sin(u * 7) > 0 ? '#5d8f3f' : '#44732f'}"/>`; }
+    P(s, R(a, b, 0, g - 0.1, `fill="${pat('slateGrey')}"`), R(a - 0.1, b + 0.1, g - 0.1, g + 0.02, 'fill="#26262a"'));
   }
   const stoneId = 'st-' + (cfg.stone === 'none' ? 'marble' : cfg.stone);
   for (const e of EX.elev || []) {
@@ -17754,23 +18519,42 @@ function shElevSVG(side) {
   }
   // the balcony's railing, in front
   const rTop = H.ff + 3.4, rl = c.railing;
-  if (rl === 'glass') { P(R(BAL[0], BAL[1], H.ff, rTop, 'fill="#cfe2e8" opacity="0.55" stroke="#8a949b" stroke-width="0.05"')); for (let u = BAL[0] + 0.15; u <= BAL[1]; u += 4) P(R(u - 0.06, u + 0.06, H.ff, rTop, 'fill="#7f878e"')); }
+  if (c.soffit === 'wood') P(R(BAL[0], BAL[1], FD_SOF, rS, 'fill="#8c5434"'));
+  if (rl === 'frameless') { P(R(BAL[0], BAL[1], H.ff, rTop, 'fill="#cfe2e8" opacity="0.5"')); for (let u = BAL[0] + 0.7; u < BAL[1]; u += 2.1) P(R(u - 0.06, u + 0.06, H.ff, H.ff + 0.42, 'fill="#1c1d1f"')); }
+  else if (rl === 'glass') { P(R(BAL[0], BAL[1], H.ff, rTop, 'fill="#cfe2e8" opacity="0.55" stroke="#8a949b" stroke-width="0.05"')); for (let u = BAL[0] + 0.15; u <= BAL[1]; u += 4) P(R(u - 0.06, u + 0.06, H.ff, rTop, 'fill="#7f878e"')); }
   else if (rl === 'ms' || rl === 'msJaali') { let s = ''; if (rl === 'ms') for (let u = BAL[0] + 0.2; u < BAL[1]; u += 0.42) s += `<path d="M${shN(u)} ${Y(H.ff)}V${Y(rTop)}" stroke="#2b2d30" stroke-width="0.06"/>`; else s = R(BAL[0], BAL[1], H.ff + 0.3, rTop - 0.2, 'fill="#2b2d30" opacity="0.75"'); P(s, R(BAL[0], BAL[1], H.ff + 0.25, H.ff + 0.35, 'fill="#2b2d30"')); }
   else if (rl === 'clay') { P(R(BAL[0], BAL[1], H.ff, rTop, 'fill="#b0603e"')); for (let u = BAL[0] + 0.4; u < BAL[1]; u += 0.55) for (let y = H.ff + 0.45; y < rTop - 0.2; y += 0.55) P(`<rect x="${shN(u - 0.15)}" y="${Y(y + 0.15)}" width="0.3" height="0.3" fill="#3a2a22" transform="rotate(45 ${shN(u)} ${Y(y)})"/>`); }
-  P(R(BAL[0], BAL[1], rTop - 0.12, rTop + 0.05, `fill="${c.railCap ? frm : '#5c6268'}"`));
+  P(R(BAL[0], BAL[1], rTop - 0.12, rTop + 0.05, `fill="${rl === 'frameless' ? '#1c1d1f' : c.railCap ? frm : '#5c6268'}"`));
+  // terracotta star-block screens: the kitchen balcony's, and the panel by the corner (the other screens are left out)
+  const star = (a, b) => P(R(a, b, H.ff + 0.12, rS - 0.05, `fill="${pat('clayStar')}" stroke="#1c1c1e" stroke-width="0.16"`));
+  if (road && kb && c.scrK === 'clayStar') star(0.05, -zK2);
+  if (!road && c.scr === 'panel' && c.scrM === 'clayStar') star(clUN(0.65), clUN(-6.05));
   // slab bands, the parapet and its coping, on top of everything
-  const deep = c.band === 'frame', bandCol = c.band === 'none' ? shShade(paint, 0.93) : acc;
-  P(R(FF[0], FF[1], fS - (deep ? 0.35 : 0), H.ff + (deep ? 0.2 : 0), `fill="${bandCol}" ${line}`), R(FF[0], FF[1], rS - (deep ? 0.35 : 0), H.rf + (deep ? 0.2 : 0), `fill="${bandCol}" ${line}`));
-  P(R(FF[0], FF[1], H.rf + (deep ? 0.2 : 0), exYP - 0.18, `fill="${paint}" ${line}`), R(FF[0] - 0.15, FF[1] + 0.15, exYP - 0.18, exYP, `fill="${deep ? acc : '#d9d6cf'}" ${line}`));
+  const deep = c.band === 'frame', bandCol = c.band === 'none' ? shShade(paint, 0.93) : acc, low = fdLow(c), topW = low ? FD_ROOF.y1 : exYP, BC = { white: '#f3f1ea', board: '#bdb5a6' };
+  // the final designs: angular concrete planters (the profiles of p4d) with their greenery, drawn before the bands they grow from
+  const RN = road ? FD_RUN.E : FD_RUN.N, plan = (prof, yb) => {
+    const p = prof.map(([d, y]) => [RN.u(Math.max(d, 1e-5), FD.P), y]), r = rng(77); let s = '';
+    for (let i = 0; i + 1 < p.length; i++) for (let k = 0, n = Math.round(Math.abs(p[i + 1][0] - p[i][0]) * 2.2); k < n; k++) { const t = (k + r()) / n, u = p[i][0] + (p[i + 1][0] - p[i][0]) * t, y = p[i][1] + (p[i + 1][1] - p[i][1]) * t; s += `<circle cx="${shN(u)}" cy="${Y(y + 0.1 + r() * 0.35)}" r="${shN(0.18 + r() * 0.2)}" fill="${r() < 0.7 ? '#5d8f3f' : '#c94a90'}"/>`; }
+    P(s, `<path d="M${p.map(([u, y]) => shN(u) + ' ' + Y(y)).join('L')}L${shN(p[p.length - 1][0])} ${Y(yb)}L${shN(p[0][0])} ${Y(yb)}Z" fill="${BC.board}" ${line}/>`);
+  };
+  if (c.balEdge === 'concrete') plan(road ? FD_PROF.balE : FD_PROF.balN, FD_BAND.y0 + 0.5);
+  if (fdDeep(c)) P(R(FF[0] - (road ? 0 : 0.5), FF[1] + (road ? 0.5 : 0), FD_BAND.y0, FD_BAND.y1, `fill="${BC[c.band]}" ${line}`)); else P(R(FF[0], FF[1], fS - (deep ? 0.35 : 0), H.ff + (deep ? 0.2 : 0), `fill="${bandCol}" ${line}`));
+  if (low) {
+    let s = ''; for (let u = FF[0] + 0.2; u < FF[1] - 0.1; u += 0.45) s += `<path d="M${shN(u)} ${Y(topW)}V${Y(FD_ROOF.rail)}" stroke="#4a4b4e" stroke-width="0.06"/>`;
+    P(s, R(FF[0], FF[1], FD_ROOF.rail - 0.12, FD_ROOF.rail, 'fill="#3c3d40"'));
+    if (c.roofEdge === 'rail') for (const v of road ? [0.75, 9.6, 17.7] : [clUN(-10.3), clUN(-23.6), clUN(-38.75)]) P(R(v - 0.4, v + 0.4, topW, FD_ROOF.rail + 0.2, `fill="${BC.white}" ${line}`));
+    else for (const k of road ? ['topE', 'endE'] : ['topN', 'endN']) plan(FD_PROF[k], FD_ROOF.y0 + 0.5);
+    P(R(FF[0] - (road ? 0 : 0.5), FF[1] + (road ? 0.5 : 0), FD_ROOF.y0, topW, `fill="${c.band === 'board' || c.roofEdge === 'planted' ? BC.board : BC.white}" ${line}`));
+  } else P(R(FF[0], FF[1], rS - (deep ? 0.35 : 0), H.rf + (deep ? 0.2 : 0), `fill="${fdDeep(c) ? paint : bandCol}" ${line}`), R(FF[0], FF[1], H.rf + (deep ? 0.2 : 0), exYP - 0.18, `fill="${paint}" ${line}`), R(FF[0] - 0.15, FF[1] + 0.15, exYP - 0.18, exYP, `fill="${deep ? acc : '#d9d6cf'}" ${line}`));
   // soft shadows: under the first floor's slab on the ground floor, under the roof slab inside the balcony
   P(`<defs><linearGradient id="shSh" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>`);
-  P(R(GF[0], GF[1], fS - 1.4, fS, 'fill="url(#shSh)"'), R(BAL[0], BAL[1], rS - 1.6, rS, 'fill="url(#shSh)"'), R(FF[0], FF[1], exYP - 0.6, exYP - 0.18, 'fill="url(#shSh)" opacity="0.5"'));
+  P(R(GF[0], GF[1], fS - 1.4, fS, 'fill="url(#shSh)"'), R(BAL[0], BAL[1], rS - 1.6, rS, 'fill="url(#shSh)"'), R(FF[0], FF[1], topW - 0.6, topW - 0.18, 'fill="url(#shSh)" opacity="0.5"'));
   // levels at the left, the overall sizes
-  for (const [y, t] of [[0, road ? 'road' : 'lane'], [g, 'ground floor'], [H.ff, 'first floor'], [H.rf, 'terrace'], [exYP, 'parapet top'], [H.mumty, 'mumty roof']]) {
+  for (const [y, t] of [[0, road ? 'road' : 'lane'], [g, 'ground floor'], [H.ff, 'first floor'], [H.rf, 'terrace'], [low ? FD_ROOF.rail : exYP, low ? 'terrace railing' : 'parapet top'], [H.mumty, 'mumty roof']]) {
     P(`<path d="M${shN(L0 - 0.55)} ${Y(y + 0.55)}L${shN(L0 + 0.55)} ${Y(y + 0.55)}L${shN(L0)} ${Y(y)}Z" fill="#3d4147"/><path d="M${shN(L0 + 0.7)} ${Y(y)}H${shN(u0 - 0.3)}" stroke="#8a8f96" stroke-width="0.04" stroke-dasharray="0.3 0.2"/>`);
     P(`<text x="${shN(L0 - 0.9)}" y="${Y(y - 0.18)}" class="sh-t" font-size="0.62" font-weight="800" text-anchor="end" fill="#2a2b2e">${y < 0.01 ? '±0′-0″' : '+' + shFt(y)}</text><text x="${shN(L0 - 0.9)}" y="${Y(y - 0.95)}" class="sh-t" font-size="0.5" text-anchor="end" fill="#6d7177">${t}</text>`);
   }
-  P(`<g class="sh-dim">${[shDimSVG([GF[0], 0], [GF[1], 0], -2.4), shDimSVG([FF[0], -exYP], [FF[1], -exYP], 2.0), shDimSVG([u1 + 3.5, 0], [u1 + 3.5, -exYP], 0), shDimSVG([u1 + 6.5, 0], [u1 + 6.5, -H.mumty], 0)].join('')}</g>`);
+  P(`<g class="sh-dim">${[shDimSVG([GF[0], 0], [GF[1], 0], -2.4), shDimSVG([FF[0], -(low ? FD_ROOF.rail : exYP)], [FF[1], -(low ? FD_ROOF.rail : exYP)], 2.0), shDimSVG([u1 + 3.5, 0], [u1 + 3.5, -(low ? FD_ROOF.rail : exYP)], 0), shDimSVG([u1 + 6.5, 0], [u1 + 6.5, -H.mumty], 0)].join('')}</g>`);
   const svgDefs = `<defs>${[...defs.values()].join('')}</defs>`;
   return `<svg class="sh-svg" viewBox="${shN(vx0)} ${shN(vy0)} ${shN(vx1 - vx0)} ${shN(vy1 - vy0)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${road ? 'Road' : 'Lane'}-side elevation">${svgDefs}${out.join('')}</svg>`;
 }
@@ -17780,7 +18564,9 @@ function shElevView(side) {
   const chip = (fill, name, note) => sw.push(`<li><svg viewBox="0 0 3 2" aria-hidden="true"><rect width="3" height="2" fill="${fill}"/></svg><span>${shEsc(name)}${note ? `<em>${shEsc(note)}</em>` : ''}</span></li>`);
   chip(paint.hex, paint.label + ' paint', 'walls');
   if (c.gfPaint === 'grey') chip('#9a9da1', 'Grey paint', 'piers and beams'); else if (c.gfPaint === 'twoTone') chip('#bab2a7', 'Warm grey paint', 'the ground floor');
-  if (c.band !== 'none') chip(acc.hex, acc.label + ' bands', c.band === 'frame' ? 'deep slab bands and the coping' : 'at the slabs');
+  if (c.band === 'white') chip('#f3f1ea', 'White slab bands', '1′-8″ deep'); else if (c.band === 'board') chip('#bdb5a6', 'Board-formed concrete', 'slab bands' + (c.balEdge === 'concrete' ? ' and planters' : '')); else if (c.band !== 'none') chip(acc.hex, acc.label + ' bands', c.band === 'frame' ? 'deep slab bands and the coping' : 'at the slabs');
+  if (road && c.shopFront === 'dark') chip('#3a3836', 'Dark shop fronts', 'piers, fascia, shutters'); if (road ? kitV(c) === 'balcony' && c.scrK === 'clayStar' : (c.scr === 'panel' && c.scrM === 'clayStar') || (c.gateJaal && c.gateJaalM === 'clay')) { const p = shPat('clayStar'); defs.set(p.id, p.def); chip(`url(#${p.id})`, 'Terracotta star blocks', road ? 'the kitchen balcony' : 'by the corner, over the gate'); }
+  if (c.steps === 'granite') chip('#2c2c30', 'Black granite', road ? 'steps' : 'the ramp');
   const seen = new Set();
   for (const rec of CLD.areas) {
     if (!exVis(rec.vis) || !rec.rects || !rec.rects.some(r => r.face === (road ? 'E' : 'N'))) continue;
@@ -17795,7 +18581,7 @@ function shElevView(side) {
   chip(frm.hex, frm.label + ' frames', 'windows' + (road ? '' : ' and the gate'));
   const rl = EX.CHOICES.railing.find(x => x[0] === c.railing) || EX.CHOICES.railing[0];
   chip({ glass: '#cfe2e8', ms: '#2b2d30', msJaali: '#3a3c40', clay: '#b0603e' }[rl[0]] || '#888', rl[1] + ' railing', 'round the balcony');
-  const lv = [[0, road ? 'Road' : 'Lane'], [H.gf, 'Ground floor'], [H.ff, 'First floor'], [H.rf, 'Terrace'], [exYP, 'Parapet top'], [H.mumty, 'Mumty roof']];
+  const lv = [[0, road ? 'Road' : 'Lane'], [H.gf, 'Ground floor'], [H.ff, 'First floor'], [H.rf, 'Terrace'], [fdLow(c) ? FD_ROOF.rail : exYP, fdLow(c) ? 'Terrace railing' : 'Parapet top'], [H.mumty, 'Mumty roof']];
   const row = (k, v) => `<div class="sh-tbr"><span>${k}</span><b>${v}</b></div>`;
   return `<div class="sh-pv">
 <div class="sh-paper"><div class="sh-plan" tabindex="0" role="img" aria-label="${road ? 'Road' : 'Lane'}-side elevation: drag to move, scroll or pinch to zoom">${shElevSVG(side)}</div>
@@ -17863,7 +18649,7 @@ function addLight(kind, floor, x, y, z, i = 40, d = 30, col = 0xffd29a, decay = 
 /* ---------------- state ---------------- */
 const todayStr = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 const RQ_REDUCED = (() => { try { return !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-const state = { view: 'out', gf: 'A', ff: 'A', fa: 1, date: todayStr, time: 10, labels: true, context: true, furniture: true, shutter: false, gate: false, screen: false, louvres: true, car: false, cut: 4.5, custom: {}, quality: 'auto', bob: !RQ_REDUCED, dock: 'left', panelOff: false, sit: false , bright: 1, third: false, person: 5.67, drawer: '', dzCat: 'styles' };
+const state = { view: 'out', gf: 'A', ff: 'A', fa: 1, date: todayStr, time: 10, labels: true, context: true, furniture: true, shutter: false, gate: false, screen: false, louvres: true, car: false, cut: 4.5, custom: {}, quality: 'auto', bob: !RQ_REDUCED, dock: 'left', panelOff: false, sit: false , bright: 1, third: false, person: 5.67, drawer: '', dzCat: 'styles', fin: 0, facOld: null };   // fin: the final facade designs have been shown here; facOld: the facade chosen before them (p4c)
 let nightK = 0, dayK = 1, playing = false, baseHemi = 0.32, baseEnv = 0.5, interiorK = 0;
 
 function applySun(forceEnv) {
@@ -17920,13 +18706,15 @@ function setupDynamic() {
   // leaf runs east from its hinge, the east leaf west. Slats + frame keep A.woodF / F.mblack so the Gate option restyles them
   for (let i = 0; i < 2; i++) {
     const g = new THREE.Group(); G.gf.add(g); GATE.push(g);
+    const w = GATE_LEAF.w, h = GATE_LEAF.h, c = (i ? -1 : 1) * w / 2, slats = new THREE.Group(), plank = new THREE.Group(); slats.name = 'gate slats'; plank.name = 'gate planks'; g.add(slats, plank);
     withBatch(g, () => {
-      const w = GATE_LEAF.w, h = GATE_LEAF.h, c = (i ? -1 : 1) * w / 2;
       bx(w, 0.25, 0.22, c, 0.15, 0, F.mblack); bx(w, 0.25, 0.22, c, h - 0.1, 0, F.mblack); bx(0.25, h, 0.22, c - w / 2 + 0.125, 0.15, 0, F.mblack); bx(0.25, h, 0.22, c + w / 2 - 0.125, 0.15, 0, F.mblack);
-      for (let y = 0.6; y < h - 0.3; y += 0.46) bx(w - 0.4, 0.32, 0.12, c, y, 0, A.woodF);
       for (const y of [0.75, 5.9]) cyl(0.08, 0.08, 0.55, 0, y, 0, F.mblack, 10);   // hinge knuckles, on the pivot
     });
-    g.rotation.y = ANG; g.userData.k = 0;
+    withBatch(slats, () => { for (let y = 0.6; y < h - 0.3; y += 0.46) bx(w - 0.4, 0.32, 0.12, c, y, 0, A.woodF); });   // the Gate option: slats with gaps, or closed teak planks
+    // (drawn on first use, p4d fdSync), with a long black pull handle on the closing stile, both faces
+    Object.assign(g.userData, { k: 0, slats, plank, plankDrawn: false, drawPlank: () => { g.userData.plankDrawn = true; withBatch(plank, () => fdGatePlanks(w, h, c, i ? -1 : 1)); } });
+    plank.visible = false; g.rotation.y = ANG;
   }
   // Night lights 3'-2" below the 12'-6" ceiling, inverse-square (decay 2): bright under the fixture, falling off into
   // the corners. The distance cut-off only trims the far tail (and light leaking through walls).
@@ -18039,6 +18827,7 @@ function surfaceAt(x, z, feet) {
   if (inPoly(x, z, GF_POLY)) cand.push(H.gf);
   if (inPoly(x, z, FF_POLY) && !inHole(x, z)) cand.push(H.ff, H.rf);
   for (const y0 of [H.gf, H.ff]) { const h = stairTop(x, z, y0); if (h !== null) cand.push(h); }
+  { const s = fdStepTop(x, z); if (s > 0) cand.push(s); }                     // the granite shop steps (p4d)
   { const mt = mumtyTop(); if (mt.length && inPoly(x, z, mt)) cand.push(H.mumty); }   // the tank level on the mumty roof (on to the lane with the laundry room)
   let best = 0; for (const c of cand) if (c <= feet + STEP && c > best) best = c;
   const lad = feet > H.rf - 1 ? ladderAt(x, z) : null;                        // the ladder: climbable from the terrace or the roof
@@ -18539,6 +19328,7 @@ function restoreState(saved) {
     quality: v => RQ_Q.includes(v), bob: v => typeof v === 'boolean', third: v => typeof v === 'boolean',
     person: v => typeof v === 'number' && v >= 4.5 && v <= 6.6,
     drawer: v => v === '' || v === 'design' || v === 'furnish' || v === 'layers', dzCat: v => typeof v === 'string' && v.length < 24,
+    fin: v => v === 0 || v === 1, facOld: v => v === null || (!!v && typeof v === 'object' && !Array.isArray(v)),
   };
   for (const k of Object.keys(state)) {
     if (!(k in saved)) continue;
@@ -18554,13 +19344,14 @@ async function boot(saved) {
     lstep('First floor'); await tick(); buildFF();
     lstep('Terrace, mumty, skylight and solar'); await tick(); buildTerrace();
     railBuildAll();                                  // stair railings in every style, once all the floors are in
-    lstep('Facade styles'); await tick(); buildFacades(); buildCladding();
+    lstep('Facade styles'); await tick(); buildFacades(); buildCladding(); buildFinal();
     lstep('Furniture options'); await tick(); buildFixedInteriors(); buildGFOptions(); buildFFOptions(); buildFeatures(); buildElectrical();
     lstep('Street and neighbours'); await tick(); buildSite();
     lstep('Lighting'); RQ.mods = await mods;         // never rejects; null after a 9 s timeout
     setupDynamic(); setupUI();                       // the light count is fixed from here on
     lstep('Design options'); await tick(); runHooks('boot');
     rqSetup();                                       // night sky, effects chain, quality level, lighting options
+    try { lkFinBar(); lkFirst(); } catch (e) { console.warn('final designs', e); }   // the bar for the two final facades; Final 1 on the first visit (p4c)
     applyView(); applySun(true); frameOffset();
     const V = VIEWS[state.view]; camera.position.set(...V.pos); controls.target.set(...V.tgt);
     for (let i = 0; i < GATE.length; i++) { GATE[i].userData.k = state.gate ? 1 : 0; gatePose(i, GATE[i].userData.k); }
